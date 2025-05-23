@@ -1,0 +1,125 @@
+/*
+ * Alerts
+ */
+.dmfwc .alert {
+    align-self: flex-start;
+    min-height: 30px;
+    margin: 0;
+    padding: 5px 10px;
+    border: 1px solid transparent;
+    border-radius: 5px;
+    line-height: 2.15;
+}
+
+.dmfwc .alert > p {
+    margin-bottom: 0;
+}
+
+.dmfwc .alert > p + p {
+    margin-top: 5px;
+}
+
+.dmfwc .alert > .icon {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    width: 20px;
+    height: 20px;
+    margin-right: 5px;
+    border-radius: 50px;
+    font-size: 10px;
+    line-height: 1;
+}
+
+.dmfwc .alert-success {
+    color: #3c763d;
+    background-color: #dff0d8;
+    border-color: #d6e9c6;
+}
+
+.dmfwc .alert-success > .icon {
+    background-color: #3c763d;
+    color: white;
+}
+
+.dmfwc .alert-info {
+    color: #31708f;
+    background-color: #d9edf7;
+    border-color: #bce8f1;
+}
+
+.dmfwc .alert-warning {
+    color: #8a6d3b;
+    background-color: #fcf8e3;
+    border-color: #faebcc;
+}
+
+.dmfwc .alert-danger {
+    color: #a94442;
+    background-color: #f2dede;
+    border-color: #ebccd1;
+}
+
+.dmfwc .alert {
+    display: inline-block;
+    min-height: auto;
+    margin: 0;
+    padding: 5px 10px 8px 10px;
+    line-height: 1;
+}
+
+.dmfwc .alert p {
+    margin: 0;
+    line-height: 1.2;
+}
+
+/*
+ * Tooltips
+ */
+.dmfwc-tooltip-describedby {
+    display: none;
+}
+
+.dmfwc-tooltips.tooltipster-sidetip .tooltipster-box {
+    background-color: #0074b6;
+    color: white;
+    border: 0;
+    border-radius: 0;
+    box-shadow: 0 0 10px 0 rgba(0, 0, 0, 0.25);
+}
+
+.dmfwc-tooltips.tooltipster-sidetip .tooltipster-content {
+    padding: 10px;
+}
+
+.dmfwc-tooltips.tooltipster-sidetip.tooltipster-bottom .tooltipster-arrow-background {
+    border-bottom-color: #0074b6;
+}
+
+.dmfwc-tooltips.tooltipster-sidetip.tooltipster-left .tooltipster-arrow-background {
+    border-left-color: #0074b6;
+}
+
+.dmfwc-tooltips.tooltipster-sidetip.tooltipster-right .tooltipster-arrow-background {
+    border-right-color: #0074b6;
+}
+
+.dmfwc-tooltips.tooltipster-sidetip.tooltipster-top .tooltipster-arrow-background {
+    border-top-color: #0074b6;
+}
+
+.dmfwc-tooltips.tooltipster-sidetip.tooltipster-bottom .tooltipster-arrow-border {
+    border-bottom-color: #0074b6
+}
+
+.dmfwc-tooltips.tooltipster-sidetip.tooltipster-left .tooltipster-arrow-border {
+    border-left-color: #0074b6
+}
+
+.dmfwc-tooltips.tooltipster-sidetip.tooltipster-right .tooltipster-arrow-border {
+    border-right-color: #0074b6
+}
+
+.dmfwc-tooltips.tooltipster-sidetip.tooltipster-top .tooltipster-arrow-border {
+    border-top-color: #0074b6
+}

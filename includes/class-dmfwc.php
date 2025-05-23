@@ -1,0 +1,157 @@
+<?php
+// Exit if accessed directly
+if( !defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Main class for the Discounts Master for Woocommerce plugin.
+ * Handles initialization, dependencies, and hooks registration for the plugin's
+ * functionality in both admin and public-facing areas.
+ * @package    DMFWC
+ * @author     PrecisionWP <contact@precisionwp.net>
+ */
+class DMFWC {
+	public static string $DMFWC_PLUGIN_VERSION;
+	public static string $DMFWC_PLUGIN_NAME;
+	public static string $DMFWC_PLUGIN_SLUG;
+	public static string $DMFWC_PLUGIN_SLUG_LONG;
+	public static $DMFWC_PLUGIN_DIR_PATH;
+	public static $DMFWC_PLUGIN_DIR_URL;
+	public static string $DMFWC_PLUGIN_BASENAME;
+	protected DMFWC_Loader $loader;
+	
+	/**
+	 * Initialize the plugin by defining its properties and setting up the necessary dependencies,
+	 * locale, admin, and public hooks for functionality.
+	 * @return void
+	 */
+	public function __construct() {
+		self::$DMFWC_PLUGIN_VERSION   = '1.0.3';
+		self::$DMFWC_PLUGIN_NAME      = 'Discounts Master for Woocommerce';
+		self::$DMFWC_PLUGIN_SLUG      = 'dmfwc';
+		self::$DMFWC_PLUGIN_SLUG_LONG = 'discount-master-for-woocommerce';
+		self::$DMFWC_PLUGIN_DIR_PATH  = str_replace( 'includes/', '', plugin_dir_path( __FILE__ ) );
+		self::$DMFWC_PLUGIN_DIR_URL   = str_replace( 'includes/', '', plugin_dir_url( __FILE__ ) );
+		self::$DMFWC_PLUGIN_BASENAME  = plugin_basename( __FILE__ );
+		
+		$this->load_dependencies();
+		$this->set_locale();
+		$this->define_admin_hooks();
+		$this->define_public_hooks();
+	}
+	
+	/**
+	 * Retrieve the single instance of the DMFWC class.
+	 * @return DMFWC|null The instance of DMFWC, or null if it hasn't been initialized.
+	 */
+	public static function get_instance(): ?DMFWC {
+		static $instance = null;
+		
+		if( null === $instance ) {
+			$instance = new DMFWC();
+		}
+		
+		return $instance;
+	}
+	
+	/**
+	 * Load the required dependencies for the plugin.
+	 * This method includes the necessary class files for the plugin's functionality
+	 * and initializes the loader instance to manage the hooks.
+	 * @return void
+	 */
+	private function load_dependencies() {
+		require_once DMFWC::$DMFWC_PLUGIN_DIR_PATH . 'includes/class-' . DMFWC::$DMFWC_PLUGIN_SLUG . '-loader.php';
+		require_once DMFWC::$DMFWC_PLUGIN_DIR_PATH . 'includes/class-' . DMFWC::$DMFWC_PLUGIN_SLUG . '-i18n.php';
+		require_once DMFWC::$DMFWC_PLUGIN_DIR_PATH . 'includes/class-' . DMFWC::$DMFWC_PLUGIN_SLUG . '-helper.php';
+		require_once DMFWC::$DMFWC_PLUGIN_DIR_PATH . 'admin/class-' . DMFWC::$DMFWC_PLUGIN_SLUG . '-admin.php';
+		require_once DMFWC::$DMFWC_PLUGIN_DIR_PATH . 'public/class-' . DMFWC::$DMFWC_PLUGIN_SLUG . '-public.php';
+		
+		$this->loader = new DMFWC_Loader();
+	}
+	
+	/**
+	 * Sets the locale for the plugin by initializing the internationalization functionality
+	 * and registering the action to load the plugin textdomain.
+	 * @return void
+	 */
+	private function set_locale() {
+		$plugin_i18n = new DMFWC_i18n();
+		
+		$this->loader->add_action( 'plugins_loaded', $plugin_i18n, 'load_plugin_textdomain' );
+	}
+	
+	/**
+	 * Defines the hooks related to the admin area of the WordPress plugin.
+	 * This method registers the action and filter hooks for handling admin-specific
+	 * functionality, such as enqueueing scripts and styles, setting up admin menus,
+	 * and handling AJAX requests.
+	 * @return void
+	 */
+	private function define_admin_hooks() {
+		$DMFWC_Admin = new DMFWC_Admin();
+		
+		$this->loader->add_action( 'admin_enqueue_scripts', $DMFWC_Admin, 'enqueue_styles' );
+		$this->loader->add_action( 'admin_enqueue_scripts', $DMFWC_Admin, 'enqueue_scripts' );
+		$this->loader->add_action( 'admin_menu', $DMFWC_Admin, 'admin_menu' );
+		$this->loader->add_action( 'init', $DMFWC_Admin, 'create_custom_post_type' );
+		$this->loader->add_action( 'wp_ajax_admin_ajax_endpoint', $DMFWC_Admin, 'admin_ajax_endpoint' );
+		$this->loader->add_action( 'dmfwc_settings_tab_content', $DMFWC_Admin, 'settings_tab_content' );
+		
+		$this->loader->add_filter( 'admin_body_class', $DMFWC_Admin, 'admin_body_class' );
+		$this->loader->add_filter( 'posts_where', $DMFWC_Admin, 'title_filter', 10, 2 );
+		$this->loader->add_filter( 'paginate_links_output', $DMFWC_Admin, 'paginate_links_output', 10, 2 );
+		$this->loader->add_filter( 'plugin_action_links_' . self::$DMFWC_PLUGIN_SLUG . '/' . self::$DMFWC_PLUGIN_SLUG . '.php', $DMFWC_Admin, 'action_links' );
+	}
+	
+	/**
+	 * Define and register all hooks related to the public-facing functionality of the plugin.
+	 * This method sets up actions and filters for enqueuing styles and scripts, manipulating
+	 * WooCommerce totals, and customizing the display of WooCommerce cart and product information.
+	 * It ensures that the public-specific hooks are properly added to loader for execution.
+	 * @return void
+	 */
+	private function define_public_hooks() {
+		$DMFWC_Public = new DMFWC_Public();
+		
+		// Actions
+		$this->loader->add_action( 'wp_enqueue_scripts', $DMFWC_Public, 'enqueue_styles' );
+		$this->loader->add_action( 'wp_enqueue_scripts', $DMFWC_Public, 'enqueue_scripts' );
+		$this->loader->add_action( 'woocommerce_before_calculate_totals', $DMFWC_Public, 'before_calculate_totals' );
+		$this->loader->add_action( 'woocommerce_cart_totals_order_total_html', $DMFWC_Public, 'cart_totals_order_total_html' );
+		$this->loader->add_action( 'woocommerce_cart_calculate_fees', $DMFWC_Public, 'woocommerce_cart_calculate_fees' );
+		$this->loader->add_action( 'woocommerce_cart_subtotal', $DMFWC_Public, 'cart_subtotal', 10, 3 );
+		$this->loader->add_action( 'woocommerce_cart_totals_after_order_total', $DMFWC_Public, 'cart_totals_after_order_total' );
+		$this->loader->add_action( 'woocommerce_review_order_after_order_total', $DMFWC_Public, 'review_order_after_order_total' );
+		$this->loader->add_action( 'woocommerce_checkout_update_order_meta', $DMFWC_Public, 'checkout_update_order_meta', 10, 2 );
+		
+		// Filters
+		$this->loader->add_filter( 'woocommerce_post_class', $DMFWC_Public, 'woocommerce_post_class', 10, 2 );
+		$this->loader->add_filter( 'woocommerce_cart_item_price', $DMFWC_Public, 'cart_item_price', 10, 4 );
+		$this->loader->add_filter( 'woocommerce_cart_item_subtotal', $DMFWC_Public, 'cart_item_subtotal', 10, 3 );
+		$this->loader->add_filter( 'woocommerce_cart_item_class', $DMFWC_Public, 'item_class', 10, 3 );
+		$this->loader->add_filter( 'woocommerce_order_item_class', $DMFWC_Public, 'item_class', 10, 3 );
+		$this->loader->add_filter( 'woocommerce_get_price_html', $DMFWC_Public, 'get_price_html', 10, 2 );
+		$this->loader->add_filter( 'woocommerce_available_variation', $DMFWC_Public, 'available_variation' );
+	}
+	
+	/**
+	 * Executes the run method of the loader component.
+	 * @return void
+	 */
+	public function run() {
+		$this->loader->run();
+	}
+	
+	/**
+	 * Logs a message with a specified log level using the WooCommerce logger.
+	 * @param string $log_msg The message to be logged.
+	 * @param string $log_level The log level for this message. Defaults to WC_Log_Levels::NOTICE.
+	 * @return void
+	 */
+	public static function log( string $log_msg, string $log_level = WC_Log_Levels::NOTICE ) {
+		$WC_Logger = wc_get_logger();
+		$WC_Logger->log( $log_level, $log_msg, [ 'source' => self::$DMFWC_PLUGIN_NAME ] );
+	}
+}

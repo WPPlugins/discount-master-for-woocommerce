@@ -1,0 +1,46 @@
+.rtl.dmfwc #wpcontent {
+    padding-right: 0;
+}
+
+.rtl.dmfwc .discounts-table-wrapper table th,
+.rtl.dmfwc .discounts-table-wrapper table td {
+    text-align: right;
+}
+
+.rtl.dmfwc .tabs-steps ul li::after {
+    right: calc(-50% - 13px / 2);
+    left: auto;
+}
+
+.rtl.dmfwc .switch-label.inline {
+    margin-right: 0;
+    margin-left: 10px;
+}
+
+.rtl.dmfwc .form-group input[type="search"] + .loader {
+    right: auto;
+    left: 50px;
+}
+
+.rtl.dmfwc #content .form-group .search-results .posts-per-page,
+.rtl.dmfwc #content .form-group .search-results .posts-per-page:active {
+    padding: 0 8px 0 20px;
+}
+
+.rtl.dmfwc .btn > .dashicons,
+.rtl.dmfwc #content .panel label > span.select-all-results,
+.rtl.dmfwc #content .panel label > span.show-all-results {
+    margin-right: 5px;
+    margin-left: 0;
+}
+
+.rtl.dmfwc header .form-group.switch,
+.rtl.dmfwc .panel .form-group label,
+.rtl.dmfwc .panel .form-group .label {
+    display: flex;
+}
+
+.rtl.dmfwc div.bulk-actions-wrapper select.discounts-bulk-actions,
+.rtl.dmfwc div.bulk-actions-wrapper select.discounts-bulk-actions:active {
+    padding: 8px 8px 8px 25px;
+}

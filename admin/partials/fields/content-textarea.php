@@ -1,0 +1,34 @@
+<?php
+if( !defined( 'ABSPATH' ) ) {
+	exit;
+}
+?>
+<div class="form-group <?php echo esc_attr( $args['wrapper_class'] ); ?>">
+	<label <?php echo !empty( $args['id'] ) ? 'for="' . esc_attr( DMFWC::$DMFWC_PLUGIN_SLUG . '_' . $args['id'] ) . '"' : ''; ?>>
+		<?php echo esc_html( $args['label'] ); ?>
+		<?php
+		if( false !== strpos( $args['custom_attributes'], 'required=required' ) ) {
+			?>
+			<abbr class="required" title="<?php echo esc_html__( 'Required', 'discount-master-for-woocommerce' ); ?>">*</abbr>
+			<?php
+		}
+		?>
+	</label>
+	
+	<textarea value="<?php echo isset( $args['value'] ) ? esc_attr( $args['value'] ) : ''; ?>"
+		<?php echo !empty( $args['name'] ) ? ' name="' . esc_attr( DMFWC::$DMFWC_PLUGIN_SLUG . '_' . $args['name'] ) . '"' : ''; ?>
+		<?php echo !empty( $args['id'] ) ? ' id="' . esc_attr( DMFWC::$DMFWC_PLUGIN_SLUG . '_' . $args['id'] ) . '"' : ''; ?>
+		<?php echo !empty( $args['class'] ) ? ' class="' . esc_attr( $args['class'] ) . '"' : ''; ?>
+		<?php echo !empty( $args['placeholder'] ) ? ' placeholder="' . esc_attr( $args['placeholder'] ) . '"' : ''; ?>
+		<?php echo !empty( $args['attributes'] ) ? http_build_query( $args['attributes'], '', ' ' ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>></textarea>
+	
+	<?php
+	if( !empty( $args['description'] ) ) {
+		?>
+		<div class="description">
+			<?php echo wp_kses_post( $args['description'] ); ?>
+		</div>
+		<?php
+	}
+	?>
+</div>

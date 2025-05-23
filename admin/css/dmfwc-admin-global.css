@@ -1,0 +1,17 @@
+#adminmenu li.toplevel_page_dmfwc .wp-menu-image > img {
+    max-width: 22px;
+    max-height: 22px;
+    padding: 6px 0 0 0;
+    opacity: 1;
+}
+
+tr[data-slug="discount-master-for-woocommerce"][data-plugin="discount-master-for-woocommerce/dmfwc.php"] .plugin-title strong::before,
+tr[data-slug="discount-master-for-woocommerce-pro"][data-plugin="discount-master-for-woocommerce-pro/dmfwc-pro.php"] .plugin-title strong::before {
+    content: url("../img/icon-dmfwc.svg");
+    position: relative;
+    top: 2px;
+    display: inline-block;
+    width: 15px;
+    height: 15px;
+    margin: 0 5px 0 0;
+}
