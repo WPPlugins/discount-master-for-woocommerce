@@ -102,6 +102,7 @@ class DMFWC_Admin {
 				'all'                        => esc_html__( 'All', 'discount-master-for-woocommerce' ),
 				'activated'                  => esc_html__( 'Activated', 'discount-master-for-woocommerce' ),
 				'deactivated'                => esc_html__( 'Deactivated', 'discount-master-for-woocommerce' ),
+				'productsDescription'        => esc_html__( 'Select products to check if they are in cart or not before applying the discount.', 'discount-master-for-woocommerce' ),
 			];
 			
 			wp_localize_script(
@@ -432,7 +433,14 @@ class DMFWC_Admin {
 					break;
 				}
 				
-				$post_ids = array_map( 'absint', wp_unslash( $_POST['data']['postIds'] ?? [] ) );
+				$post_ids = $_POST['data']['postIds'] ?? '';
+				
+				if( is_array( $post_ids ) ) {
+					$post_ids = array_map( 'absint', wp_unslash( $post_ids ) );
+				}
+				else {
+					$post_ids = [ sanitize_text_field( wp_unslash( $post_ids ) ) ];
+				}
 				
 				if( empty( $post_ids ) ) {
 					$response = new WP_Error( 'empty_data', __( 'Empty post ids.', 'discount-master-for-woocommerce' ) );
@@ -620,38 +628,56 @@ class DMFWC_Admin {
 		switch( $data_search ) {
 			case 'products':
 			{
+				$posts             = [];
 				$returned_products = [];
-				$args              = [
-					'post_type'        => [ 'product', 'product_variation' ],
-					'post_status'      => 'publish',
-					'posts_per_page'   => $posts_per_page,
-					'offset'           => ( $page - 1 ) * $posts_per_page,
-					'orderby'          => 'title',
-					'order'            => 'ASC',
-					'suppress_filters' => false,
-					'fields'           => 'ids',
-				];
-				
-				if( is_numeric( $posted_data['data']['term'] ) ) {
-					$args['p'] = $posted_data['data']['term'];
-				}
-				else {
-					$args['s'] = $posted_data['data']['term'];
+				$searched_term     = $posted_data['data']['term'];
+				$found_posts       = 0;
+				$max_num_pages     = 1;
+
+				if( !empty( $searched_term ) ) {
+					$product_id = wc_get_product_id_by_sku( $searched_term );
+
+					if( !empty( $product_id ) ) {
+						$posts[]     = $product_id;
+						$found_posts = 1;
+					}
 				}
 				
-				$query = new WP_Query( $args );
-				
-				$product_id = wc_get_product_id_by_sku( $posted_data['data']['term'] );
+				if( empty( $found_posts ) ) {
+					$args = [
+						'post_type'        => [ 'product', 'product_variation' ],
+						'post_status'      => 'publish',
+						'posts_per_page'   => $posts_per_page,
+						'offset'           => ( $page - 1 ) * $posts_per_page,
+						'paged'            => $page,
+						'orderby'          => 'title',
+						'order'            => 'ASC',
+						'suppress_filters' => false,
+						'fields'           => 'ids',
+					];
+					
+					if( !empty( $searched_term ) ) {
+						$args['s'] = $searched_term;
+					}
+					
+					$query = new WP_Query( $args );
+					
+					if( $query->have_posts() ) {
+						$posts         = $query->posts;
+						$max_num_pages = $query->max_num_pages;
+						$found_posts   = $query->found_posts;
+					}
+				}
 				
 				ob_start();
 				
-				if( $query->have_posts() || !empty( $product_id ) ) {
+				if( !empty( $posts ) ) {
 					?>
 					<ul class="results">
 						<?php
 						$selected_values = isset( $posted_data['data']['selectedValues'] ) ? explode( ',', $posted_data['data']['selectedValues'] ) : [];
 						
-						foreach( $query->posts as $product_post_id ) {
+						foreach( $posts as $product_post_id ) {
 							$is_selected = in_array( $product_post_id, $selected_values );
 							$product     = wc_get_product( $product_post_id );
 							
@@ -681,15 +707,15 @@ class DMFWC_Admin {
 						'format'    => '',
 						'prev_text' => '&laquo;',
 						'next_text' => '&raquo;',
-						'total'     => $query->max_num_pages,
+						'total'     => $max_num_pages,
 						'current'   => $page,
 						'type'      => 'list',
 						'mid_size'  => 3,
 						'data'      => [
 							'search'         => $posted_data['data']['search'],
-							'term'           => $posted_data['data']['term'],
+							'term'           => $searched_term,
 							'posts_per_page' => $posts_per_page,
-							'found_posts'    => $query->found_posts,
+							'found_posts'    => $found_posts,
 						],
 					];
 					
@@ -884,7 +910,7 @@ class DMFWC_Admin {
 		
 		$discount_conditions = apply_filters( DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_conditions', $discount_conditions, $form_data );
 		
-		if( is_wp_error( $discount_conditions )|| !is_array( $discount_conditions ) ) {
+		if( is_wp_error( $discount_conditions ) || !is_array( $discount_conditions ) ) {
 			return $discount_conditions;
 		}
 		
@@ -1195,34 +1221,29 @@ class DMFWC_Admin {
 			return new WP_Error( 'empty_discount_id', __( 'Please select discounts to delete.', 'discount-master-for-woocommerce' ) );
 		}
 		
-		$count = 0;
+		$active_discounts = get_option( DMFWC::$DMFWC_PLUGIN_SLUG . '_active_discounts' );
 		
 		foreach( $discount_ids as $discount_id ) {
 			wp_delete_post( $discount_id );
 			
-			$active_discounts = get_option( DMFWC::$DMFWC_PLUGIN_SLUG . '_active_discounts' );
-			
 			if( !empty( $active_discounts[ $discount_id ] ) ) {
 				unset( $active_discounts[ $discount_id ] );
 			}
-			
-			update_option( DMFWC::$DMFWC_PLUGIN_SLUG . '_active_discounts', $active_discounts );
-			
-			$count++;
 		}
 		
-		if( 0 === $count ) {
-			return new WP_Error( 'no_discount_posts', __( 'Error occurred.', 'discount-master-for-woocommerce' ) );
+		if( empty( $active_discounts ) ) {
+			$active_discounts = [];
 		}
 		
-		$active_discounts       = DMFWC_Helper::get_active_discounts( false );
+		update_option( DMFWC::$DMFWC_PLUGIN_SLUG . '_active_discounts', $active_discounts );
+		
 		$active_discounts_count = is_countable( $active_discounts ) ? count( $active_discounts ) : 0;
 		
 		return [ 'success' => true, 'data' => [ 'message' => __( 'Discounts deleted successfully.', 'discount-master-for-woocommerce' ), 'activeDiscountsCount' => $active_discounts_count ] ];
 	}
 	
 	/**
-	 * Activates the specified discounts by updating their metadata and triggering necessary processes.
+	 * Activates the specified discounts by updating their metadata and triggering the necessary processes.
 	 * @param array $discount_ids An array of discount IDs to be activated.
 	 * @return array|WP_Error Returns an array containing a success message and the count of active discounts on success,
 	 *                        or a WP_Error object if the input is empty or another error occurs during activation.

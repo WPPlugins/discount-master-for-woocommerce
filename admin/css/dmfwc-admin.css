@@ -1391,11 +1391,11 @@
 /*
  * Scrollbar
  */
-.dmfwc .panel ul,
+.dmfwc .panel ul:not(ul.results),
 .dmfwc .panel nav,
 .dmfwc .panel div {
     scrollbar-width: none;
-    scrollbar-color: #0074b6 #757575;
+    scrollbar-color: #0074b6 #fcfcfc;
 }
 
 .dmfwc .panel ul::-webkit-scrollbar,

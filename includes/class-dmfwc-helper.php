@@ -154,8 +154,19 @@ class DMFWC_Helper {
 							$push[] = [ 'all' => 'all' ];
 						}
 						else {
-							$id          = intval( $_value );
-							$push[ $id ] = get_the_title( $id );
+							$id      = intval( $_value );
+							$product = wc_get_product( $id );
+							
+							if( !$product ) {
+								continue;
+							}
+							
+							$product_type = $product->get_type();
+							$product_type = str_replace( '_', ' ', $product_type );
+							$product_type = ucwords( $product_type );
+							$post_title   = $product->get_name();
+							
+							$push[ $id ] = $product_type . ': ' . $post_title;
 						}
 					}
 					
@@ -411,6 +422,7 @@ class DMFWC_Helper {
 		return [
 			'select' => [
 				'name'     => true,
+				'value'    => true,
 				'id'       => true,
 				'class'    => true,
 				'multiple' => true,
@@ -420,9 +432,10 @@ class DMFWC_Helper {
 				'data-*'   => true,
 			],
 			'option' => [
-				'value'  => true,
-				'id'     => true,
-				'data-*' => true,
+				'value'    => true,
+				'selected' => true,
+				'id'       => true,
+				'data-*'   => true,
 			],
 			'input'  => [
 				'type'        => true,

@@ -6,7 +6,7 @@
  * registers the activation and deactivation functions, and defines a function
  * that starts the plugin.
  * @package           Discount Master for WooCommerce
- * @version           1.0.1
+ * @version           1.0.2
  * @author            PrecisionWP
  * @copyright         PrecisionWP
  * @license           GPL-2.0-or-later
@@ -15,7 +15,7 @@
  * Requires Plugins: woocommerce
  * Plugin URI: https://precisionwp.net/product/discount-master-for-woocommerce/
  * Description: Empowering Your WooCommerce Store with Flexible Discounts! Discount Master for WooCommerce is a versatile WooCommerce plugin that enables store administrators to create and manage a wide array of discounts with customizable conditions, enhancing promotional strategies and boosting sales.
- * Version: 1.0.1
+ * Version: 1.0.2
  * Requires at least: 5.2
  * Requires PHP: 7.4
  * Author: PrecisionWP

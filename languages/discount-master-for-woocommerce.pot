@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Discount Master for WooCommerce\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-05-16 15:21+0000\n"
+"POT-Creation-Date: 2025-06-02 09:28+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: \n"
@@ -16,7 +16,7 @@ msgstr ""
 "X-Loco-Version: 2.7.2; wp-6.8\n"
 "X-Domain: dmfwc"
 
-#: admin/class-dmfwc-admin.php:1540
+#: admin/class-dmfwc-admin.php:1603
 msgid "# Results"
 msgstr ""
 
@@ -117,11 +117,11 @@ msgstr ""
 msgid "Add Condition"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:162
+#: admin/class-dmfwc-admin.php:163
 msgid "Add Discount"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:265 admin/class-dmfwc-admin.php:266
+#: admin/class-dmfwc-admin.php:266 admin/class-dmfwc-admin.php:267
 msgid "Add New Discount"
 msgstr ""
 
@@ -129,7 +129,7 @@ msgstr ""
 msgid "All"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:264
+#: admin/class-dmfwc-admin.php:265
 msgid "All Discounts"
 msgstr ""
 
@@ -179,7 +179,7 @@ msgstr ""
 msgid "Cart subtotal"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-conditions.php:237
+#: admin/partials/tabs/content-tab-conditions.php:266
 msgid "Cart subtotal value"
 msgstr ""
 
@@ -187,7 +187,7 @@ msgstr ""
 msgid "Cart total"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-conditions.php:258
+#: admin/partials/tabs/content-tab-conditions.php:287
 msgid "Cart total value"
 msgstr ""
 
@@ -203,8 +203,8 @@ msgstr ""
 msgid "Comma separated list"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-conditions.php:225
-#: admin/partials/tabs/content-tab-conditions.php:246
+#: admin/partials/tabs/content-tab-conditions.php:254
+#: admin/partials/tabs/content-tab-conditions.php:275
 msgid "Compare"
 msgstr ""
 
@@ -214,16 +214,16 @@ msgstr ""
 msgid "Conditions"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-conditions.php:111
+#: admin/partials/tabs/content-tab-conditions.php:140
 msgid "Coupon applied in cart"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-conditions.php:115
+#: admin/partials/tabs/content-tab-conditions.php:144
 msgid "Coupon not applied in cart"
 msgstr ""
 
 #: admin/partials/tabs/content-tab-actions.php:84
-#: admin/partials/tabs/content-tab-conditions.php:108
+#: admin/partials/tabs/content-tab-conditions.php:137
 msgid "Coupons"
 msgstr ""
 
@@ -239,7 +239,11 @@ msgstr ""
 msgid "Custom text"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:131 admin/class-dmfwc-admin.php:145
+#: admin/partials/tabs/content-tab-conditions.php:108
+msgid "Customers"
+msgstr ""
+
+#: admin/class-dmfwc-admin.php:132 admin/class-dmfwc-admin.php:146
 #: admin/partials/content-dmfwc-header.php:11
 #: admin/partials/tabs/content-tab-dashboard.php:12
 msgid "Dashboard"
@@ -279,11 +283,11 @@ msgstr ""
 msgid "Discount amount"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:261
+#: admin/class-dmfwc-admin.php:262
 msgid "Discount Archives"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:262
+#: admin/class-dmfwc-admin.php:263
 msgid "Discount Attributes"
 msgstr ""
 
@@ -295,7 +299,7 @@ msgstr ""
 msgid "Discount end date"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:146
+#: admin/class-dmfwc-admin.php:147
 msgid "Discount Master"
 msgstr ""
 
@@ -311,7 +315,7 @@ msgstr ""
 msgid "Discount Master for Woocommerce logo"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:945
+#: admin/class-dmfwc-admin.php:1007
 msgid "Discount saved successfully."
 msgstr ""
 
@@ -323,46 +327,46 @@ msgstr ""
 msgid "Discount title"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:172 admin/class-dmfwc-admin.php:180
-#: admin/class-dmfwc-admin.php:259 admin/class-dmfwc-admin.php:260
-#: admin/class-dmfwc-admin.php:287 admin/partials/content-dmfwc-header.php:17
+#: admin/class-dmfwc-admin.php:173 admin/class-dmfwc-admin.php:181
+#: admin/class-dmfwc-admin.php:260 admin/class-dmfwc-admin.php:261
+#: admin/class-dmfwc-admin.php:288 admin/partials/content-dmfwc-header.php:17
 #: admin/partials/tabs/content-tab-discounts-content.php:14
 msgid "Discounts"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:1204
+#: admin/class-dmfwc-admin.php:1273
 msgid "Discounts activated successfully."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:1241
+#: admin/class-dmfwc-admin.php:1310
 msgid "Discounts deactivated successfully."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:1173
+#: admin/class-dmfwc-admin.php:1242
 msgid "Discounts deleted successfully."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:1362
+#: admin/class-dmfwc-admin.php:1431
 msgid "Discounts exported successfully."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:1458
+#: admin/class-dmfwc-admin.php:1525
 msgid "Discounts imported successfully."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:281
+#: admin/class-dmfwc-admin.php:282
 msgid "Discounts list"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:282
+#: admin/class-dmfwc-admin.php:283
 msgid "Discounts list navigation"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:288
+#: admin/class-dmfwc-admin.php:289
 msgid "Discounts Master for Woocommerce post type."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:1515
+#: admin/class-dmfwc-admin.php:1582
 msgid "Discounts menu order updated successfully."
 msgstr ""
 
@@ -396,7 +400,7 @@ msgstr ""
 msgid "Edit"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:167 admin/class-dmfwc-admin.php:268
+#: admin/class-dmfwc-admin.php:168 admin/class-dmfwc-admin.php:269
 #: admin/partials/tabs/content-tab-edit-discount.php:14
 msgid "Edit Discount"
 msgstr ""
@@ -417,24 +421,24 @@ msgid ""
 "customizable conditions, enhancing promotional strategies and boosting sales."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:458
+#: admin/class-dmfwc-admin.php:466
 msgid "Empty discount id."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:478
+#: admin/class-dmfwc-admin.php:486
 msgid "Empty discount ids."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:793
+#: admin/class-dmfwc-admin.php:851
 msgid "Empty form data."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:438 admin/class-dmfwc-admin.php:498
-#: admin/class-dmfwc-admin.php:518
+#: admin/class-dmfwc-admin.php:446 admin/class-dmfwc-admin.php:506
+#: admin/class-dmfwc-admin.php:526
 msgid "Empty post ids."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:592
+#: admin/class-dmfwc-admin.php:622
 msgid "Empty search query."
 msgstr ""
 
@@ -451,33 +455,44 @@ msgstr ""
 msgid "Enter the discount amount"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:1167 admin/class-dmfwc-admin.php:1198
-#: admin/class-dmfwc-admin.php:1235
+#: admin/class-dmfwc-admin.php:1267 admin/class-dmfwc-admin.php:1304
 msgid "Error occurred."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:1403
+#: admin/class-dmfwc-admin.php:1470
 msgid "Error reading file contents."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:1345
+#: admin/class-dmfwc-admin.php:1414
 msgid "Error writing file."
 msgstr ""
 
-#: admin/partials/tabs/content-tab-conditions.php:160
+#: admin/partials/tabs/content-tab-conditions.php:189
 msgid "Exclude"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:275
+#: admin/partials/tabs/content-tab-tools.php:64
+msgid "Export as CSV"
+msgstr ""
+
+#: admin/partials/tabs/content-tab-tools.php:38
+msgid "Export discounts"
+msgstr ""
+
+#: admin/class-dmfwc-admin.php:276
 msgid "Featured Image"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:1319 admin/class-dmfwc-admin.php:1383
+#: admin/class-dmfwc-admin.php:1388 admin/class-dmfwc-admin.php:1456
 msgid "Filesystem access denied."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:283
+#: admin/class-dmfwc-admin.php:284
 msgid "Filter Discounts list"
+msgstr ""
+
+#: admin/partials/tabs/content-tab-conditions.php:119
+msgid "First purchase"
 msgstr ""
 
 #: admin/partials/tabs/content-tab-actions.php:60
@@ -522,7 +537,7 @@ msgstr ""
 msgid "Give free gift(s)"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:1568
+#: admin/class-dmfwc-admin.php:1636
 msgid "Go to page"
 msgstr ""
 
@@ -542,35 +557,51 @@ msgstr ""
 msgid "ID"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-conditions.php:159
+#: admin/partials/tabs/content-tab-tools.php:106
+msgid "Import CSV"
+msgstr ""
+
+#: admin/partials/tabs/content-tab-tools.php:78
+msgid "Import discounts"
+msgstr ""
+
+#: admin/partials/tabs/content-tab-conditions.php:188
 msgid "Include"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-conditions.php:157
+#: admin/partials/tabs/content-tab-conditions.php:186
 msgid "Include or exclude"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:279
+#: admin/class-dmfwc-admin.php:280
 msgid "Insert into Discount"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:572
+#: admin/class-dmfwc-admin.php:602
 msgid "Invalid callback."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:1470 admin/class-dmfwc-admin.php:1476
+#: admin/class-dmfwc-admin.php:1537 admin/class-dmfwc-admin.php:1543
 msgid "Invalid discount ID."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:388 admin/class-dmfwc-admin.php:410
-#: admin/class-dmfwc-admin.php:430 admin/class-dmfwc-admin.php:450
-#: admin/class-dmfwc-admin.php:470 admin/class-dmfwc-admin.php:490
-#: admin/class-dmfwc-admin.php:510 admin/class-dmfwc-admin.php:530
-#: admin/class-dmfwc-admin.php:549 admin/class-dmfwc-admin.php:561
+#: admin/class-dmfwc-admin.php:591
+msgid "Invalid file type."
+msgstr ""
+
+#: admin/class-dmfwc-admin.php:577 admin/class-dmfwc-admin.php:583
+msgid "Invalid file."
+msgstr ""
+
+#: admin/class-dmfwc-admin.php:389 admin/class-dmfwc-admin.php:411
+#: admin/class-dmfwc-admin.php:431 admin/class-dmfwc-admin.php:458
+#: admin/class-dmfwc-admin.php:478 admin/class-dmfwc-admin.php:498
+#: admin/class-dmfwc-admin.php:518 admin/class-dmfwc-admin.php:538
+#: admin/class-dmfwc-admin.php:557 admin/class-dmfwc-admin.php:569
 msgid "Invalid nonce."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:770
+#: admin/class-dmfwc-admin.php:828
 msgid "Invalid search."
 msgstr ""
 
@@ -578,14 +609,14 @@ msgstr ""
 msgid "Move"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:267
+#: admin/class-dmfwc-admin.php:268
 #: admin/partials/tabs/content-tab-add-discount.php:14
 msgid "New Discount"
 msgstr ""
 
 #: admin/partials/tabs/content-tab-general.php:93
 #: admin/partials/tabs/content-tab-actions.php:178
-#: admin/partials/tabs/content-tab-conditions.php:300
+#: admin/partials/tabs/content-tab-conditions.php:329
 msgid "Next"
 msgstr ""
 
@@ -597,7 +628,7 @@ msgstr ""
 msgid "No discounts selected."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:669
+#: admin/class-dmfwc-admin.php:727
 msgid "No products found."
 msgstr ""
 
@@ -605,31 +636,35 @@ msgstr ""
 msgid "No results found"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:749
+#: admin/class-dmfwc-admin.php:807
 msgid "No terms found."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:273
+#: admin/class-dmfwc-admin.php:274
 msgid "Not found"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:274
+#: admin/class-dmfwc-admin.php:275
 msgid "Not found in Trash"
+msgstr ""
+
+#: admin/partials/tabs/content-tab-conditions.php:131
+msgid "Number of reviews"
 msgstr ""
 
 #: admin/class-dmfwc-admin.php:96
 msgid "Page number is out of range."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:263
+#: admin/class-dmfwc-admin.php:264
 msgid "Parent Discount:"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-conditions.php:124
+#: admin/partials/tabs/content-tab-conditions.php:153
 msgid "Payment gateway(s) selected"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-conditions.php:121
+#: admin/partials/tabs/content-tab-conditions.php:150
 msgid "Payment gateways"
 msgstr ""
 
@@ -653,68 +688,68 @@ msgstr ""
 msgid "Percentage off shipping cost"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:888
+#: admin/class-dmfwc-admin.php:950
 msgid "Please enter a subtotal amount."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:801
+#: admin/class-dmfwc-admin.php:859
 msgid "Please enter a title."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:896
+#: admin/class-dmfwc-admin.php:958
 msgid "Please enter a total amount."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:827 admin/class-dmfwc-admin.php:842
+#: admin/class-dmfwc-admin.php:885 admin/class-dmfwc-admin.php:900
 msgid "Please enter discount amount."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:1253
+#: admin/class-dmfwc-admin.php:1322
 msgid "Please enter settings."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:1389
+#: admin/class-dmfwc-admin.php:1443
 msgid "Please select a file to import."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:807
+#: admin/class-dmfwc-admin.php:865
 msgid "Please select discount actions."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:1184
+#: admin/class-dmfwc-admin.php:1253
 msgid "Please select discounts to activate."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:1215
+#: admin/class-dmfwc-admin.php:1284
 msgid "Please select discounts to deactivate."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:1147
+#: admin/class-dmfwc-admin.php:1221
 msgid "Please select discounts to delete."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:1501
+#: admin/class-dmfwc-admin.php:1568
 msgid "Please select discounts to update menu order."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:872
+#: admin/class-dmfwc-admin.php:934
 msgid "Please select product categories."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:880
+#: admin/class-dmfwc-admin.php:942
 msgid "Please select product tags."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:831 admin/class-dmfwc-admin.php:864
+#: admin/class-dmfwc-admin.php:889 admin/class-dmfwc-admin.php:926
 msgid "Please select products."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:257
+#: admin/class-dmfwc-admin.php:258
 msgctxt "Post Type General Name"
 msgid "Discounts"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:258
+#: admin/class-dmfwc-admin.php:259
 msgctxt "Post Type Singular Name"
 msgid "Discount"
 msgstr ""
@@ -725,11 +760,10 @@ msgstr ""
 
 #: admin/partials/tabs/content-tab-display.php:76
 #: admin/partials/tabs/content-tab-actions.php:174
-#: admin/partials/tabs/content-tab-conditions.php:296
+#: admin/partials/tabs/content-tab-conditions.php:325
 msgid "Previous"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:637
 #: admin/partials/tabs/content-tab-actions.php:43
 msgid "Product"
 msgstr ""
@@ -739,7 +773,7 @@ msgid "Product attributes"
 msgstr ""
 
 #: admin/partials/tabs/content-tab-conditions.php:48
-#: admin/partials/tabs/content-tab-conditions.php:189
+#: admin/partials/tabs/content-tab-conditions.php:218
 msgid "Product categories"
 msgstr ""
 
@@ -748,7 +782,7 @@ msgid "Product meta"
 msgstr ""
 
 #: admin/partials/tabs/content-tab-conditions.php:51
-#: admin/partials/tabs/content-tab-conditions.php:207
+#: admin/partials/tabs/content-tab-conditions.php:236
 msgid "Product tags"
 msgstr ""
 
@@ -758,11 +792,15 @@ msgstr ""
 
 #: admin/partials/tabs/content-tab-actions.php:126
 #: admin/partials/tabs/content-tab-conditions.php:42
-#: admin/partials/tabs/content-tab-conditions.php:171
+#: admin/partials/tabs/content-tab-conditions.php:200
 msgid "Products"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:277
+#: admin/partials/tabs/content-tab-conditions.php:123
+msgid "Purchased products"
+msgstr ""
+
+#: admin/class-dmfwc-admin.php:278
 msgid "Remove featured image"
 msgstr ""
 
@@ -771,6 +809,10 @@ msgstr ""
 #: admin/partials/fields/content-select.php:16
 #: admin/partials/fields/content-text.php:13
 msgid "Required"
+msgstr ""
+
+#: admin/partials/tabs/content-tab-conditions.php:127
+msgid "Reviewed products"
 msgstr ""
 
 #: admin/partials/panels/you-saved.php:59
@@ -783,15 +825,15 @@ msgstr ""
 msgid "Save changes"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:272
+#: admin/class-dmfwc-admin.php:273
 msgid "Search Discount"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-conditions.php:197
+#: admin/partials/tabs/content-tab-conditions.php:226
 msgid "Search for products that have these categories"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-conditions.php:215
+#: admin/partials/tabs/content-tab-conditions.php:244
 msgid "Search for products that have these tags"
 msgstr ""
 
@@ -803,11 +845,11 @@ msgstr ""
 msgid "Select a condition"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-conditions.php:148
+#: admin/partials/tabs/content-tab-conditions.php:177
 msgid "Select a condition to apply the discount"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-tools.php:89
+#: admin/partials/tabs/content-tab-tools.php:97
 msgid "Select a CSV file to import discounts."
 msgstr ""
 
@@ -825,7 +867,7 @@ msgstr ""
 msgid "Select end date"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-tools.php:85
+#: admin/partials/tabs/content-tab-tools.php:93
 msgid "Select file"
 msgstr ""
 
@@ -833,7 +875,8 @@ msgstr ""
 msgid "Select products"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-conditions.php:179
+#: admin/class-dmfwc-admin.php:105
+#: admin/partials/tabs/content-tab-conditions.php:208
 msgid ""
 "Select products to check if they are in cart or not before applying the "
 "discount."
@@ -855,17 +898,17 @@ msgstr ""
 msgid "Select users"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:276
+#: admin/class-dmfwc-admin.php:277
 msgid "Set featured image"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:189 admin/class-dmfwc-admin.php:190
+#: admin/class-dmfwc-admin.php:190 admin/class-dmfwc-admin.php:191
 #: admin/partials/content-dmfwc-header.php:23
 #: admin/partials/tabs/content-tab-settings.php:13
 msgid "Settings"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:1260
+#: admin/class-dmfwc-admin.php:1329
 msgid "Settings saved successfully."
 msgstr ""
 
@@ -873,20 +916,12 @@ msgstr ""
 msgid "Shipping"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-conditions.php:133
+#: admin/partials/tabs/content-tab-conditions.php:162
 msgid "Shipping method(s) selected"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-conditions.php:130
+#: admin/partials/tabs/content-tab-conditions.php:159
 msgid "Shipping methods"
-msgstr ""
-
-#: admin/partials/tabs/content-tab-conditions.php:142
-msgid "Shipping zone(s) selected"
-msgstr ""
-
-#: admin/partials/tabs/content-tab-conditions.php:139
-msgid "Shipping zones"
 msgstr ""
 
 #: admin/partials/panels/you-saved.php:40
@@ -916,8 +951,8 @@ msgstr ""
 msgid "Support"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-conditions.php:227
-#: admin/partials/tabs/content-tab-conditions.php:248
+#: admin/partials/tabs/content-tab-conditions.php:256
+#: admin/partials/tabs/content-tab-conditions.php:277
 msgid "The comparison operator to use"
 msgstr ""
 
@@ -926,24 +961,33 @@ msgstr ""
 msgid "Title"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:199 admin/class-dmfwc-admin.php:200
+#: admin/class-dmfwc-admin.php:200 admin/class-dmfwc-admin.php:201
 #: admin/partials/content-dmfwc-header.php:29
+#: admin/partials/tabs/content-tab-tools.php:12
 msgid "Tools"
+msgstr ""
+
+#: admin/partials/tabs/content-tab-conditions.php:111
+msgid "Total orders made"
+msgstr ""
+
+#: admin/partials/tabs/content-tab-conditions.php:115
+msgid "Total spent"
 msgstr ""
 
 #: admin/partials/tabs/content-tab-dashboard.php:43
 msgid "Unleash the Deal-Making Power of Discounts Master for Woocommerce:"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:269
+#: admin/class-dmfwc-admin.php:270
 msgid "Update Discount"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:280
+#: admin/class-dmfwc-admin.php:281
 msgid "Uploaded to this Discount"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:278
+#: admin/class-dmfwc-admin.php:279
 msgid "Use as featured image"
 msgstr ""
 
@@ -971,19 +1015,16 @@ msgstr ""
 msgid "Users"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:637
-msgid "Variation"
-msgstr ""
-
-#: admin/class-dmfwc-admin.php:270
+#: admin/class-dmfwc-admin.php:271
 msgid "View Discount"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:271
+#: admin/class-dmfwc-admin.php:272
 msgid "View Discounts"
 msgstr ""
 
 #: admin/partials/tabs/content-tab-edit-discount.php:24
+#: admin/partials/tabs/content-tab-tools.php:20
 #: admin/partials/tabs/content-tab-discounts-content.php:32
 #: admin/partials/tabs/content-tab-settings.php:21
 #: admin/partials/tabs/content-tab-dashboard.php:21
@@ -992,12 +1033,12 @@ msgid ""
 "Discounts Master for Woocommerce."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:379
+#: admin/class-dmfwc-admin.php:380
 msgid "You are not authorized to access this page."
 msgstr ""
 
 #. %d is the number of discounts
-#: admin/partials/tabs/content-tab-tools.php:49
+#: admin/partials/tabs/content-tab-tools.php:57
 msgid "You have %d discount."
 msgid_plural "You have %d discounts."
 msgstr[0] ""

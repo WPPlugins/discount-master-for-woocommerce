@@ -608,6 +608,10 @@ jQuery( document ).ready( function( $ ) {
 									
 									if( 'products' === _value ) {
 										let elFormGroup = row.find( '[name="dmfwc_discount_conditions_products[]"]' ).closest( '.form-group' );
+										
+										elFormGroup.attr( 'class', 'form-group col-lg-9 col-xs-12' );
+										elFormGroup.find( '.description' ).html( DMFWCAdmin[ 'ajaxObj' ][ 'i18n' ][ 'productsDescription' ] )
+										
 										let selectedValues = responseData[ 'dmfwc_discount_conditions_products' ][ _key ];
 										
 										$.each( selectedValues, function( __key, __value ) {
@@ -709,7 +713,7 @@ jQuery( document ).ready( function( $ ) {
 					
 					$.post( DMFWCAdmin[ 'ajaxObj' ][ 'ajaxUrl' ], data, function( response ) {
 						el.removeClass( 'loading' );
-
+						
 						if( response[ 'success' ] && 'undefined' !== typeof response[ 'data' ][ 'html' ] ) {
 							elResults.html( response[ 'data' ][ 'html' ] ).addClass( 'show' );
 						}
@@ -763,6 +767,9 @@ jQuery( document ).ready( function( $ ) {
 				if( Array.isArray( currentValues ) ) {
 					currentValues = currentValues.split( ',' );
 				}
+				else if( currentValues.includes( ',' ) ) {
+					currentValues = currentValues.split( ',' );
+				}
 				else {
 					currentValues = [currentValues];
 				}
@@ -778,7 +785,8 @@ jQuery( document ).ready( function( $ ) {
 				currentValues.push( _postId );
 			}
 			else {
-				currentValues.splice( currentValues.indexOf( _postId ), 1 );
+				currentValues = currentValues.filter( currentValue => currentValue !== _postId )
+				//currentValues.splice( currentValues.indexOf( _postId ), 1 );
 			}
 			
 			currentValues = currentValues.filter( function( value, index, self ) {
@@ -1189,10 +1197,13 @@ jQuery( document ).ready( function( $ ) {
 		discountsDeleteButtonClick: function( e ) {
 			e.preventDefault();
 			
-			let el = $( e.target );
-			
+			let el = $( e.currentTarget );
+
 			if( 'SPAN' === el.prop( 'tagName' ) ) {
 				el = el.parent();
+			}
+			else if( 'BUTTON' === el.prop( 'tagName' ) ) {
+				el = el.children( 'a' );
 			}
 			
 			let data = {

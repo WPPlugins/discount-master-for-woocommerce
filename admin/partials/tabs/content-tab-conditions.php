@@ -107,23 +107,27 @@ if( !defined( 'ABSPATH' ) ) {
 									'customers'        => [
 										'label'   => __( 'Customers', 'discount-master-for-woocommerce' ),
 										'options' => [
-											'total-orders'      => [
-												'name'     => __( 'Total orders', 'discount-master-for-woocommerce' ),
+											'total-orders-made'  => [
+												'name'     => __( 'Total orders made', 'discount-master-for-woocommerce' ),
 												'disabled' => true,
 											],
-											'total-spent'       => [
+											'total-spent'        => [
 												'name'     => __( 'Total spent', 'discount-master-for-woocommerce' ),
 												'disabled' => true,
 											],
-											'first-purchase'    => [
+											'first-purchase'     => [
 												'name'     => __( 'First purchase', 'discount-master-for-woocommerce' ),
 												'disabled' => true,
 											],
-											'reviewed-products' => [
+											'purchased-products' => [
+												'name'     => __( 'Purchased products', 'discount-master-for-woocommerce' ),
+												'disabled' => true,
+											],
+											'reviewed-products'  => [
 												'name'     => __( 'Reviewed products', 'discount-master-for-woocommerce' ),
 												'disabled' => true,
 											],
-											'num-of-reviews'    => [
+											'num-of-reviews'     => [
 												'name'     => __( 'Number of reviews', 'discount-master-for-woocommerce' ),
 												'disabled' => true,
 											],
