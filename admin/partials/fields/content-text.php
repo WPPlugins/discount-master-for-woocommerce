@@ -22,7 +22,7 @@ if( !defined( 'ABSPATH' ) ) {
 		<?php echo !empty( $args['id'] ) ? 'id="' . esc_attr( DMFWC::$DMFWC_PLUGIN_SLUG . '_' . $args['id'] ) . '" ' : ''; ?>
 		<?php echo !empty( $args['class'] ) ? 'class="' . esc_attr( $args['class'] ) . '" ' : ''; ?>
 		<?php echo !empty( $args['placeholder'] ) ? 'placeholder="' . esc_attr( $args['placeholder'] ) . '" ' : ''; ?>
-		<?php echo esc_html( DMFWC_Helper::output_attrs( $args['attributes'] ?? [] ) ); ?>>
+		<?php echo DMFWC_Helper::output_attrs( $args['attributes'] ?? [] ); ?>>
 	
 	<?php
 	if( !empty( $args['description'] ) ) {

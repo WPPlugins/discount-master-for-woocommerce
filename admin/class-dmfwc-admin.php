@@ -660,11 +660,6 @@ class DMFWC_Admin {
 							}
 							
 							$product_type = $product->get_type();
-							
-							if( 'variable' === $product_type ) {
-								continue;
-							}
-							
 							$product_type = str_replace( '_', ' ', $product_type );
 							$product_type = ucwords( $product_type );
 							
@@ -698,7 +693,7 @@ class DMFWC_Admin {
 						],
 					];
 					
-					echo wp_kses_post( paginate_links( $pagination_args ) );
+					echo wp_kses( paginate_links( $pagination_args ), DMFWC_Helper::get_wp_kses_allowed_html() );
 				}
 				else {
 					?>
@@ -778,7 +773,7 @@ class DMFWC_Admin {
 						],
 					];
 					
-					echo wp_kses_post( paginate_links( $pagination_args ) );
+					echo wp_kses( paginate_links( $pagination_args ), DMFWC_Helper::get_wp_kses_allowed_html() );
 				}
 				else {
 					?>
@@ -888,6 +883,10 @@ class DMFWC_Admin {
 		$discount_conditions = $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_conditions' ] ?? [];
 		
 		$discount_conditions = apply_filters( DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_conditions', $discount_conditions, $form_data );
+		
+		if( is_wp_error( $discount_conditions )|| !is_array( $discount_conditions ) ) {
+			return $discount_conditions;
+		}
 		
 		foreach( $discount_conditions as $key => $discount_condition ) {
 			if( empty( $key ) ) {
@@ -1605,7 +1604,7 @@ class DMFWC_Admin {
 						DMFWC_Admin::render_field( $field_args );
 						?>
 						<div class="col-sm-5 col-xs-12 pagination">
-							<?php echo wp_kses_post( $r ); ?>
+							<?php echo wp_kses( $r, wp_kses_allowed_html( 'post' ) ); ?>
 						</div>
 						<?php
 						

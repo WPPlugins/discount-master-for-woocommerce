@@ -243,7 +243,7 @@ jQuery( document ).ready( function( $ ) {
 	}
 	
 	DMFWCHelpers.init();
-
+	
 	var DMFWCQuery = {
 		queryArgs: {
 			el: null,
@@ -321,7 +321,7 @@ jQuery( document ).ready( function( $ ) {
 	}
 	
 	DMFWCRepeater.init();
-
+	
 	var DMFWCTabs = {
 		init: function() {
 			DMFWCTabs.initEvents();
@@ -709,7 +709,7 @@ jQuery( document ).ready( function( $ ) {
 					
 					$.post( DMFWCAdmin[ 'ajaxObj' ][ 'ajaxUrl' ], data, function( response ) {
 						el.removeClass( 'loading' );
-						console.log(response);
+
 						if( response[ 'success' ] && 'undefined' !== typeof response[ 'data' ][ 'html' ] ) {
 							elResults.html( response[ 'data' ][ 'html' ] ).addClass( 'show' );
 						}
@@ -894,7 +894,7 @@ jQuery( document ).ready( function( $ ) {
 				security: elInputSearch.attr( 'data-security' ),
 				callback: elInputSearch.attr( 'data-callback' ),
 				data: {
-					page: page,
+					page: 0 === page ? 1 : page,
 					postsPerPage: DMFWCQuery[ 'queryArgs' ][ 'data' ][ 'postsPerPage' ],
 					search: elInputSearch.attr( 'data-search' ),
 					term: elInputSearch.val(),
@@ -1126,26 +1126,17 @@ jQuery( document ).ready( function( $ ) {
 			switch( el.val() ) {
 				case 'products':
 					elParentRow.find( '[name="dmfwc_discount_conditions_include_exclude[]"]' ).val( 'include' ).closest( '.form-group' ).removeClass( 'hide' );
-					
-					let elProducts = elParentRow.find( '[name="dmfwc_discount_conditions_products[]"]' );
-					
-					elProducts.closest( '.form-group' ).removeClass( 'hide' );
+					elParentRow.find( '[name="dmfwc_discount_conditions_products[]"]' ).closest( '.form-group' ).removeClass( 'col-lg-9' ).addClass( 'col-lg-7' ).removeClass( 'hide' );
 					
 					break;
 				case 'product-category':
 					elParentRow.find( '[name="dmfwc_discount_conditions_include_exclude[]"]' ).val( 'include' ).closest( '.form-group' ).removeClass( 'hide' );
-					
-					let elCategories = elParentRow.find( '[name="dmfwc_discount_conditions_product_categories[]"]' );
-					
-					elCategories.closest( '.form-group' ).removeClass( 'hide' );
+					elParentRow.find( '[name="dmfwc_discount_conditions_product_categories[]"]' ).closest( '.form-group' ).removeClass( 'hide' );
 					
 					break;
 				case 'product-tag':
 					elParentRow.find( '[name="dmfwc_discount_conditions_include_exclude[]"]' ).val( 'include' ).closest( '.form-group' ).removeClass( 'hide' );
-					
-					let elTags = elParentRow.find( '[name="dmfwc_discount_conditions_product_tags[]"]' );
-					
-					elTags.closest( '.form-group' ).removeClass( 'hide' );
+					elParentRow.find( '[name="dmfwc_discount_conditions_product_tags[]"]' ).closest( '.form-group' ).removeClass( 'hide' );
 					
 					break;
 				case 'cart-subtotal':

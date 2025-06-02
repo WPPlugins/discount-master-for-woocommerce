@@ -375,13 +375,12 @@ class DMFWC_Helper {
 	}
 	
 	/**
-	 * Generates a string of HTML attributes from an associative array.
-	 * This function takes an array of attributes and their values, sanitizes
-	 * them, and converts them into a single string suitable for use in HTML tags.
-	 * @param array $attributes An associative array where the key is the attribute name
-	 *                          and the value is the attribute's value.
-	 * @return string A formatted string of sanitized HTML attributes. Returns an empty string
-	 *                if the input is empty or not an array.
+	 * Generates an HTML-compliant string of attributes from an associative array.
+	 * This function iterates through the provided attributes, validates each attribute and its value,
+	 * and converts them into a properly formatted HTML attribute string.
+	 * @param array $attributes An associative array of attributes where the key is the attribute name
+	 *                          and the value is the attribute value.
+	 * @return string A string containing the formatted HTML attributes. Returns an empty string if the input array is empty or invalid.
 	 */
 	public static function output_attrs( array $attributes ): string {
 		if( empty( $attributes ) || !is_array( $attributes ) ) {
@@ -389,12 +388,92 @@ class DMFWC_Helper {
 		}
 		
 		$output = [];
+		
 		foreach( $attributes as $attr => $value ) {
 			if( is_string( $attr ) && is_scalar( $value ) ) {
-				$output[] = esc_attr( $attr ) . '="' . esc_attr( $value ) . '"';
+				$output[] = $attr . '="' . $value . '"';
 			}
 		}
 		
 		return implode( ' ', $output );
+	}
+	
+	/**
+	 * Retrieves a list of allowed HTML tags and their attributes for use with wp_kses.
+	 * This function returns an array of permissible HTML elements and attributes that
+	 * can be safely included in user input. It is commonly used to sanitize and restrict
+	 * the scope of acceptable HTML content.
+	 * @return array An associative array where the keys are the allowed HTML tags, and
+	 *               the values are arrays of allowed attributes for those tags. Attribute
+	 *               values are set to `true` to mark them as permissible.
+	 */
+	public static function get_wp_kses_allowed_html(): array {
+		return [
+			'select' => [
+				'name'     => true,
+				'id'       => true,
+				'class'    => true,
+				'multiple' => true,
+				'selected' => true,
+				'required' => true,
+				'style'    => true,
+				'data-*'   => true,
+			],
+			'option' => [
+				'value'  => true,
+				'id'     => true,
+				'data-*' => true,
+			],
+			'input'  => [
+				'type'        => true,
+				'name'        => true,
+				'value'       => true,
+				'id'          => true,
+				'class'       => true,
+				'placeholder' => true,
+				'checked'     => true,
+				'disabled'    => true,
+				'readonly'    => true,
+				'required'    => true,
+				'style'       => true,
+				'data-*'      => true,
+			],
+			'label'  => [
+				'for'    => true,
+				'style'  => true,
+				'class'  => true,
+				'id'     => true,
+				'data-*' => true,
+			],
+			'ul'     => [
+				'class' => true,
+				'id'    => true,
+				'style' => true,
+			],
+			'li'     => [
+				'class' => true,
+				'id'    => true,
+				'style' => true,
+			],
+			'a'      => [
+				'href'   => true,
+				'title'  => true,
+				'rel'    => true,
+				'target' => true,
+				'class'  => true,
+				'id'     => true,
+				'style'  => true,
+			],
+			'span'   => [
+				'class' => true,
+				'id'    => true,
+				'style' => true,
+			],
+			'div'    => [
+				'class' => true,
+				'id'    => true,
+				'style' => true,
+			],
+		];
 	}
 }

@@ -104,6 +104,31 @@ if( !defined( 'ABSPATH' ) ) {
 											],
 										],
 									],
+									'customers'        => [
+										'label'   => __( 'Customers', 'discount-master-for-woocommerce' ),
+										'options' => [
+											'total-orders'      => [
+												'name'     => __( 'Total orders', 'discount-master-for-woocommerce' ),
+												'disabled' => true,
+											],
+											'total-spent'       => [
+												'name'     => __( 'Total spent', 'discount-master-for-woocommerce' ),
+												'disabled' => true,
+											],
+											'first-purchase'    => [
+												'name'     => __( 'First purchase', 'discount-master-for-woocommerce' ),
+												'disabled' => true,
+											],
+											'reviewed-products' => [
+												'name'     => __( 'Reviewed products', 'discount-master-for-woocommerce' ),
+												'disabled' => true,
+											],
+											'num-of-reviews'    => [
+												'name'     => __( 'Number of reviews', 'discount-master-for-woocommerce' ),
+												'disabled' => true,
+											],
+										],
+									],
 									'coupons'          => [
 										'label'   => __( 'Coupons', 'discount-master-for-woocommerce' ),
 										'options' => [
@@ -135,7 +160,7 @@ if( !defined( 'ABSPATH' ) ) {
 											],
 										],
 									],
-									'shipping_zones'   => [
+									/*'shipping_zones'   => [
 										'label'   => __( 'Shipping zones', 'discount-master-for-woocommerce' ),
 										'options' => [
 											'shipping-zones' => [
@@ -143,7 +168,7 @@ if( !defined( 'ABSPATH' ) ) {
 												'disabled' => true,
 											],
 										],
-									],
+									],*/
 								],
 								'description'   => __( 'Select a condition to apply the discount', 'discount-master-for-woocommerce' ),
 							];
