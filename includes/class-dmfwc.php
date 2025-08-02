@@ -27,7 +27,7 @@ class DMFWC {
 	 * @return void
 	 */
 	public function __construct() {
-		self::$DMFWC_PLUGIN_VERSION   = '1.0.2';
+		self::$DMFWC_PLUGIN_VERSION   = '1.0.6';
 		self::$DMFWC_PLUGIN_NAME      = 'Discounts Master for Woocommerce';
 		self::$DMFWC_PLUGIN_SLUG      = 'dmfwc';
 		self::$DMFWC_PLUGIN_SLUG_LONG = 'discount-master-for-woocommerce';
@@ -103,6 +103,7 @@ class DMFWC {
 		$this->loader->add_filter( 'posts_where', $DMFWC_Admin, 'title_filter', 10, 2 );
 		$this->loader->add_filter( 'paginate_links_output', $DMFWC_Admin, 'paginate_links_output', 10, 2 );
 		$this->loader->add_filter( 'plugin_action_links_' . self::$DMFWC_PLUGIN_SLUG . '/' . self::$DMFWC_PLUGIN_SLUG . '.php', $DMFWC_Admin, 'action_links' );
+		$this->loader->add_filter( 'plugin_row_meta', $DMFWC_Admin, 'plugin_row_meta', 10, 4 );
 	}
 	
 	/**

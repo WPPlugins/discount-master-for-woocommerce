@@ -1188,6 +1188,15 @@ jQuery( document ).ready( function( $ ) {
 					elForm.attr( 'data-post_id', response[ 'data' ][ 'postId' ] );
 					
 					elErrors.html( '<div class="alert alert-success animated fadeInUp m-t-10"><span class="dashicons dashicons-yes"></span> ' + response[ 'data' ][ 'message' ] + '</div>' );
+					
+					setTimeout(
+						function() {
+							if( window.location.href.indexOf( 'tab=add-discount' ) > -1 ) {
+								window.location.href = window.location.href.replace( 'tab=add-discount', '' );
+							}
+						},
+						1500,
+					);
 				}
 				else {
 					elErrors.html( '<div class="alert alert-danger animated fadeInUp m-t-10"><span class="dashicons dashicons-no icon"></span> ' + response[ 'data' ][ 0 ][ 'message' ] + '</div>' );
@@ -1198,7 +1207,7 @@ jQuery( document ).ready( function( $ ) {
 			e.preventDefault();
 			
 			let el = $( e.currentTarget );
-
+			
 			if( 'SPAN' === el.prop( 'tagName' ) ) {
 				el = el.parent();
 			}

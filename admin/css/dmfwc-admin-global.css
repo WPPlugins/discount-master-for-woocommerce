@@ -7,11 +7,20 @@
 
 tr[data-slug="discount-master-for-woocommerce"][data-plugin="discount-master-for-woocommerce/dmfwc.php"] .plugin-title strong::before,
 tr[data-slug="discount-master-for-woocommerce-pro"][data-plugin="discount-master-for-woocommerce-pro/dmfwc-pro.php"] .plugin-title strong::before {
-    content: url("../img/icon-dmfwc.svg");
-    position: relative;
-    top: 2px;
+    content: "";
     display: inline-block;
     width: 15px;
     height: 15px;
-    margin: 0 5px 0 0;
+    background-image: url(../img/icon-dmfwc.svg);
+    background-size: contain;
+    background-repeat: no-repeat;
+    margin: -3px 5px 0 0;
+    vertical-align: middle;
+}
+
+tr[data-slug="discount-master-for-woocommerce"][data-plugin="discount-master-for-woocommerce/dmfwc.php"] .dmfwc-icon,
+tr[data-slug="discount-master-for-woocommerce-pro"][data-plugin="discount-master-for-woocommerce-pro/dmfwc-pro.php"] .dmfwc-icon {
+    position: relative;
+    top: 5px;
+    width: 20px;
 }

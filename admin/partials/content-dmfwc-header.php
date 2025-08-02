@@ -53,6 +53,6 @@ $menu_items = apply_filters( 'dmfwc_menu_items', $menu_items );
 	</nav>
 	
 	<div class="site-logo">
-		<img src="<?php echo esc_url( plugin_dir_url( dirname( __FILE__, 2 ) ) . 'admin/img/icon-dmfwc.svg' ); // phpcs:ignore PluginCheck.CodeAnalysis.ImageFunctions.NonEnqueuedImage ?>" alt="<?php echo esc_html__( 'Discount Master for Woocommerce logo', 'discount-master-for-woocommerce' ); ?>"/>
+		<img src="<?php echo esc_url( plugin_dir_url( dirname( __FILE__, 2 ) ) . 'admin/img/icon-dmfwc.png' ); // phpcs:ignore PluginCheck.CodeAnalysis.ImageFunctions.NonEnqueuedImage ?>" alt="<?php echo esc_html__( 'Discount Master for Woocommerce logo', 'discount-master-for-woocommerce' ); ?>"/>
 	</div>
 </header>

@@ -1,5 +1,5 @@
 <?php
-if( !defined( 'ABSPATH' ) ) {
+if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
@@ -25,7 +25,7 @@ class DMFWC_Admin {
 			DMFWC::$DMFWC_PLUGIN_VERSION
 		);
 		
-		if( false !== strpos( $hook_suffix, 'dmfwc' ) ) {
+		if ( false !== strpos( $hook_suffix, 'dmfwc' ) ) {
 			wp_enqueue_style(
 				DMFWC::$DMFWC_PLUGIN_SLUG . '-flatpickr',
 				$plugin_dir_url . 'css/flatpickr.min.css',
@@ -60,7 +60,7 @@ class DMFWC_Admin {
 	 * Register the JavaScript for the admin area.
 	 */
 	public function enqueue_scripts( $hook_suffix ) {
-		if( false !== strpos( $hook_suffix, 'dmfwc' ) ) {
+		if ( false !== strpos( $hook_suffix, 'dmfwc' ) ) {
 			$plugin_dir_url = plugin_dir_url( __FILE__ );
 			
 			wp_enqueue_script(
@@ -123,7 +123,9 @@ class DMFWC_Admin {
 	
 	/**
 	 * Add a link to the Dashboard page on the plugins.php page.
+	 *
 	 * @param array $links List of existing plugin action links.
+	 *
 	 * @return array List of modified plugin action links.
 	 */
 	function action_links( array $links ): array {
@@ -151,13 +153,13 @@ class DMFWC_Admin {
 				$this,
 				'load_plugin_page',
 			],
-			plugins_url( 'img/icon-dmfwc.svg', __FILE__ ),
+			plugins_url( 'img/icon-dmfwc.png', __FILE__ ),
 			100
 		);
 		
 		$current_tab = sanitize_key( wp_unslash( $_GET['tab'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		
-		switch( $current_tab ) {
+		switch ( $current_tab ) {
 			case 'add-discount':
 			{
 				$discounts_title = esc_html__( 'Add Discount', 'discount-master-for-woocommerce' );
@@ -210,7 +212,7 @@ class DMFWC_Admin {
 		
 		$menu_pages = apply_filters( 'dmfwc_menu_pages', $menu_pages );
 		
-		foreach( $menu_pages as $menu_page ) {
+		foreach ( $menu_pages as $menu_page ) {
 			add_submenu_page(
 				DMFWC::$DMFWC_PLUGIN_SLUG,
 				$menu_page['page_title'],
@@ -233,14 +235,16 @@ class DMFWC_Admin {
 	
 	/**
 	 * Change WP_Query to search by post title
+	 *
 	 * @param $where
 	 * @param $wp_query
+	 *
 	 * @return mixed|string
 	 */
 	public function title_filter( $where, $wp_query ) {
 		global $wpdb;
 		
-		if( $search_term = $wp_query->get( 'search_by_title' ) ) {
+		if ( $search_term = $wp_query->get( 'search_by_title' ) ) {
 			$search_term = $wpdb->esc_like( $search_term );
 			$search_term = ' \'%' . $search_term . '%\'';
 			$where       .= ' AND ' . $wpdb->posts . '.post_title LIKE ' . $search_term;
@@ -316,11 +320,11 @@ class DMFWC_Admin {
 	public function admin_notices() {
 		global $post;
 		
-		if( isset( $post ) && DMFWC::$DMFWC_PLUGIN_SLUG . '_discounts' == $post->post_type && 'trash' !== $post->post_status ) {
+		if ( isset( $post ) && DMFWC::$DMFWC_PLUGIN_SLUG . '_discounts' == $post->post_type && 'trash' !== $post->post_status ) {
 			$errors = get_post_meta( $post->ID, DMFWC::$DMFWC_PLUGIN_SLUG . '_admin_notices', true );
 			
-			if( !empty( $errors ) ) {
-				foreach( $errors as $error ) {
+			if ( ! empty( $errors ) ) {
+				foreach ( $errors as $error ) {
 					?>
 					<div class="notice notice-error is-dismissible">
 						<p><?php echo $error->get_error_message(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></p>
@@ -333,7 +337,9 @@ class DMFWC_Admin {
 	
 	/**
 	 * Renders a field.
+	 *
 	 * @param $args
+	 *
 	 * @return void
 	 */
 	public static function render_field( $args ) {
@@ -357,13 +363,15 @@ class DMFWC_Admin {
 	
 	/**
 	 * Add custom body class.
+	 *
 	 * @param $classes
+	 *
 	 * @return mixed|string
 	 */
 	public function admin_body_class( $classes ) {
 		$current_screen = get_current_screen();
 		
-		if( false !== strpos( $current_screen->base, 'dmfwc' ) ) {
+		if ( false !== strpos( $current_screen->base, 'dmfwc' ) ) {
 			$classes .= ' dmfwc';
 		}
 		
@@ -376,16 +384,16 @@ class DMFWC_Admin {
 	 * @throws Exception
 	 */
 	public function admin_ajax_endpoint() {
-		if( !current_user_can( 'edit_posts' ) ) {
+		if ( ! current_user_can( 'edit_posts' ) ) {
 			wp_send_json_error( new WP_Error( 'unauthorized', __( 'You are not authorized to access this page.', 'discount-master-for-woocommerce' ) ) );
 		}
 		
-		switch( $_POST['callback'] ?? '' ) {
+		switch ( $_POST['callback'] ?? '' ) {
 			case 'search':
 			{
 				$data_search = sanitize_text_field( wp_unslash( $_POST['data']['search'] ?? '' ) );
 				
-				if( !isset( $_POST['security'] ) || !wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['security'] ) ), DMFWC::$DMFWC_PLUGIN_SLUG . '_ajax_get_' . $data_search ) ) {
+				if ( ! isset( $_POST['security'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['security'] ) ), DMFWC::$DMFWC_PLUGIN_SLUG . '_ajax_get_' . $data_search ) ) {
 					$response = new WP_Error( 'invalid_nonce', __( 'Invalid nonce.', 'discount-master-for-woocommerce' ) );
 					
 					break;
@@ -407,7 +415,7 @@ class DMFWC_Admin {
 			}
 			case 'save_discount':
 			{
-				if( !isset( $_POST['security'] ) || !wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['security'] ) ), DMFWC::$DMFWC_PLUGIN_SLUG . '_ajax_save_discount_nonce' ) ) {
+				if ( ! isset( $_POST['security'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['security'] ) ), DMFWC::$DMFWC_PLUGIN_SLUG . '_ajax_save_discount_nonce' ) ) {
 					$response = new WP_Error( 'invalid_nonce', __( 'Invalid nonce.', 'discount-master-for-woocommerce' ) );
 					
 					break;
@@ -427,22 +435,21 @@ class DMFWC_Admin {
 			}
 			case 'delete_discounts':
 			{
-				if( !isset( $_POST['security'] ) || !wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['security'] ) ), DMFWC::$DMFWC_PLUGIN_SLUG . '_ajax_delete_discounts' ) ) {
+				if ( ! isset( $_POST['security'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['security'] ) ), DMFWC::$DMFWC_PLUGIN_SLUG . '_ajax_delete_discounts' ) ) {
 					$response = new WP_Error( 'invalid_nonce', __( 'Invalid nonce.', 'discount-master-for-woocommerce' ) );
 					
 					break;
 				}
 				
-				$post_ids = $_POST['data']['postIds'] ?? '';
+				$post_ids = $_POST['data']['postIds'] ?? ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash
 				
-				if( is_array( $post_ids ) ) {
+				if ( is_array( $post_ids ) ) {
 					$post_ids = array_map( 'absint', wp_unslash( $post_ids ) );
-				}
-				else {
+				} else {
 					$post_ids = [ sanitize_text_field( wp_unslash( $post_ids ) ) ];
 				}
 				
-				if( empty( $post_ids ) ) {
+				if ( empty( $post_ids ) ) {
 					$response = new WP_Error( 'empty_data', __( 'Empty post ids.', 'discount-master-for-woocommerce' ) );
 					
 					break;
@@ -454,7 +461,7 @@ class DMFWC_Admin {
 			}
 			case 'populate_discount_fields':
 			{
-				if( !isset( $_POST['security'] ) || !wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['security'] ) ), DMFWC::$DMFWC_PLUGIN_SLUG . '_ajax_populate_discount_fields' ) ) {
+				if ( ! isset( $_POST['security'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['security'] ) ), DMFWC::$DMFWC_PLUGIN_SLUG . '_ajax_populate_discount_fields' ) ) {
 					$response = new WP_Error( 'invalid_nonce', __( 'Invalid nonce.', 'discount-master-for-woocommerce' ) );
 					
 					break;
@@ -462,7 +469,7 @@ class DMFWC_Admin {
 				
 				$discount_id = absint( wp_unslash( $_POST['data']['discountId'] ?? '' ) );
 				
-				if( empty( $discount_id ) ) {
+				if ( empty( $discount_id ) ) {
 					$response = new WP_Error( 'empty_data', __( 'Empty discount id.', 'discount-master-for-woocommerce' ) );
 					
 					break;
@@ -474,7 +481,7 @@ class DMFWC_Admin {
 			}
 			case 'update_discounts_menu_order':
 			{
-				if( !isset( $_POST['security'] ) || !wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['security'] ) ), DMFWC::$DMFWC_PLUGIN_SLUG . '_ajax_menu_order_security' ) ) {
+				if ( ! isset( $_POST['security'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['security'] ) ), DMFWC::$DMFWC_PLUGIN_SLUG . '_ajax_menu_order_security' ) ) {
 					$response = new WP_Error( 'invalid_nonce', __( 'Invalid nonce.', 'discount-master-for-woocommerce' ) );
 					
 					break;
@@ -482,7 +489,7 @@ class DMFWC_Admin {
 				
 				$discount_ids = array_map( 'absint', wp_unslash( $_POST['data']['discountIds'] ?? [] ) );
 				
-				if( empty( $discount_ids ) ) {
+				if ( empty( $discount_ids ) ) {
 					$response = new WP_Error( 'empty_data', __( 'Empty discount ids.', 'discount-master-for-woocommerce' ) );
 					
 					break;
@@ -494,7 +501,7 @@ class DMFWC_Admin {
 			}
 			case 'activate_discounts':
 			{
-				if( !isset( $_POST['security'] ) || !wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['security'] ) ), DMFWC::$DMFWC_PLUGIN_SLUG . '_ajax_activate_discounts' ) ) {
+				if ( ! isset( $_POST['security'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['security'] ) ), DMFWC::$DMFWC_PLUGIN_SLUG . '_ajax_activate_discounts' ) ) {
 					$response = new WP_Error( 'invalid_nonce', __( 'Invalid nonce.', 'discount-master-for-woocommerce' ) );
 					
 					break;
@@ -502,7 +509,7 @@ class DMFWC_Admin {
 				
 				$post_ids = array_map( 'absint', wp_unslash( $_POST['data']['postIds'] ?? [] ) );
 				
-				if( empty( $post_ids ) ) {
+				if ( empty( $post_ids ) ) {
 					$response = new WP_Error( 'empty_data', __( 'Empty post ids.', 'discount-master-for-woocommerce' ) );
 					
 					break;
@@ -514,7 +521,7 @@ class DMFWC_Admin {
 			}
 			case 'deactivate_discounts':
 			{
-				if( !isset( $_POST['security'] ) || !wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['security'] ) ), DMFWC::$DMFWC_PLUGIN_SLUG . '_ajax_deactivate_discounts' ) ) {
+				if ( ! isset( $_POST['security'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['security'] ) ), DMFWC::$DMFWC_PLUGIN_SLUG . '_ajax_deactivate_discounts' ) ) {
 					$response = new WP_Error( 'invalid_nonce', __( 'Invalid nonce.', 'discount-master-for-woocommerce' ) );
 					
 					break;
@@ -522,7 +529,7 @@ class DMFWC_Admin {
 				
 				$post_ids = array_map( 'absint', wp_unslash( $_POST['data']['postIds'] ?? [] ) );
 				
-				if( empty( $post_ids ) ) {
+				if ( empty( $post_ids ) ) {
 					$response = new WP_Error( 'empty_data', __( 'Empty post ids.', 'discount-master-for-woocommerce' ) );
 					
 					break;
@@ -534,7 +541,7 @@ class DMFWC_Admin {
 			}
 			case 'save_settings':
 			{
-				if( !isset( $_POST['security'] ) || !wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['security'] ) ), DMFWC::$DMFWC_PLUGIN_SLUG . '_ajax_save_settings' ) ) {
+				if ( ! isset( $_POST['security'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['security'] ) ), DMFWC::$DMFWC_PLUGIN_SLUG . '_ajax_save_settings' ) ) {
 					$response = new WP_Error( 'invalid_nonce', __( 'Invalid nonce.', 'discount-master-for-woocommerce' ) );
 					
 					break;
@@ -553,7 +560,7 @@ class DMFWC_Admin {
 			}
 			case 'export_discounts':
 			{
-				if( !isset( $_POST['security'] ) || !wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['security'] ) ), DMFWC::$DMFWC_PLUGIN_SLUG . '_ajax_export_discounts' ) ) {
+				if ( ! isset( $_POST['security'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['security'] ) ), DMFWC::$DMFWC_PLUGIN_SLUG . '_ajax_export_discounts' ) ) {
 					$response = new WP_Error( 'invalid_nonce', __( 'Invalid nonce.', 'discount-master-for-woocommerce' ) );
 					
 					break;
@@ -565,21 +572,21 @@ class DMFWC_Admin {
 			}
 			case 'import_discounts':
 			{
-				if( !isset( $_POST['security'] ) || !wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['security'] ) ), DMFWC::$DMFWC_PLUGIN_SLUG . '_ajax_import_discounts' ) ) {
+				if ( ! isset( $_POST['security'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['security'] ) ), DMFWC::$DMFWC_PLUGIN_SLUG . '_ajax_import_discounts' ) ) {
 					$response = new WP_Error( 'invalid_nonce', __( 'Invalid nonce.', 'discount-master-for-woocommerce' ) );
 					
 					break;
 				}
 				
-				$uploaded_file = $_FILES['file'] ?? '';
+				$uploaded_file = $_FILES['file'] ?? ''; // WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 				
-				if( empty( $uploaded_file ) ) {
+				if ( empty( $uploaded_file ) ) {
 					$response = new WP_Error( 'invalid_file', __( 'Invalid file.', 'discount-master-for-woocommerce' ) );
 					
 					break;
 				}
 				
-				if( UPLOAD_ERR_OK !== $uploaded_file['error'] ) {
+				if ( UPLOAD_ERR_OK !== $uploaded_file['error'] ) {
 					$response = new WP_Error( 'invalid_file', __( 'Invalid file.', 'discount-master-for-woocommerce' ) );
 					
 					break;
@@ -587,7 +594,7 @@ class DMFWC_Admin {
 				
 				$file_type = wp_check_filetype_and_ext( $uploaded_file['tmp_name'], $uploaded_file['name'] );
 				
-				if( !$file_type['ext'] || 'csv' !== strtolower( $file_type['ext'] ) ) {
+				if ( ! $file_type['ext'] || 'csv' !== strtolower( $file_type['ext'] ) ) {
 					$response = new WP_Error( 'invalid_file_type', __( 'Invalid file type.', 'discount-master-for-woocommerce' ) );
 					
 					break;
@@ -603,7 +610,7 @@ class DMFWC_Admin {
 			}
 		}
 		
-		if( is_wp_error( $response ) || !$response['success'] ) {
+		if ( is_wp_error( $response ) || ! $response['success'] ) {
 			wp_send_json_error( $response );
 		}
 		
@@ -612,20 +619,22 @@ class DMFWC_Admin {
 	
 	/**
 	 * Free search.
+	 *
 	 * @param $posted_data
+	 *
 	 * @return WP_Error|array
 	 */
 	public function free_search( $posted_data ) {
 		$data_search = $posted_data['data']['search'] ?? 0;
 		
-		if( empty( $data_search ) ) {
+		if ( empty( $data_search ) ) {
 			return new WP_Error( 'empty_data', __( 'Empty search query.', 'discount-master-for-woocommerce' ) );
 		}
 		
 		$posts_per_page = isset( $posted_data['data']['postsPerPage'] ) ? absint( $posted_data['data']['postsPerPage'] ) : 10;
 		$page           = isset( $posted_data['data']['page'] ) ? absint( $posted_data['data']['page'] ) : 1;
 		
-		switch( $data_search ) {
+		switch ( $data_search ) {
 			case 'products':
 			{
 				$posts             = [];
@@ -633,17 +642,17 @@ class DMFWC_Admin {
 				$searched_term     = $posted_data['data']['term'];
 				$found_posts       = 0;
 				$max_num_pages     = 1;
-
-				if( !empty( $searched_term ) ) {
+				
+				if ( ! empty( $searched_term ) ) {
 					$product_id = wc_get_product_id_by_sku( $searched_term );
-
-					if( !empty( $product_id ) ) {
+					
+					if ( ! empty( $product_id ) ) {
 						$posts[]     = $product_id;
 						$found_posts = 1;
 					}
 				}
 				
-				if( empty( $found_posts ) ) {
+				if ( empty( $found_posts ) ) {
 					$args = [
 						'post_type'        => [ 'product', 'product_variation' ],
 						'post_status'      => 'publish',
@@ -656,13 +665,13 @@ class DMFWC_Admin {
 						'fields'           => 'ids',
 					];
 					
-					if( !empty( $searched_term ) ) {
+					if ( ! empty( $searched_term ) ) {
 						$args['s'] = $searched_term;
 					}
 					
 					$query = new WP_Query( $args );
 					
-					if( $query->have_posts() ) {
+					if ( $query->have_posts() ) {
 						$posts         = $query->posts;
 						$max_num_pages = $query->max_num_pages;
 						$found_posts   = $query->found_posts;
@@ -671,17 +680,17 @@ class DMFWC_Admin {
 				
 				ob_start();
 				
-				if( !empty( $posts ) ) {
+				if ( ! empty( $posts ) ) {
 					?>
 					<ul class="results">
 						<?php
 						$selected_values = isset( $posted_data['data']['selectedValues'] ) ? explode( ',', $posted_data['data']['selectedValues'] ) : [];
 						
-						foreach( $posts as $product_post_id ) {
+						foreach ( $posts as $product_post_id ) {
 							$is_selected = in_array( $product_post_id, $selected_values );
 							$product     = wc_get_product( $product_post_id );
 							
-							if( !$product ) {
+							if ( ! $product ) {
 								continue;
 							}
 							
@@ -695,7 +704,7 @@ class DMFWC_Admin {
 								(<?php echo esc_html( $product_post_id ); ?>) <?php echo esc_html( $product_type ) . ': ' . esc_html( $post_title ); ?>
 							</li>
 							<?php
-							if( $is_selected ) {
+							if ( $is_selected ) {
 								$returned_products[ $product_post_id ] = $post_title;
 							}
 						}
@@ -720,8 +729,7 @@ class DMFWC_Admin {
 					];
 					
 					echo wp_kses( paginate_links( $pagination_args ), DMFWC_Helper::get_wp_kses_allowed_html() );
-				}
-				else {
+				} else {
 					?>
 					<div class="alert alert-info">
 						<p><?php echo esc_html__( 'No products found.', 'discount-master-for-woocommerce' ); ?></p>
@@ -762,20 +770,20 @@ class DMFWC_Admin {
 				
 				ob_start();
 				
-				if( !empty( $terms ) ) {
+				if ( ! empty( $terms ) ) {
 					?>
 					<ul class="results">
 						<?php
 						$selected_values = isset( $posted_data['data']['selectedValues'] ) ? explode( ',', $posted_data['data']['selectedValues'] ) : [];
 						
-						foreach( $terms as $term ) {
+						foreach ( $terms as $term ) {
 							$is_selected = in_array( $term->term_id, $selected_values );
 							?>
 							<li data-post_id="<?php echo esc_attr( $term->term_id ); ?>"<?php echo in_array( $term->term_id, $selected_values ) ? ' class="selected"' : ''; ?>>
 								(<?php echo esc_html( $term->term_id ); ?>) <?php echo esc_html( $term->name ); ?>
 							</li>
 							<?php
-							if( $is_selected ) {
+							if ( $is_selected ) {
 								$returned_terms[ $term->term_id ] = $term->name;
 							}
 						}
@@ -800,8 +808,7 @@ class DMFWC_Admin {
 					];
 					
 					echo wp_kses( paginate_links( $pagination_args ), DMFWC_Helper::get_wp_kses_allowed_html() );
-				}
-				else {
+				} else {
 					?>
 					<div class="alert alert-info">
 						<p><?php echo esc_html__( 'No terms found.', 'discount-master-for-woocommerce' ); ?></p>
@@ -838,16 +845,18 @@ class DMFWC_Admin {
 	 * Saves or updates discount data for a specific post ID based on the provided form data.
 	 * Validates input data and ensures required fields are properly filled out before saving or updating.
 	 * Includes processing conditions, actions, and metadata for the discount.
+	 *
 	 * @param int|string $post_id The ID of the post to update. Use 0 or an empty value to create a new discount.
 	 *                             If the post ID is invalid, a WP_Error is returned.
 	 * @param array      $form_data The form data containing details about the discount, such as title, content,
 	 *                                 actions, conditions, and metadata. Must be properly structured.
 	 *                                 If the form data is empty, a WP_Error is returned.
+	 *
 	 * @return array|WP_Error Returns an array with the success status, discount post ID, and success message on valid input.
 	 *                         Returns a WP_Error object in case of invalid input or errors during the save/update process.
 	 */
 	public function save_discount( $post_id, array $form_data ) {
-		if( empty( $form_data ) ) {
+		if ( empty( $form_data ) ) {
 			return new WP_Error( 'empty_form_data', __( 'Empty form data.', 'discount-master-for-woocommerce' ) );
 		}
 		
@@ -855,37 +864,37 @@ class DMFWC_Admin {
 		$post_title   = $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_post_title' ] ?? '';
 		$post_content = $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_post_content' ] ?? '';
 		
-		if( empty( $post_title ) ) {
+		if ( empty( $post_title ) ) {
 			return new WP_Error( 'empty_post_title', __( 'Please enter a title.', 'discount-master-for-woocommerce' ) );
 		}
 		
 		$discount_actions = $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_actions' ] ?? [];
 		
-		if( empty( $discount_actions[1] ) ) {
+		if ( empty( $discount_actions[1] ) ) {
 			return new WP_Error( 'empty_discount_actions', __( 'Please select discount actions.', 'discount-master-for-woocommerce' ) );
 		}
 		
 		// Actions
 		$discount_actions = apply_filters( DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_actions', $discount_actions, $form_data );
 		
-		if( is_wp_error( $discount_actions ) || !is_array( $discount_actions ) ) {
+		if ( is_wp_error( $discount_actions ) || ! is_array( $discount_actions ) ) {
 			return $discount_actions;
 		}
 		
-		foreach( $discount_actions as $key => $discount_action ) {
-			if( empty( $key ) ) {
+		foreach ( $discount_actions as $key => $discount_action ) {
+			if ( empty( $key ) ) {
 				continue;
 			}
 			
-			switch( $discount_action ) {
+			switch ( $discount_action ) {
 				case 'product-percentage':
 				case 'product-fixed':
 				{
-					if( empty( $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_actions_amount' ][ $key ] ) ) {
+					if ( empty( $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_actions_amount' ][ $key ] ) ) {
 						return new WP_Error( 'empty_discount_actions_amount', __( 'Please enter discount amount.', 'discount-master-for-woocommerce' ) );
 					}
 					
-					if( empty( $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_actions_products' ][ $key ] ) ) {
+					if ( empty( $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_actions_products' ][ $key ] ) ) {
 						return new WP_Error( 'empty_discount_actions_products', __( 'Please select products.', 'discount-master-for-woocommerce' ) );
 					}
 					
@@ -896,7 +905,7 @@ class DMFWC_Admin {
 				case 'cart-percentage-total':
 				case 'cart-fixed-total':
 				{
-					if( empty( $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_actions_amount' ][ $key ] ) ) {
+					if ( empty( $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_actions_amount' ][ $key ] ) ) {
 						return new WP_Error( 'empty_discount_actions_amount', __( 'Please enter discount amount.', 'discount-master-for-woocommerce' ) );
 					}
 					
@@ -910,19 +919,19 @@ class DMFWC_Admin {
 		
 		$discount_conditions = apply_filters( DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_conditions', $discount_conditions, $form_data );
 		
-		if( is_wp_error( $discount_conditions ) || !is_array( $discount_conditions ) ) {
+		if ( is_wp_error( $discount_conditions ) || ! is_array( $discount_conditions ) ) {
 			return $discount_conditions;
 		}
 		
-		foreach( $discount_conditions as $key => $discount_condition ) {
-			if( empty( $key ) ) {
+		foreach ( $discount_conditions as $key => $discount_condition ) {
+			if ( empty( $key ) ) {
 				continue;
 			}
 			
-			switch( $discount_condition ) {
+			switch ( $discount_condition ) {
 				case 'products':
 				{
-					if( empty( $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_conditions_products' ][ $key ] ) ) {
+					if ( empty( $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_conditions_products' ][ $key ] ) ) {
 						return new WP_Error( 'empty_discount_conditions_products', __( 'Please select products.', 'discount-master-for-woocommerce' ) );
 					}
 					
@@ -930,7 +939,7 @@ class DMFWC_Admin {
 				}
 				case 'product-category':
 				{
-					if( empty( $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_conditions_product_categories' ][ $key ] ) ) {
+					if ( empty( $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_conditions_product_categories' ][ $key ] ) ) {
 						return new WP_Error( 'empty_discount_conditions_product_categories', __( 'Please select product categories.', 'discount-master-for-woocommerce' ) );
 					}
 					
@@ -938,7 +947,7 @@ class DMFWC_Admin {
 				}
 				case 'product-tag':
 				{
-					if( empty( $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_conditions_product_tags' ][ $key ] ) ) {
+					if ( empty( $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_conditions_product_tags' ][ $key ] ) ) {
 						return new WP_Error( 'empty_discount_conditions_product_tags', __( 'Please select product tags.', 'discount-master-for-woocommerce' ) );
 					}
 					
@@ -946,7 +955,7 @@ class DMFWC_Admin {
 				}
 				case 'cart-subtotal':
 				{
-					if( empty( $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_conditions_cart_subtotal_value' ][ $key ] ) ) {
+					if ( empty( $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_conditions_cart_subtotal_value' ][ $key ] ) ) {
 						return new WP_Error( 'empty_discount_conditions_cart_subtotal', __( 'Please enter a subtotal amount.', 'discount-master-for-woocommerce' ) );
 					}
 					
@@ -954,7 +963,7 @@ class DMFWC_Admin {
 				}
 				case 'cart-total':
 				{
-					if( empty( $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_conditions_cart_total_value' ][ $key ] ) ) {
+					if ( empty( $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_conditions_cart_total_value' ][ $key ] ) ) {
 						return new WP_Error( 'empty_discount_conditions_cart_total', __( 'Please enter a total amount.', 'discount-master-for-woocommerce' ) );
 					}
 					
@@ -963,7 +972,7 @@ class DMFWC_Admin {
 			}
 		}
 		
-		if( !empty( $post_id ) ) {
+		if ( ! empty( $post_id ) ) {
 			$discount_id = $post_id;
 			
 			$args = [
@@ -973,8 +982,7 @@ class DMFWC_Admin {
 			];
 			
 			wp_update_post( $args );
-		}
-		else {
+		} else {
 			$data = [
 				'post_type'    => DMFWC::$DMFWC_PLUGIN_SLUG . '_discounts',
 				'post_status'  => 'publish',
@@ -984,7 +992,7 @@ class DMFWC_Admin {
 			
 			$discount_id = wp_insert_post( $data, true );
 			
-			if( is_wp_error( $discount_id ) ) {
+			if ( is_wp_error( $discount_id ) ) {
 				return new WP_Error( 'insert_post_error', $discount_id->get_error_message() );
 			}
 		}
@@ -993,8 +1001,8 @@ class DMFWC_Admin {
 		update_post_meta( $discount_id, DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_start_date', sanitize_text_field( $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_start_date' ] ) );
 		update_post_meta( $discount_id, DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_end_date', sanitize_text_field( $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_end_date' ] ) );
 		
-		foreach( $form_data as $key => $value ) {
-			if( false === strpos( $key, DMFWC::$DMFWC_PLUGIN_SLUG ) ) {
+		foreach ( $form_data as $key => $value ) {
+			if ( false === strpos( $key, DMFWC::$DMFWC_PLUGIN_SLUG ) ) {
 				continue;
 			}
 			
@@ -1011,22 +1019,24 @@ class DMFWC_Admin {
 	 * Updates the discount summary data for a given discount ID.
 	 * This method retrieves metadata for the specified discount, processes the associated conditions
 	 * and actions, and updates the active discount configuration with the processed data.
+	 *
 	 * @param int|string $discount_id The ID of the discount to update. This ID is used to fetch
 	 *                                 the relevant metadata and apply changes.
+	 *
 	 * @return void This method performs an update operation and does not return any value.
 	 */
 	public function update_discount_summary( $discount_id ) {
 		$discount_meta = DMFWC_Helper::get_discount_post_meta( get_post( $discount_id ) );
 		$form_data     = [];
 		
-		foreach( $discount_meta as $meta_key => $meta_value ) {
+		foreach ( $discount_meta as $meta_key => $meta_value ) {
 			$form_data[ $meta_key ] = maybe_unserialize( $meta_value[0] );
 		}
 		
-		if( empty( $form_data['dmfwc_discount_activated'] ) ) {
+		if ( empty( $form_data['dmfwc_discount_activated'] ) ) {
 			$active_discounts = get_option( DMFWC::$DMFWC_PLUGIN_SLUG . '_active_discounts' );
 			
-			if( isset( $active_discounts[ $discount_id ] ) ) {
+			if ( isset( $active_discounts[ $discount_id ] ) ) {
 				unset( $active_discounts[ $discount_id ] );
 			}
 			
@@ -1047,28 +1057,27 @@ class DMFWC_Admin {
 			],
 		];
 		
-		foreach( $actions as $key => $action ) {
-			if( empty( $key ) ) {
+		foreach ( $actions as $key => $action ) {
+			if ( empty( $key ) ) {
 				continue;
 			}
 			
-			switch( $action ) {
+			switch ( $action ) {
 				case 'product-percentage':
 				case 'product-fixed':
 				{
 					$discount_actions_products = $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_actions_products' ] ?? '';
 					
-					if( !is_array( $discount_actions_products[ $key ] ) ) {
+					if ( ! is_array( $discount_actions_products[ $key ] ) ) {
 						$discount_actions_products[ $key ] = explode( ',', $discount_actions_products[ $key ] );
-					}
-					else {
+					} else {
 						$discount_actions_products[ $key ] = [ $discount_actions_products[ $key ] ];
 					}
 					
 					$amount = $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_actions_amount' ][ $key ] ?? 0;
 					
-					foreach( $discount_actions_products[ $key ] as $product_id ) {
-						if( !empty( $product_id ) ) {
+					foreach ( $discount_actions_products[ $key ] as $product_id ) {
+						if ( ! empty( $product_id ) ) {
 							$args['actions'][ $action ][ $product_id ] = [
 								'product_price' => get_post_meta( $product_id, '_price', true ),
 								'amount'        => $amount,
@@ -1092,27 +1101,26 @@ class DMFWC_Admin {
 		
 		$include_exclude = $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_conditions_include_exclude' ] ?? [];
 		
-		foreach( $conditions as $key => $condition ) {
-			if( empty( $key ) ) {
+		foreach ( $conditions as $key => $condition ) {
+			if ( empty( $key ) ) {
 				continue;
 			}
 			
-			switch( $condition ) {
+			switch ( $condition ) {
 				case 'products':
 				{
 					$product_ids = $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_conditions_products' ] ?? '';
 					
-					if( !is_array( $product_ids[ $key ] ) ) {
+					if ( ! is_array( $product_ids[ $key ] ) ) {
 						$product_ids[ $key ] = explode( ',', $product_ids[ $key ] );
-					}
-					else {
+					} else {
 						$product_ids[ $key ] = [ $product_ids[ $key ] ];
 					}
 					
 					$row_include_exclude = $include_exclude[ $key ] ?? 'include';
 					
-					foreach( $product_ids[ $key ] as $product_id ) {
-						if( !empty( $product_id ) ) {
+					foreach ( $product_ids[ $key ] as $product_id ) {
+						if ( ! empty( $product_id ) ) {
 							$args['conditions'][ $condition ][ $product_id ] = $row_include_exclude;
 						}
 					}
@@ -1124,8 +1132,8 @@ class DMFWC_Admin {
 					$product_categories = $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_conditions_product_categories' ] ?? [];
 					$include_exclude    = $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_conditions_include_exclude' ] ?? [];
 					
-					foreach( $product_categories as $product_category_key => $product_category ) {
-						if( !empty( $product_category ) ) {
+					foreach ( $product_categories as $product_category_key => $product_category ) {
+						if ( ! empty( $product_category ) ) {
 							$args['conditions'][ $condition ][ $product_category ] = $include_exclude[ $product_category_key ] ?? 'include';
 						}
 					}
@@ -1136,17 +1144,16 @@ class DMFWC_Admin {
 				{
 					$product_tags = $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_conditions_product_tags' ] ?? [];
 					
-					if( !is_array( $product_tags[ $key ] ) ) {
+					if ( ! is_array( $product_tags[ $key ] ) ) {
 						$product_tags[ $key ] = explode( ',', $product_tags[ $key ] );
-					}
-					else {
+					} else {
 						$product_tags[ $key ] = [ $product_tags[ $key ] ];
 					}
 					
 					$row_include_exclude = $include_exclude[ $key ] ?? 'include';
 					
-					foreach( $product_tags[ $key ] as $product_id ) {
-						if( !empty( $product_id ) ) {
+					foreach ( $product_tags[ $key ] as $product_id ) {
+						if ( ! empty( $product_id ) ) {
 							$args['conditions'][ $condition ][ $product_id ] = $row_include_exclude;
 						}
 					}
@@ -1157,7 +1164,7 @@ class DMFWC_Admin {
 				{
 					$cart_subtotal_value = $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_conditions_cart_subtotal_value' ][ $key ] ?? 0;
 					
-					if( !empty( $cart_subtotal_value ) ) {
+					if ( ! empty( $cart_subtotal_value ) ) {
 						$args['conditions'][ $condition ] = [
 							'value'    => $cart_subtotal_value,
 							'operator' => $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_conditions_cart_subtotal_operator' ][ $key ] ?? 'equals',
@@ -1170,7 +1177,7 @@ class DMFWC_Admin {
 				{
 					$cart_total_value = $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_conditions_cart_total_value' ][ $key ] ?? 0;
 					
-					if( !empty( $cart_total_value ) ) {
+					if ( ! empty( $cart_total_value ) ) {
 						$args['conditions'][ $condition ] = [
 							'value'    => $cart_total_value,
 							'operator' => $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_conditions_cart_total_operator' ][ $key ] ?? 'equals',
@@ -1184,22 +1191,21 @@ class DMFWC_Admin {
 		
 		$discount_start_date = $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_start_date' ] ?? [];
 		
-		if( !empty( $discount_start_date ) ) {
+		if ( ! empty( $discount_start_date ) ) {
 			$args['conditions']['start_date'] = $discount_start_date;
 		}
 		
 		$discount_end_date = $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_end_date' ] ?? [];
 		
-		if( !empty( $discount_end_date ) ) {
+		if ( ! empty( $discount_end_date ) ) {
 			$args['conditions']['end_date'] = $discount_end_date;
 		}
 		
 		$active_discounts = get_option( DMFWC::$DMFWC_PLUGIN_SLUG . '_active_discounts' );
 		
-		if( empty( $active_discounts[ $discount_id ] ) ) {
+		if ( empty( $active_discounts[ $discount_id ] ) ) {
 			$active_discounts[ $discount_id ] = $args;
-		}
-		else {
+		} else {
 			$active_discounts[ $discount_id ] = array_merge( $active_discounts[ $discount_id ], $args );
 		}
 		
@@ -1210,28 +1216,30 @@ class DMFWC_Admin {
 	
 	/**
 	 * Deletes one or multiple discounts by their IDs and updates the active discounts option.
+	 *
 	 * @param array $discount_ids The ID or an array of IDs of the discounts to delete.
 	 *                                If empty or invalid, a WP_Error object is returned.
+	 *
 	 * @return array|WP_Error Returns an array with a success status, success message, and the count
 	 *                         of active discounts remaining after deletion. Returns a WP_Error object
 	 *                         if no discounts were deleted or the input is invalid.
 	 */
 	public function delete_discounts( array $discount_ids ) {
-		if( empty( $discount_ids ) ) {
+		if ( empty( $discount_ids ) ) {
 			return new WP_Error( 'empty_discount_id', __( 'Please select discounts to delete.', 'discount-master-for-woocommerce' ) );
 		}
 		
 		$active_discounts = get_option( DMFWC::$DMFWC_PLUGIN_SLUG . '_active_discounts' );
 		
-		foreach( $discount_ids as $discount_id ) {
+		foreach ( $discount_ids as $discount_id ) {
 			wp_delete_post( $discount_id );
 			
-			if( !empty( $active_discounts[ $discount_id ] ) ) {
+			if ( ! empty( $active_discounts[ $discount_id ] ) ) {
 				unset( $active_discounts[ $discount_id ] );
 			}
 		}
 		
-		if( empty( $active_discounts ) ) {
+		if ( empty( $active_discounts ) ) {
 			$active_discounts = [];
 		}
 		
@@ -1244,26 +1252,28 @@ class DMFWC_Admin {
 	
 	/**
 	 * Activates the specified discounts by updating their metadata and triggering the necessary processes.
+	 *
 	 * @param array $discount_ids An array of discount IDs to be activated.
+	 *
 	 * @return array|WP_Error Returns an array containing a success message and the count of active discounts on success,
 	 *                        or a WP_Error object if the input is empty or another error occurs during activation.
 	 */
 	public function activate_discounts( array $discount_ids ) {
-		if( empty( $discount_ids ) ) {
+		if ( empty( $discount_ids ) ) {
 			return new WP_Error( 'empty_discount_id', __( 'Please select discounts to activate.', 'discount-master-for-woocommerce' ) );
 		}
 		
 		$count = 0;
 		
-		foreach( $discount_ids as $discount_id ) {
+		foreach ( $discount_ids as $discount_id ) {
 			update_post_meta( $discount_id, DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_activated', true );
 			
 			$this->update_discount_summary( $discount_id );
 			
-			$count++;
+			$count ++;
 		}
 		
-		if( 0 === $count ) {
+		if ( 0 === $count ) {
 			return new WP_Error( 'no_discount_posts', __( 'Error occurred.', 'discount-master-for-woocommerce' ) );
 		}
 		
@@ -1275,32 +1285,34 @@ class DMFWC_Admin {
 	
 	/**
 	 * Deactivates a list of discounts by updating their metadata and removing them from the active discounts list.
+	 *
 	 * @param array $discount_ids An array of discount IDs to deactivate.
+	 *
 	 * @return array|WP_Error Returns an array on success with a success message and the count of active discounts,
 	 *                        or a WP_Error object if no discounts were provided or deactivation failed.
 	 */
 	public function deactivate_discounts( array $discount_ids ) {
-		if( empty( $discount_ids ) ) {
+		if ( empty( $discount_ids ) ) {
 			return new WP_Error( 'empty_discount_id', __( 'Please select discounts to deactivate.', 'discount-master-for-woocommerce' ) );
 		}
 		
 		$count = 0;
 		
-		foreach( $discount_ids as $discount_id ) {
+		foreach ( $discount_ids as $discount_id ) {
 			update_post_meta( $discount_id, DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_activated', false );
 			
 			$active_discounts = get_option( DMFWC::$DMFWC_PLUGIN_SLUG . '_active_discounts' );
 			
-			if( !empty( $active_discounts[ $discount_id ] ) ) {
+			if ( ! empty( $active_discounts[ $discount_id ] ) ) {
 				unset( $active_discounts[ $discount_id ] );
 			}
 			
 			update_option( DMFWC::$DMFWC_PLUGIN_SLUG . '_active_discounts', $active_discounts );
 			
-			$count++;
+			$count ++;
 		}
 		
-		if( 0 === $count ) {
+		if ( 0 === $count ) {
 			return new WP_Error( 'no_discount_posts', __( 'Error occurred.', 'discount-master-for-woocommerce' ) );
 		}
 		
@@ -1312,17 +1324,19 @@ class DMFWC_Admin {
 	
 	/**
 	 * Saves the provided settings by updating the corresponding WordPress options.
+	 *
 	 * @param array $form_data A URL-encoded string containing key-value pairs of settings to be saved.
 	 *                           Each key represents an option name, and its value is the corresponding setting value.
+	 *
 	 * @return array|WP_Error Returns an array with a success message on successful save, or a WP_Error object
 	 *                        if the form data is empty or invalid.
 	 */
 	public function save_settings( array $form_data ) {
-		if( empty( $form_data ) ) {
+		if ( empty( $form_data ) ) {
 			return new WP_Error( 'empty_form_data', __( 'Please enter settings.', 'discount-master-for-woocommerce' ) );
 		}
 		
-		foreach( $form_data as $key => $value ) {
+		foreach ( $form_data as $key => $value ) {
 			update_option( $key, sanitize_text_field( $value ) );
 		}
 		
@@ -1337,7 +1351,7 @@ class DMFWC_Admin {
 		$args = [
 			'post_type'      => DMFWC::$DMFWC_PLUGIN_SLUG . '_discounts',
 			'post_status'    => 'publish',
-			'posts_per_page' => -1,
+			'posts_per_page' => - 1,
 			'orderby'        => 'menu_order',
 			'order'          => 'ASC',
 		];
@@ -1346,16 +1360,16 @@ class DMFWC_Admin {
 		
 		$discounts = [];
 		
-		if( !empty( $query->posts ) ) {
-			foreach( $query->posts as $post ) {
+		if ( ! empty( $query->posts ) ) {
+			foreach ( $query->posts as $post ) {
 				$discount_meta = DMFWC_Helper::get_discount_post_meta( $post );
 				
-				foreach( $discount_meta as $meta_item_key => $meta_item_value ) {
-					if( !empty( $meta_item_value[0] ) && is_serialized( $meta_item_value[0] ) ) {
+				foreach ( $discount_meta as $meta_item_key => $meta_item_value ) {
+					if ( ! empty( $meta_item_value[0] ) && is_serialized( $meta_item_value[0] ) ) {
 						$meta_item_value = unserialize( $meta_item_value[0] );
 					}
 					
-					if( is_array( $meta_item_value ) ) {
+					if ( is_array( $meta_item_value ) ) {
 						$meta_item_value = implode( '|', $meta_item_value );
 					}
 					
@@ -1378,13 +1392,13 @@ class DMFWC_Admin {
 		// Initialize filesystem
 		global $wp_filesystem;
 		
-		if( !function_exists( 'WP_Filesystem' ) ) {
+		if ( ! function_exists( 'WP_Filesystem' ) ) {
 			require_once ABSPATH . 'wp-admin/includes/file.php';
 		}
 		
 		$credentials = request_filesystem_credentials( site_url() );
 		
-		if( !WP_Filesystem( $credentials ) ) {
+		if ( ! WP_Filesystem( $credentials ) ) {
 			return new WP_Error( 'filesystem_error', __( 'Filesystem access denied.', 'discount-master-for-woocommerce' ) );
 		}
 		
@@ -1393,11 +1407,11 @@ class DMFWC_Admin {
 		// Generate CSV content
 		$csv_content = '';
 		
-		if( !empty( $discounts ) ) {
+		if ( ! empty( $discounts ) ) {
 			$headers     = array_keys( $discounts[0] );
 			$csv_content .= '"' . implode( '","', $headers ) . '"' . PHP_EOL;
 			
-			foreach( $discounts as $discount ) {
+			foreach ( $discounts as $discount ) {
 				$csv_content .= '"' . implode( '","', array_values( $discount ) ) . '"' . PHP_EOL;
 			}
 		}
@@ -1410,7 +1424,7 @@ class DMFWC_Admin {
 		$upload_path     = $upload_dir['path'] . '/' . $filename;
 		
 		// Write file
-		if( !$wp_filesystem->put_contents( $upload_path, $csv_content, FS_CHMOD_FILE ) ) {
+		if ( ! $wp_filesystem->put_contents( $upload_path, $csv_content, FS_CHMOD_FILE ) ) {
 			return new WP_Error( 'file_write_error', __( 'Error writing file.', 'discount-master-for-woocommerce' ) );
 		}
 		
@@ -1435,38 +1449,40 @@ class DMFWC_Admin {
 	
 	/**
 	 * Imports discounts from an uploaded file by processing the file's content and saving discount data into the database.
+	 *
 	 * @param array $uploaded_file Contains uploaded file data including the file to be imported.
+	 *
 	 * @return array|WP_Error Returns success message data on successful import or WP_Error on failure.
 	 */
 	public function import_discounts( array $uploaded_file ) {
-		if( empty( $uploaded_file ) ) {
+		if ( empty( $uploaded_file ) ) {
 			return new WP_Error( 'empty_import_file', __( 'Please select a file to import.', 'discount-master-for-woocommerce' ) );
 		}
 		
 		// Initialize filesystem
 		global $wp_filesystem;
 		
-		if( !function_exists( 'WP_Filesystem' ) ) {
+		if ( ! function_exists( 'WP_Filesystem' ) ) {
 			require_once ABSPATH . 'wp-admin/includes/file.php';
 		}
 		
 		$credentials = request_filesystem_credentials( site_url() );
 		
-		if( !WP_Filesystem( $credentials ) ) {
+		if ( ! WP_Filesystem( $credentials ) ) {
 			return new WP_Error( 'filesystem_error', __( 'Filesystem access denied.', 'discount-master-for-woocommerce' ) );
 		}
 		
 		// Upload to media library
 		$uploaded_file = wp_handle_upload( $uploaded_file, [ 'test_form' => false ] );
 		
-		if( isset( $uploaded_file['error'] ) ) {
+		if ( isset( $uploaded_file['error'] ) ) {
 			return new WP_Error( 'upload_error', $uploaded_file['error'] );
 		}
 		
 		// Read file contents
 		$file_contents = $wp_filesystem->get_contents( $uploaded_file );
 		
-		if( false === $file_contents ) {
+		if ( false === $file_contents ) {
 			return new WP_Error( 'file_read_error', __( 'Error reading file contents.', 'discount-master-for-woocommerce' ) );
 		}
 		
@@ -1474,13 +1490,13 @@ class DMFWC_Admin {
 		$lines   = explode( PHP_EOL, $file_contents );
 		$headers = str_getcsv( array_shift( $lines ) );
 		
-		foreach( $lines as $line ) {
-			if( empty( trim( $line ) ) ) {
+		foreach ( $lines as $line ) {
+			if ( empty( trim( $line ) ) ) {
 				continue;
 			}
 			
 			$row = str_getcsv( $line );
-			if( count( $row ) !== count( $headers ) ) {
+			if ( count( $row ) !== count( $headers ) ) {
 				continue;
 			}
 			
@@ -1495,7 +1511,7 @@ class DMFWC_Admin {
 			
 			$post_id = wp_insert_post( $post_data );
 			
-			if( !is_wp_error( $post_id ) ) {
+			if ( ! is_wp_error( $post_id ) ) {
 				$row = array_filter(
 					$row,
 					function( $key ) {
@@ -1512,8 +1528,8 @@ class DMFWC_Admin {
 					'dmfwc_discount_activated',
 				];
 				
-				foreach( $row as $meta_key => $meta_value ) {
-					if( !in_array( $meta_key, $excludes ) ) {
+				foreach ( $row as $meta_key => $meta_value ) {
+					if ( ! in_array( $meta_key, $excludes ) ) {
 						$meta_value = explode( '|', $meta_value );
 					}
 					
@@ -1527,19 +1543,21 @@ class DMFWC_Admin {
 	
 	/**
 	 * Populates discount fields with metadata and post information for a given discount ID.
+	 *
 	 * @param int|string $discount_id The ID of the discount to populate fields for.
 	 *                                 If the ID is invalid or corresponds to a non-existent post, an error is returned.
+	 *
 	 * @return array|WP_Error Returns an array with the success status and populated discount data if valid.
 	 *                         Returns a WP_Error object in case of an invalid or empty discount ID.
 	 */
 	public function populate_discount_fields( $discount_id ) {
-		if( empty( $discount_id ) ) {
+		if ( empty( $discount_id ) ) {
 			return new WP_Error( 'invalid_discount_id', __( 'Invalid discount ID.', 'discount-master-for-woocommerce' ) );
 		}
 		
 		$discount = get_post( $discount_id );
 		
-		if( empty( $discount ) ) {
+		if ( empty( $discount ) ) {
 			return new WP_Error( 'invalid_discount_id', __( 'Invalid discount ID.', 'discount-master-for-woocommerce' ) );
 		}
 		
@@ -1547,7 +1565,7 @@ class DMFWC_Admin {
 		
 		$final_discount_meta = [];
 		
-		foreach( $discount_meta as $meta_key => $meta_value ) {
+		foreach ( $discount_meta as $meta_key => $meta_value ) {
 			$final_discount_meta[ $meta_key ] = DMFWC_Helper::populate_discount_field_meta( $meta_key, $meta_value, $discount_meta );
 		}
 		
@@ -1559,20 +1577,22 @@ class DMFWC_Admin {
 	
 	/**
 	 * Updates the menu order of the specified discounts.
+	 *
 	 * @param array $discount_ids A serialized or JSON string containing the IDs of the discounts to update.
+	 *
 	 * @return array|WP_Error Returns an array with a success message on successful update, or a WP_Error object
 	 *                        if the provided discount IDs are empty or invalid.
 	 */
 	public function update_discounts_menu_order( array $discount_ids ) {
-		if( empty( $discount_ids ) ) {
+		if ( empty( $discount_ids ) ) {
 			return new WP_Error( 'empty_discount_id', __( 'Please select discounts to update menu order.', 'discount-master-for-woocommerce' ) );
 		}
 		
-		if( !is_array( $discount_ids ) ) {
+		if ( ! is_array( $discount_ids ) ) {
 			$discount_ids = [ $discount_ids ];
 		}
 		
-		foreach( $discount_ids as $key => $discount_id ) {
+		foreach ( $discount_ids as $key => $discount_id ) {
 			wp_update_post( [
 				'ID'         => $discount_id,
 				'menu_order' => $key + 1,
@@ -1584,8 +1604,10 @@ class DMFWC_Admin {
 	
 	/**
 	 * Add "Go to page" input field to pagination links
+	 *
 	 * @param $r
 	 * @param $args
+	 *
 	 * @return string
 	 */
 	public function paginate_links_output( $r, $args ): string {
@@ -1595,7 +1617,7 @@ class DMFWC_Admin {
 			<div class="col-xs-12">
 				<div class="row">
 					<?php
-					if( isset( $args['data']['found_posts'] ) && $args['data']['found_posts'] >= 10 && isset( $args['total'] ) && $args['total'] > 1 ) {
+					if ( isset( $args['data']['found_posts'] ) && $args['data']['found_posts'] >= 10 && isset( $args['total'] ) && $args['total'] > 1 ) {
 						$field_args = [
 							'type'          => 'select',
 							'class'         => 'posts-per-page',
@@ -1608,15 +1630,15 @@ class DMFWC_Admin {
 							20 => 20,
 						];
 						
-						if( $args['data']['found_posts'] >= 50 ) {
+						if ( $args['data']['found_posts'] >= 50 ) {
 							$field_args['options'][50] = 50;
 						}
 						
-						if( $args['data']['found_posts'] >= 100 ) {
+						if ( $args['data']['found_posts'] >= 100 ) {
 							$field_args['options'][100] = 100;
 						}
 						
-						if( $args['data']['found_posts'] >= 200 ) {
+						if ( $args['data']['found_posts'] >= 200 ) {
 							$field_args['options'][200] = 200;
 						}
 						
@@ -1659,5 +1681,24 @@ class DMFWC_Admin {
 		include_once DMFWC::$DMFWC_PLUGIN_DIR_PATH . 'admin/partials/panels/cross-subtotal.php';
 		include_once DMFWC::$DMFWC_PLUGIN_DIR_PATH . 'admin/partials/panels/cross-total.php';
 		include_once DMFWC::$DMFWC_PLUGIN_DIR_PATH . 'admin/partials/panels/you-saved.php';
+	}
+	
+	/**
+	 * Modifies the row meta displayed for the plugin on the plugins page.
+	 *
+	 * @param array  $plugin_meta Array of the plugin's metadata.
+	 * @param string $plugin_file Path to the plugin file, relative to the plugins directory.
+	 * @param array  $plugin_data Array of plugin data.
+	 * @param string $status Plugin status (e.g., 'active', 'inactive').
+	 *
+	 * @return array Modified array of plugin metadata.
+	 */
+	public function plugin_row_meta( array $plugin_meta, string $plugin_file, array $plugin_data, string $status ): array {
+		if ( 'discount-master-for-woocommerce/dmfwc.php' === $plugin_file ) {
+			$plugin_meta[1] = 'By <img src="' . plugins_url( 'img/icon-dmfwc.png', __FILE__ ) . '" class="dmfwc-icon" alt="" /> PrecisionWP'; // phpcs:ignore PluginCheck.CodeAnalysis.ImageFunctions.NonEnqueuedImage
+			$plugin_meta[]  = '<a href="https://precisionwp.net/product/discount-master-for-woocommerce/" target="_blank" aria-label="' . esc_attr__( 'Upgrade to Pro', 'discount-master-for-woocommerce' ) . '">' . esc_attr__( 'Upgrade to Pro', 'discount-master-for-woocommerce' ) . '</a>';
+		}
+		
+		return $plugin_meta;
 	}
 }

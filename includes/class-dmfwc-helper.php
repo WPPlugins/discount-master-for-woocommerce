@@ -17,7 +17,9 @@ class DMFWC_Helper {
 	 * This function fetches and returns a list of active discounts. If the transient
 	 * cache is valid and `$check_transient` is set to true, it will return the cached
 	 * discounts. Otherwise, it queries the discounts from the database and updates the transient cache.
+	 *
 	 * @param bool $check_transient Optional. Whether to check for and use transient cache. Default is true.
+	 *
 	 * @return array An associative array of active discounts where the key is the discount ID
 	 *               and the value is the discount metadata.
 	 */
@@ -28,9 +30,8 @@ class DMFWC_Helper {
 			return $transient;
 		}
 		
-		// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
 		$args = [
-			'meta_query'             => [
+			'meta_query'             => [ // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
 				[
 					'key'     => DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_activated',
 					'value'   => '1',
@@ -44,12 +45,12 @@ class DMFWC_Helper {
 		];
 		
 		$posts = self::get_discounts( $args );
-		
+	
 		$discounts = [];
 		
 		if( !empty( $posts ) ) {
-			foreach( $posts as $post ) {
-				$discounts[ $post->ID ] = DMFWC_Helper::get_discount_post_meta( $post );
+			foreach( $posts as $post_id ) {
+				$discounts[ $post_id ] = DMFWC_Helper::get_discount_post_meta( get_post( $post_id ) );
 			}
 		}
 		
@@ -62,8 +63,10 @@ class DMFWC_Helper {
 	 * Retrieves a list of discounts based on provided arguments.
 	 * This function queries and returns discounts with specified query parameters,
 	 * combining defaults with the arguments passed.
+	 *
 	 * @param array $args Arguments to filter the discounts query, including parameters
 	 *                    such as post type, post status, order, and pagination.
+	 *
 	 * @return array An array of discount posts matching the provided query arguments.
 	 */
 	public static function get_discounts( array $args ): array {
@@ -82,7 +85,9 @@ class DMFWC_Helper {
 	 * Retrieves and filters the metadata associated with a given post.
 	 * This function fetches all post metadata and filters them to include
 	 * only metadata keys that match a specific prefix.
+	 *
 	 * @param WP_Post $post The post object for which metadata should be retrieved.
+	 *
 	 * @return array An associative array of filtered post metadata where the key is the metadata key
 	 *               and the value is the metadata value.
 	 */
@@ -90,7 +95,7 @@ class DMFWC_Helper {
 		$post_meta = [];
 		
 		if( !is_a( $post, 'WP_Post' ) ) {
-			//return $post_meta;
+			return $post_meta;
 		}
 		
 		$post_meta = get_post_meta( $post->ID );
@@ -112,9 +117,11 @@ class DMFWC_Helper {
 	 * Processes and populates the discount field metadata based on the provided meta key and value.
 	 * This function reformats metadata for specific keys (e.g., products, product categories, and tags),
 	 * and applies necessary transformations before returning the updated metadata.
+	 *
 	 * @param string $meta_key The meta key for the discount field.
 	 * @param mixed  $meta_value The raw meta value retrieved for the given meta key.
 	 * @param array  $discount_meta An associative array of all discount metadata for contextual reference.
+	 *
 	 * @return mixed The processed and reformatted metadata for the specified meta key.
 	 */
 	public static function populate_discount_field_meta( string $meta_key, $meta_value, array $discount_meta ) {
@@ -152,8 +159,7 @@ class DMFWC_Helper {
 					foreach( $value as $_value ) {
 						if( 'all' === $_value ) {
 							$push[] = [ 'all' => 'all' ];
-						}
-						else {
+						} else {
 							$id      = intval( $_value );
 							$product = wc_get_product( $id );
 							
@@ -266,9 +272,11 @@ class DMFWC_Helper {
 	 * Retrieves a set of operator options based on the given comparison type.
 	 * This function provides an associative array of available operators for a specified
 	 * comparison context (e.g., numeric, datetime, email, meta query, or taxonomy query).
+	 *
 	 * @param string $compare The type of comparison defining the context for the operator options.
 	 *                        Allowed values are 'datetime', 'numeric', 'email', 'meta_query',
 	 *                        and 'tax_query_operator'.
+	 *
 	 * @return array An associative array where the keys represent operator names (as strings)
 	 *               and the values are their corresponding symbolic representations.
 	 */
@@ -364,9 +372,11 @@ class DMFWC_Helper {
 	 * This function processes a given discount meta key and extracts the metadata at
 	 * the specified index. It also handles serialization and converts comma-separated
 	 * values to an array if applicable.
+	 *
 	 * @param string     $meta_key The meta key to retrieve the metadata for.
 	 * @param int|string $index The index or key within the metadata to retrieve.
 	 * @param array      $discount_meta An array of discount meta information where meta keys map to their values.
+	 *
 	 * @return mixed The processed metadata value at the specified index, or an empty string if not found.
 	 */
 	public static function prepare_discount_meta( string $meta_key, $index, array $discount_meta ) {
@@ -389,8 +399,10 @@ class DMFWC_Helper {
 	 * Generates an HTML-compliant string of attributes from an associative array.
 	 * This function iterates through the provided attributes, validates each attribute and its value,
 	 * and converts them into a properly formatted HTML attribute string.
+	 *
 	 * @param array $attributes An associative array of attributes where the key is the attribute name
 	 *                          and the value is the attribute value.
+	 *
 	 * @return string A string containing the formatted HTML attributes. Returns an empty string if the input array is empty or invalid.
 	 */
 	public static function output_attrs( array $attributes ): string {

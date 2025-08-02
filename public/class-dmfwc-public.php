@@ -124,6 +124,7 @@ class DMFWC_Public {
 			}
 			
 			foreach( $cart->get_cart() as $cart_item ) {
+				
 				if( !$this->check_product_discount_conditions( $discount, $cart_item ) ) {
 					continue;
 				}
