@@ -27,7 +27,7 @@ class DMFWC {
 	 * @return void
 	 */
 	public function __construct() {
-		self::$DMFWC_PLUGIN_VERSION   = '1.0.6';
+		self::$DMFWC_PLUGIN_VERSION   = '1.0.4';
 		self::$DMFWC_PLUGIN_NAME      = 'Discounts Master for Woocommerce';
 		self::$DMFWC_PLUGIN_SLUG      = 'dmfwc';
 		self::$DMFWC_PLUGIN_SLUG_LONG = 'discount-master-for-woocommerce';
@@ -102,7 +102,7 @@ class DMFWC {
 		$this->loader->add_filter( 'admin_body_class', $DMFWC_Admin, 'admin_body_class' );
 		$this->loader->add_filter( 'posts_where', $DMFWC_Admin, 'title_filter', 10, 2 );
 		$this->loader->add_filter( 'paginate_links_output', $DMFWC_Admin, 'paginate_links_output', 10, 2 );
-		$this->loader->add_filter( 'plugin_action_links_' . self::$DMFWC_PLUGIN_SLUG . '/' . self::$DMFWC_PLUGIN_SLUG . '.php', $DMFWC_Admin, 'action_links' );
+		$this->loader->add_filter( 'plugin_action_links_' . self::$DMFWC_PLUGIN_SLUG_LONG . '/' . self::$DMFWC_PLUGIN_SLUG . '.php', $DMFWC_Admin, 'action_links' );
 		$this->loader->add_filter( 'plugin_row_meta', $DMFWC_Admin, 'plugin_row_meta', 10, 4 );
 	}
 	
@@ -120,8 +120,8 @@ class DMFWC {
 		$this->loader->add_action( 'wp_enqueue_scripts', $DMFWC_Public, 'enqueue_styles' );
 		$this->loader->add_action( 'wp_enqueue_scripts', $DMFWC_Public, 'enqueue_scripts' );
 		$this->loader->add_action( 'woocommerce_before_calculate_totals', $DMFWC_Public, 'before_calculate_totals' );
+		$this->loader->add_action( 'woocommerce_after_calculate_totals', $DMFWC_Public, 'before_calculate_totals' );
 		$this->loader->add_action( 'woocommerce_cart_totals_order_total_html', $DMFWC_Public, 'cart_totals_order_total_html' );
-		$this->loader->add_action( 'woocommerce_cart_calculate_fees', $DMFWC_Public, 'woocommerce_cart_calculate_fees' );
 		$this->loader->add_action( 'woocommerce_cart_subtotal', $DMFWC_Public, 'cart_subtotal', 10, 3 );
 		$this->loader->add_action( 'woocommerce_cart_totals_after_order_total', $DMFWC_Public, 'cart_totals_after_order_total' );
 		$this->loader->add_action( 'woocommerce_review_order_after_order_total', $DMFWC_Public, 'review_order_after_order_total' );
