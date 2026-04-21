@@ -29,14 +29,14 @@ class DMFWC_Admin {
 		if( false !== strpos( $hook_suffix, 'dmfwc' ) ) {
 			wp_enqueue_style(
 				DMFWC::$DMFWC_PLUGIN_SLUG . '-flatpickr',
-				$admin_dir_url . 'css/flatpickr.min.css',
+				$admin_dir_url . 'css/dmfwc-flatpickr.min.css',
 				[],
-				'4.6.9'
+				'4.6.13'
 			);
 			
 			wp_enqueue_style(
 				DMFWC::$DMFWC_PLUGIN_SLUG . '-flexboxgrid',
-				$admin_dir_url . 'css/flexboxgrid.min.css',
+				$admin_dir_url . 'css/dmfwc-flexboxgrid.min.css',
 				[],
 				'6.3.1'
 			);
@@ -155,7 +155,7 @@ class DMFWC_Admin {
 				$this,
 				'load_plugin_page',
 			],
-			DMFWC::$DMFWC_PLUGIN_DIR_URL . 'admin/img/icon-dmfwc.svg',
+			DMFWC::$DMFWC_PLUGIN_DIR_URL . 'admin/img/icon-dmfwc2.svg',
 			100
 		);
 		
@@ -300,7 +300,7 @@ class DMFWC_Admin {
 			'show_ui'             => true,
 			'show_in_menu'        => false,
 			'menu_position'       => 100,
-			'menu_icon'           => DMFWC::$DMFWC_PLUGIN_DIR_URL . 'admin/img/icon-dmfwc.svg',
+			'menu_icon'           => DMFWC::$DMFWC_PLUGIN_DIR_URL . 'admin/img/icon-dmfwc2.svg',
 			'show_in_admin_bar'   => true,
 			'show_in_nav_menus'   => false,
 			'can_export'          => true,
@@ -1730,7 +1730,7 @@ class DMFWC_Admin {
 	 */
 	public function plugin_row_meta( array $plugin_meta, string $plugin_file, array $plugin_data, string $status ): array {
 		if( in_array( $plugin_file, [ 'discount-master-for-woocommerce/dmfwc.php', 'discount-master-for-woocommerce-pro/dmfwc-pro.php' ] ) ) {
-			$plugin_meta[1] = 'By <img src="' . DMFWC::$DMFWC_PLUGIN_DIR_URL . 'admin/img/icon-dmfwc.svg' . '" class="dmfwc-icon" alt="" /> PrecisionWP'; // phpcs:ignore PluginCheck.CodeAnalysis.ImageFunctions.NonEnqueuedImage
+			$plugin_meta[1] = 'By <img src="' . DMFWC::$DMFWC_PLUGIN_DIR_URL . 'admin/img/icon-dmfwc2.svg' . '" class="dmfwc-icon" alt="" /> PrecisionWP'; // phpcs:ignore PluginCheck.CodeAnalysis.ImageFunctions.NonEnqueuedImage
 		}
 		
 		if( 'discount-master-for-woocommerce/dmfwc.php' === $plugin_file ) {
