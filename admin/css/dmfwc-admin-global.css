@@ -6,6 +6,7 @@
 }
 
 tr[data-slug="discount-master-for-woocommerce"] .plugin-title strong::before,
+tr[data-slug="discount-master-for-woocommerce-pro"] .plugin-title strong::before,
 tr[data-slug="dmfwc-pro"] .plugin-title strong::before {
     content: "";
     display: inline-block;
@@ -18,11 +19,13 @@ tr[data-slug="dmfwc-pro"] .plugin-title strong::before {
 }
 
 [dir="rtl"] tr[data-slug="discount-master-for-woocommerce"] .plugin-title strong::before,
+[dir="rtl"] tr[data-slug="discount-master-for-woocommerce-pro"] .plugin-title strong::before,
 [dir="rtl"] tr[data-slug="dmfwc-pro"] .plugin-title strong::before {
     margin: -4px 0 0 5px;
 }
 
 tr[data-slug="discount-master-for-woocommerce"] .dmfwc-icon,
+tr[data-slug="discount-master-for-woocommerce-pro"] .dmfwc-icon,
 tr[data-slug="dmfwc-pro"] .dmfwc-icon {
     position: relative;
     top: 5px;

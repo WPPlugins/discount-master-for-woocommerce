@@ -4,7 +4,7 @@ Tags: woocommerce, discount, coupons, pricing, upsells
 Tested up to: 6.9
 Requires at least: 5.2
 Requires PHP: 7.4
-Stable tag: 1.1.1
+Stable tag: 1.1.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Text Domain: discount-master-for-woocommerce
@@ -123,6 +123,9 @@ Absolutely. You can define discounts exclusive to certain user roles, such as wh
 3. Conditions
 4. Display
 5. Plugin Settings
+
+= 1.1.2 =
+* Fixed: Plugin icon in plugins list
 
 = 1.1.1 =
 * Fixed: Plugin icon
