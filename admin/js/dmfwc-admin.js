@@ -1,4 +1,15 @@
 jQuery( document ).ready( function( $ ) {
+	/**
+	 * Safely escapes a string for HTML output to prevent XSS.
+	 * Uses jQuery's text() method which HTML-encodes the value.
+	 *
+	 * @param {string} str The string to escape.
+	 * @return {string} HTML-safe string.
+	 */
+	function dmfwcEscHtml( str ) {
+		return $( '<span>' ).text( str ).html();
+	}
+
 	var DMFWCAdmin = {
 		ajaxObj: dmfwcAjaxObj,
 		ajaxEndpoint: 'admin_ajax_endpoint',
@@ -100,12 +111,12 @@ jQuery( document ).ready( function( $ ) {
 					}
 					
 					if( response[ 'data' ][ 'message' ] ) {
-						elExportResults.html( '<div class="alert alert-success m-t-10 animated fadeInUp"><span class="dashicons dashicons-yes icon"></span> ' + response[ 'data' ][ 'message' ] + '</div>' );
+						elExportResults.html( '<div class="alert alert-success m-t-10 animated fadeInUp"><span class="dashicons dashicons-yes icon"></span> ' + dmfwcEscHtml( response[ 'data' ][ 'message' ] ) + '</div>' );
 					}
 				}
 				else {
 					if( response[ 'data' ][ 0 ][ 'message' ] ) {
-						elExportResults.html( '<div class="alert alert-danger m-t-10 animated fadeInUp"><span class="dashicons dashicons-no icon"></span> ' + response[ 'data' ][ 0 ][ 'message' ] + '</div>' );
+						elExportResults.html( '<div class="alert alert-danger m-t-10 animated fadeInUp"><span class="dashicons dashicons-no icon"></span> ' + dmfwcEscHtml( response[ 'data' ][ 0 ][ 'message' ] ) + '</div>' );
 					}
 				}
 			} );
@@ -135,12 +146,12 @@ jQuery( document ).ready( function( $ ) {
 					
 					if( response[ 'success' ] ) {
 						if( response[ 'data' ][ 'message' ] ) {
-							elImportResults.html( '<div class="alert alert-success m-t-10 animated fadeInUp"><span class="dashicons dashicons-yes icon"></span> ' + response[ 'data' ][ 'message' ] + '</div>' );
+							elImportResults.html( '<div class="alert alert-success m-t-10 animated fadeInUp"><span class="dashicons dashicons-yes icon"></span> ' + dmfwcEscHtml( response[ 'data' ][ 'message' ] ) + '</div>' );
 						}
 					}
 					else {
 						if( response[ 'data' ][ 0 ][ 'message' ] ) {
-							elImportResults.html( '<div class="alert alert-danger m-t-10 animated fadeInUp"><span class="dashicons dashicons-no icon"></span> ' + response[ 'data' ][ 0 ][ 'message' ] + '</div>' );
+							elImportResults.html( '<div class="alert alert-danger m-t-10 animated fadeInUp"><span class="dashicons dashicons-no icon"></span> ' + dmfwcEscHtml( response[ 'data' ][ 0 ][ 'message' ] ) + '</div>' );
 						}
 					}
 				},
@@ -175,12 +186,12 @@ jQuery( document ).ready( function( $ ) {
 				
 				if( response[ 'success' ] ) {
 					if( response[ 'data' ][ 'message' ] ) {
-						elLicenseResults.html( '<div class="alert alert-success m-t-10 animated fadeInUp m-t-20"><span class="dashicons dashicons-yes icon"></span> ' + response[ 'data' ][ 'message' ] + '</div>' );
+						elLicenseResults.html( '<div class="alert alert-success m-t-10 animated fadeInUp m-t-20"><span class="dashicons dashicons-yes icon"></span> ' + dmfwcEscHtml( response[ 'data' ][ 'message' ] ) + '</div>' );
 					}
 				}
 				else {
 					if( response[ 'data' ][ 0 ][ 'message' ] ) {
-						elLicenseResults.html( '<div class="alert alert-danger m-t-10 animated fadeInUp m-t-20"><span class="dashicons dashicons-no icon"></span> ' + response[ 'data' ][ 0 ][ 'message' ] + '</div>' );
+						elLicenseResults.html( '<div class="alert alert-danger m-t-10 animated fadeInUp m-t-20"><span class="dashicons dashicons-no icon"></span> ' + dmfwcEscHtml( response[ 'data' ][ 0 ][ 'message' ] ) + '</div>' );
 					}
 				}
 				
@@ -315,7 +326,7 @@ jQuery( document ).ready( function( $ ) {
 			elRepeaterItem.after( elRepeaterItemClone );
 			
 			elRepeaterItemCloneSelect.each( function( i ) {
-				elRepeaterItemClone.find( 'select' ).eq( i ).val( $( this ).val() )
+				elRepeaterItemClone.find( 'select' ).eq( i ).val( $( this ).val() );
 			} );
 		},
 	}
@@ -467,6 +478,8 @@ jQuery( document ).ready( function( $ ) {
 			elDMFWC.on( 'click', '#save-discount-submit', DMFWCFields.Events.saveDiscountSubmitClick );
 			elDMFWC.on( 'click', '#save-and-activate-discount-submit', DMFWCFields.Events.saveDiscountSubmitClick );
 			elDMFWC.on( 'click', '.btn-actions[data-action="delete"]', DMFWCFields.Events.discountsDeleteButtonClick );
+			elDMFWC.on( 'click', '.btn-actions[data-action="duplicate"]', DMFWCFields.Events.discountsDuplicateButtonClick );
+			elDMFWC.on( 'input', '#discount-search-filter', DMFWCFields.Events.discountsSearchFilter );
 			elDMFWC.on( 'change', '.discounts-bulk-actions', DMFWCFields.Events.discountsBulkActionsChanged );
 			elDMFWC.on( 'click', '#btn-discounts-bulk-actions', DMFWCFields.Events.btnDiscountsBulkActionsClick );
 			elDMFWC.on( 'click', '[data-panel_toggle="true"]', DMFWCFields.Events.panelToggle );
@@ -534,10 +547,32 @@ jQuery( document ).ready( function( $ ) {
 								
 								break;
 							}
+							case 'dmfwc_discount_notes': {
+								$( '[name="dmfwc_discount_notes"]' ).val( value );
+
+								break;
+							}
+							case 'dmfwc_discount_stop_processing': {
+								let stopVal = parseInt( value );
+
+								if ( 1 === stopVal ) {
+									$( '[id="dmfwc_discount_stop_processing"]' ).val( stopVal ).attr( 'checked', 'checked' );
+								}
+								else {
+									$( '[id="dmfwc_discount_stop_processing"]' ).val( 0 ).removeAttr( 'checked' );
+								}
+
+								break;
+							}
+							case 'dmfwc_discount_conditions_logic': {
+								$( '[name="dmfwc_discount_conditions_logic"]' ).val( value );
+
+								break;
+							}
 							case 'dmfwc_discount_start_date':
 							case 'dmfwc_discount_end_date': {
 								$( '[name="' + key + '"]' )[ 0 ]._flatpickr.setDate( value );
-								
+
 								break;
 							}
 							case 'dmfwc_discount_menu_order':
@@ -586,6 +621,28 @@ jQuery( document ).ready( function( $ ) {
 									else if( 'cart-percentage-subtotal' === _value || 'cart-fixed-subtotal' === _value || 'cart-percentage-total' === _value || 'cart-fixed-total' === _value ) {
 										row.find( '[name="dmfwc_discount_actions_amount[]"]' ).val( responseData[ 'dmfwc_discount_actions_amount' ][ _key ] );
 									}
+									else if( 'bogo-percentage' === _value ) {
+										row.find( '[name="dmfwc_discount_actions_amount[]"]' ).val( responseData[ 'dmfwc_discount_actions_amount' ][ _key ] );
+										row.find( '[name="dmfwc_discount_actions_bogo_quantity[]"]' ).val( responseData[ 'dmfwc_discount_actions_bogo_quantity' ][ _key ] );
+
+										let elBogoFormGroup = row.find( '[name="dmfwc_discount_actions_products[]"]' ).closest( '.form-group' );
+										let bogoSelectedValues = responseData[ 'dmfwc_discount_actions_products' ][ _key ];
+
+										$.each( bogoSelectedValues, function( __key, __value ) {
+											let returnValue = '(' + __key + ') ' + __value;
+
+											if( 0 === __key ) {
+												returnValue = '(all) all';
+
+												DMFWCFields.Events.searchUpdateValues( elBogoFormGroup, 'all', 'add' );
+											}
+											else {
+												DMFWCFields.Events.searchUpdateValues( elBogoFormGroup, __key, 'add' );
+											}
+
+											DMFWCFields.Events.searchUpdateSelectedValues( elBogoFormGroup, __key, 'add', returnValue );
+										} );
+									}
 								} );
 								
 								break;
@@ -610,8 +667,8 @@ jQuery( document ).ready( function( $ ) {
 										let elFormGroup = row.find( '[name="dmfwc_discount_conditions_products[]"]' ).closest( '.form-group' );
 										
 										elFormGroup.attr( 'class', 'form-group col-lg-9 col-xs-12' );
-										elFormGroup.find( '.description' ).html( DMFWCAdmin[ 'ajaxObj' ][ 'i18n' ][ 'productsDescription' ] )
-										
+										elFormGroup.find( '.description' ).html( DMFWCAdmin[ 'ajaxObj' ][ 'i18n' ][ 'productsDescription' ] );
+
 										let selectedValues = responseData[ 'dmfwc_discount_conditions_products' ][ _key ];
 										
 										$.each( selectedValues, function( __key, __value ) {
@@ -658,6 +715,13 @@ jQuery( document ).ready( function( $ ) {
 									else if( 'cart-total' === _value ) {
 										row.find( '[name="dmfwc_discount_conditions_cart_total_value[]"]' ).val( responseData[ 'dmfwc_discount_conditions_cart_total_value' ][ _key ] );
 										row.find( '[name="dmfwc_discount_conditions_cart_total_operator[]"]' ).val( responseData[ 'dmfwc_discount_conditions_cart_total_operator' ][ _key ] );
+									}
+									else if( 'cart-quantity' === _value ) {
+										row.find( '[name="dmfwc_discount_conditions_cart_quantity_value[]"]' ).val( responseData[ 'dmfwc_discount_conditions_cart_quantity_value' ][ _key ] );
+										row.find( '[name="dmfwc_discount_conditions_cart_quantity_operator[]"]' ).val( responseData[ 'dmfwc_discount_conditions_cart_quantity_operator' ][ _key ] );
+									}
+									else if( 'user-logged-in' === _value ) {
+										row.find( '[name="dmfwc_discount_conditions_include_exclude[]"]' ).val( responseData[ 'dmfwc_discount_conditions_include_exclude' ][ _key ] );
 									}
 								} );
 								
@@ -785,7 +849,7 @@ jQuery( document ).ready( function( $ ) {
 				currentValues.push( _postId );
 			}
 			else {
-				currentValues = currentValues.filter( currentValue => currentValue !== _postId )
+				currentValues = currentValues.filter( currentValue => currentValue !== _postId );
 				//currentValues.splice( currentValues.indexOf( _postId ), 1 );
 			}
 			
@@ -805,10 +869,10 @@ jQuery( document ).ready( function( $ ) {
 			let elSelectedValues = elFormGroup.find( '.selected-values' );
 			
 			if( 'empty-add' === action ) {
-				elSelectedValues.empty().append( '<li class="selected-value" data-post_id="' + postID + '">' + elText + '<span class="item-remove"><span class="dashicons icon dashicons-no-alt"></span></span></li>' );
+				elSelectedValues.empty().append( '<li class="selected-value" data-post_id="' + dmfwcEscHtml( postID ) + '">' + dmfwcEscHtml( elText ) + '<span class="item-remove"><span class="dashicons icon dashicons-no-alt"></span></span></li>' );
 			}
-			else if( 'add' === action && 0 === elSelectedValues.find( '.selected-value[data-post_id="' + postID + '"]' ).length ) {
-				elSelectedValues.append( '<li class="selected-value" data-post_id="' + postID + '">' + elText + '<span class="item-remove"><span class="dashicons icon dashicons-no-alt"></span></span></li>' );
+			else if( 'add' === action && 0 === elSelectedValues.find( '.selected-value[data-post_id="' + dmfwcEscHtml( postID ) + '"]' ).length ) {
+				elSelectedValues.append( '<li class="selected-value" data-post_id="' + dmfwcEscHtml( postID ) + '">' + dmfwcEscHtml( elText ) + '<span class="item-remove"><span class="dashicons icon dashicons-no-alt"></span></span></li>' );
 			}
 			else {
 				elSelectedValues.find( '.selected-value[data-post_id="' + postID + '"]' ).remove();
@@ -823,7 +887,7 @@ jQuery( document ).ready( function( $ ) {
 			let elInputSearch = elFormGroup.children( 'input[type="search"]' );
 			let elInputSearchDataMultiple = decodeURI( elInputSearch.attr( 'data-multiple' ) );
 			let dataSearch = elInputSearch.attr( 'data-search' );
-			let allowedSearches = ['products', 'product_cat', 'product_tag'];
+			let allowedSearches = ['products', 'product_cat', 'product_tag', 'shipping_methods'];
 			
 			if( !allowedSearches.includes( dataSearch ) ) {
 				return;
@@ -929,7 +993,7 @@ jQuery( document ).ready( function( $ ) {
 			let elInputSearchDataMaster = decodeURI( elInputSearch.attr( 'data-master' ) );
 			let elResults = elFormGroup.children( '.search-results' );
 			let dataSearch = elInputSearch.attr( 'data-search' );
-			let allowedSearch = ['products', 'product_cat', 'product_tag'];
+			let allowedSearch = ['products', 'product_cat', 'product_tag', 'shipping_methods'];
 			
 			if( !allowedSearch.includes( dataSearch ) ) {
 				return;
@@ -967,7 +1031,7 @@ jQuery( document ).ready( function( $ ) {
 					elResults.html( response[ 'data' ][ 'html' ] ).addClass( 'show' );
 				}
 				else {
-					elResults.html( '<div class="alert alert-danger">' + response[ 'data' ][ 0 ][ 'message' ] + '</div>' ).addClass( 'show' );
+					elResults.html( '<div class="alert alert-danger">' + dmfwcEscHtml( response[ 'data' ][ 0 ][ 'message' ] ) + '</div>' ).addClass( 'show' );
 				}
 			} );
 		},
@@ -981,7 +1045,7 @@ jQuery( document ).ready( function( $ ) {
 			
 			elInputSearch.val( '' );
 			elInputHidden.val( 'all' ).trigger( 'change' );
-			elSelectedValues.html( '<li class="selected-value" data-post_id="all">(' + selectedValue + ') ' + selectedValue + '<span class="item-remove"><span class="dashicons dashicons-no-alt icon"></span></span></li>' );
+			elSelectedValues.html( '<li class="selected-value" data-post_id="all">(' + dmfwcEscHtml( selectedValue ) + ') ' + dmfwcEscHtml( selectedValue ) + '<span class="item-remove"><span class="dashicons dashicons-no-alt icon"></span></span></li>' );
 		},
 		goToPageKeyup: function() {
 			let el = $( this );
@@ -1104,20 +1168,49 @@ jQuery( document ).ready( function( $ ) {
 			
 			elParentRow.find( '.form-group' ).addClass( 'hide' );
 			elParentRow.find( '[name="dmfwc_discount_actions[]"]' ).closest( '.form-group' ).removeClass( 'hide' );
-			
+
+			// Reset BOGO column sizing back to defaults.
+			elParentRow.find( '[name="dmfwc_discount_actions_amount[]"]' ).closest( '.form-group' ).removeClass( 'col-sm-3' ).addClass( 'col-sm-6' );
+			elParentRow.find( '[name="dmfwc_discount_actions_bogo_quantity[]"]' ).closest( '.form-group' ).removeClass( 'col-sm-3' ).addClass( 'col-sm-6' );
+
 			switch( el.val() ) {
 				case 'cart-percentage-subtotal':
 				case 'cart-fixed-subtotal':
 				case 'cart-percentage-total':
 				case 'cart-fixed-total':
 					elParentRow.find( '[name="dmfwc_discount_actions_amount[]"]' ).closest( '.form-group' ).removeClass( 'hide' );
-					
+
 					break;
 				case 'product-percentage':
 				case 'product-fixed':
 					elParentRow.find( '[name="dmfwc_discount_actions_amount[]"]' ).closest( '.form-group' ).removeClass( 'hide' );
 					elParentRow.find( '[name="dmfwc_discount_actions_products[]"]' ).closest( '.form-group' ).removeClass( 'hide' );
-					
+
+					break;
+				case 'free-shipping':
+					elParentRow.find( '[name="dmfwc_discount_actions_shipping_methods[]"]' ).closest( '.form-group' ).removeClass( 'hide' );
+					break;
+				case 'bogo-percentage':
+					elParentRow.find( '[name="dmfwc_discount_actions_amount[]"]' ).closest( '.form-group' ).removeClass( 'hide' ).removeClass( 'col-sm-6' ).addClass( 'col-sm-3' );
+					elParentRow.find( '[name="dmfwc_discount_actions_bogo_quantity[]"]' ).closest( '.form-group' ).removeClass( 'hide' ).removeClass( 'col-sm-6' ).addClass( 'col-sm-3' );
+					elParentRow.find( '[name="dmfwc_discount_actions_products[]"]' ).closest( '.form-group' ).removeClass( 'hide' );
+
+					break;
+				case 'bogo-free':
+					elParentRow.find( '[name="dmfwc_discount_actions_bogo_quantity[]"]' ).closest( '.form-group' ).removeClass( 'hide' );
+					elParentRow.find( '[name="dmfwc_discount_actions_products[]"]' ).closest( '.form-group' ).removeClass( 'hide' );
+
+					break;
+				case 'product-tiered':
+					elParentRow.find( '.dmfwc-tiers' ).removeClass( 'hide' );
+					elParentRow.find( '[name="dmfwc_discount_actions_products[]"]' ).closest( '.form-group' ).removeClass( 'hide' );
+
+					break;
+				case 'shipping-percentage':
+				case 'shipping-fixed':
+					elParentRow.find( '[name="dmfwc_discount_actions_amount[]"]' ).closest( '.form-group' ).removeClass( 'hide' );
+					elParentRow.find( '[name="dmfwc_discount_actions_shipping_methods[]"]' ).closest( '.form-group' ).removeClass( 'hide' );
+
 					break;
 			}
 			
@@ -1155,6 +1248,27 @@ jQuery( document ).ready( function( $ ) {
 				case 'cart-total':
 					elParentRow.find( '[name="dmfwc_discount_conditions_cart_total_operator[]"]' ).closest( '.form-group' ).removeClass( 'hide' );
 					elParentRow.find( '[name="dmfwc_discount_conditions_cart_total_value[]"]' ).closest( '.form-group' ).removeClass( 'hide' );
+
+					break;
+				case 'cart-quantity':
+					elParentRow.find( '[name="dmfwc_discount_conditions_cart_quantity_operator[]"]' ).closest( '.form-group' ).removeClass( 'hide' );
+					elParentRow.find( '[name="dmfwc_discount_conditions_cart_quantity_value[]"]' ).closest( '.form-group' ).removeClass( 'hide' );
+
+					break;
+				case 'cart-distinct-items':
+					elParentRow.find( '[name="dmfwc_discount_conditions_cart_distinct_items_operator[]"]' ).closest( '.form-group' ).removeClass( 'hide' );
+					elParentRow.find( '[name="dmfwc_discount_conditions_cart_distinct_items_value[]"]' ).closest( '.form-group' ).removeClass( 'hide' );
+
+					break;
+				case 'user-logged-in':
+					elParentRow.find( '[name="dmfwc_discount_conditions_include_exclude[]"]' ).val( 'include' ).closest( '.form-group' ).removeClass( 'hide' );
+
+					break;
+				case 'shipping-methods':
+					elParentRow.find( '[name="dmfwc_discount_conditions_include_exclude[]"]' ).val( 'include' ).closest( '.form-group' ).removeClass( 'hide' );
+					elParentRow.find( '[name="dmfwc_discount_conditions_shipping_methods[]"]' ).closest( '.form-group' ).removeClass( 'hide' );
+
+					break;
 			}
 			
 			$( 'body' ).trigger( 'dmfwc_discount_conditions_changed', [e, el] );
@@ -1187,7 +1301,7 @@ jQuery( document ).ready( function( $ ) {
 				if( response[ 'success' ] ) {
 					elForm.attr( 'data-post_id', response[ 'data' ][ 'postId' ] );
 					
-					elErrors.html( '<div class="alert alert-success animated fadeInUp m-t-10"><span class="dashicons dashicons-yes"></span> ' + response[ 'data' ][ 'message' ] + '</div>' );
+					elErrors.html( '<div class="alert alert-success animated fadeInUp m-t-10"><span class="dashicons dashicons-yes"></span> ' + dmfwcEscHtml( response[ 'data' ][ 'message' ] ) + '</div>' );
 					
 					setTimeout(
 						function() {
@@ -1199,7 +1313,7 @@ jQuery( document ).ready( function( $ ) {
 					);
 				}
 				else {
-					elErrors.html( '<div class="alert alert-danger animated fadeInUp m-t-10"><span class="dashicons dashicons-no icon"></span> ' + response[ 'data' ][ 0 ][ 'message' ] + '</div>' );
+					elErrors.html( '<div class="alert alert-danger animated fadeInUp m-t-10"><span class="dashicons dashicons-no icon"></span> ' + dmfwcEscHtml( response[ 'data' ][ 0 ][ 'message' ] ) + '</div>' );
 				}
 			} );
 		},
@@ -1239,10 +1353,69 @@ jQuery( document ).ready( function( $ ) {
 						500,
 					);
 					
-					$( '.discount-actions-result' ).html( '<div class="alert alert-success m-t-10 animated fadeInUp"><span class="dashicons dashicons-yes icon"></span> ' + response[ 'data' ][ 'message' ] + '</div>' );
+					$( '.discount-actions-result' ).html( '<div class="alert alert-success m-t-10 animated fadeInUp"><span class="dashicons dashicons-yes icon"></span> ' + dmfwcEscHtml( response[ 'data' ][ 'message' ] ) + '</div>' );
 				}
 				else {
-					$( '.discount-actions-result' ).html( '<div class="alert alert-danger m-t-10 animated fadeInUp"><span class="dashicons dashicons-no icon"></span> ' + response[ 'data' ][ 0 ][ 'message' ] + '</div>' );
+					$( '.discount-actions-result' ).html( '<div class="alert alert-danger m-t-10 animated fadeInUp"><span class="dashicons dashicons-no icon"></span> ' + dmfwcEscHtml( response[ 'data' ][ 0 ][ 'message' ] ) + '</div>' );
+				}
+			} );
+		},
+		discountsDuplicateButtonClick: function( e ) {
+			e.preventDefault();
+
+			let el = $( e.currentTarget );
+
+			if ( 'SPAN' === el.prop( 'tagName' ) ) {
+				el = el.parent();
+			}
+			else if ( 'BUTTON' === el.prop( 'tagName' ) ) {
+				el = el.children( 'a' );
+			}
+
+			if ( ! confirm( DMFWCAdmin[ 'ajaxObj' ][ 'i18n' ][ 'confirmDiscountDuplicate' ] ) ) {
+				return false;
+			}
+
+			let data = {
+				action: DMFWCAdmin[ 'ajaxEndpoint' ],
+				security: el.closest( '.discounts-table-wrapper' ).attr( 'data-duplicate_security' ),
+				callback: 'duplicate_discount',
+				data: {
+					postId: el.attr( 'data-post_id' ),
+				},
+			};
+
+			el.addClass( 'loading' ).attr( 'disabled', 'disabled' );
+
+			$.post( DMFWCAdmin[ 'ajaxObj' ][ 'ajaxUrl' ], data, function( response ) {
+				el.removeClass( 'loading' ).removeAttr( 'disabled' );
+
+				if ( response[ 'success' ] ) {
+					$( '.discount-actions-result' ).html( '<div class="alert alert-success m-t-10 animated fadeInUp"><span class="dashicons dashicons-yes icon"></span> ' + dmfwcEscHtml( response[ 'data' ][ 'message' ] ) + '</div>' );
+
+					setTimeout(
+						function() {
+							window.location.reload();
+						},
+						1000,
+					);
+				}
+				else {
+					$( '.discount-actions-result' ).html( '<div class="alert alert-danger m-t-10 animated fadeInUp"><span class="dashicons dashicons-no icon"></span> ' + dmfwcEscHtml( response[ 'data' ][ 0 ][ 'message' ] ) + '</div>' );
+				}
+			} );
+		},
+		discountsSearchFilter: function() {
+			let term = $( this ).val().toLowerCase();
+
+			$( '.discounts-table-wrapper tbody tr' ).each( function() {
+				let title = $( this ).find( '.d-title' ).text().toLowerCase();
+
+				if ( '' === term || title.indexOf( term ) > -1 ) {
+					$( this ).show();
+				}
+				else {
+					$( this ).hide();
 				}
 			} );
 		},
@@ -1361,12 +1534,12 @@ jQuery( document ).ready( function( $ ) {
 					}
 					
 					if( response[ 'data' ][ 'message' ] ) {
-						$( '.dmfwc .discount-actions-result' ).html( '<div class="alert alert-success"><span class="dashicons dashicons-yes icon"></span> ' + response[ 'data' ][ 'message' ] + '</div>' );
+						$( '.dmfwc .discount-actions-result' ).html( '<div class="alert alert-success"><span class="dashicons dashicons-yes icon"></span> ' + dmfwcEscHtml( response[ 'data' ][ 'message' ] ) + '</div>' );
 					}
 				}
 				else {
 					if( response[ 'data' ][ 0 ][ 'message' ] ) {
-						$( '.dmfwc .discount-actions-result' ).html( '<div class="alert alert-danger"><span class="dashicons dashicons-no icon"></span> ' + response[ 'data' ][ 0 ][ 'message' ] + '</div>' );
+						$( '.dmfwc .discount-actions-result' ).html( '<div class="alert alert-danger"><span class="dashicons dashicons-no icon"></span> ' + dmfwcEscHtml( response[ 'data' ][ 0 ][ 'message' ] ) + '</div>' );
 					}
 				}
 				
@@ -1395,10 +1568,10 @@ jQuery( document ).ready( function( $ ) {
 				el.removeClass( 'loading' ).removeAttr( 'disabled' );
 				
 				if( response[ 'success' ] ) {
-					elErrors.html( '<div class="alert alert-success animated fadeInUp"><span class="dashicons dashicons-yes"></span> ' + response[ 'data' ][ 'message' ] + '</div>' );
+					elErrors.html( '<div class="alert alert-success animated fadeInUp"><span class="dashicons dashicons-yes"></span> ' + dmfwcEscHtml( response[ 'data' ][ 'message' ] ) + '</div>' );
 				}
 				else {
-					elErrors.html( '<div class="alert alert-danger animated fadeInUp"><span class="dashicons dashicons-no icon"></span> ' + response[ 'data' ][ 0 ][ 'message' ] + '</div>' );
+					elErrors.html( '<div class="alert alert-danger animated fadeInUp"><span class="dashicons dashicons-no icon"></span> ' + dmfwcEscHtml( response[ 'data' ][ 0 ][ 'message' ] ) + '</div>' );
 				}
 			} );
 		},
@@ -1417,10 +1590,10 @@ jQuery( document ).ready( function( $ ) {
 				el.removeClass( 'loading' ).removeAttr( 'disabled' );
 				
 				if( response[ 'success' ] ) {
-					elErrors.html( '<div class="alert alert-success animated fadeInUp"><span class="dashicons dashicons-yes"></span> ' + response[ 'data' ][ 'message' ] + '</div>' );
+					elErrors.html( '<div class="alert alert-success animated fadeInUp"><span class="dashicons dashicons-yes"></span> ' + dmfwcEscHtml( response[ 'data' ][ 'message' ] ) + '</div>' );
 				}
 				else {
-					elErrors.html( '<div class="alert alert-danger animated fadeInUp"><span class="dashicons dashicons-no icon"></span> ' + response[ 'data' ][ 0 ][ 'message' ] + '</div>' );
+					elErrors.html( '<div class="alert alert-danger animated fadeInUp"><span class="dashicons dashicons-no icon"></span> ' + dmfwcEscHtml( response[ 'data' ][ 0 ][ 'message' ] ) + '</div>' );
 				}
 			} );
 		},
@@ -1478,30 +1651,80 @@ jQuery( document ).ready( function( $ ) {
 	DMFWCDragNDrop.Events = {
 		handleDragStart: function( e ) {
 			let el = $( e.target );
-			
+
 			el.addClass( 'dragging' );
-			
+
 			DMFWCDragNDrop.elDragSource = el;
-			
+
 			e.originalEvent.dataTransfer.effectAllowed = 'move';
-			e.originalEvent.dataTransfer.setData( 'text/html', el[ 0 ].outerHTML );
 		},
 		handleDragEnd: function( e ) {
 			e.stopPropagation();
-			
+
 			let el = $( e.target );
-			
+
 			el.removeClass( 'dragging' );
-			
-			if( DMFWCDragNDrop.elDragSource !== el ) {
-				DMFWCDragNDrop.elDragSource.replaceWith( el[ 0 ].outerHTML );
-				
-				el.replaceWith( e.originalEvent.dataTransfer.getData( 'text/html' ) );
+
+			if ( DMFWCDragNDrop.elDragSource && DMFWCDragNDrop.elDragSource[ 0 ] !== el[ 0 ] ) {
+				// Swap DOM nodes using clones — avoids reading untrusted data from dataTransfer.
+				let sourceClone = DMFWCDragNDrop.elDragSource.clone( true );
+				let targetClone = el.clone( true );
+
+				DMFWCDragNDrop.elDragSource.replaceWith( targetClone );
+				el.replaceWith( sourceClone );
 			}
-			
+
 			return false;
 		},
 	}
 	
 	DMFWCDragNDrop.init();
+	
+	/**
+	 * Tier repeater handlers for product-tiered action
+	 */
+	$( document ).on( 'click', '.dmfwc-tier-add', function( e ) {
+		e.preventDefault();
+		
+		const $container = $( this ).closest( '.dmfwc-tiers' );
+		const $repeater = $container.find( '.dmfwc-tiers-repeater' );
+		const $template = $repeater.find( '.dmfwc-tier-template' );
+		const $clone = $template.clone();
+		
+		$clone.removeClass( 'dmfwc-tier-template' );
+		$clone.css( 'display', 'block' );
+		$clone.appendTo( $repeater );
+	} );
+	
+	$( document ).on( 'click', '.dmfwc-tier-remove', function( e ) {
+		e.preventDefault();
+
+		const $row = $( this ).closest( '.dmfwc-tier-row' );
+		if ( ! $row.hasClass( 'dmfwc-tier-template' ) ) {
+			$row.remove();
+		}
+	} );
+
+	const DMFWC_PRODUCT_SCOPE_ACTIONS = [ 'product-percentage', 'product-fixed', 'product-tiered', 'bogo-percentage', 'bogo-free' ];
+	const DMFWC_CART_SCOPE_ACTIONS    = [ 'cart-percentage-subtotal', 'cart-fixed-subtotal', 'cart-percentage-total', 'cart-fixed-total' ];
+
+	function dmfwcRefreshDisplayScopes() {
+		const selected = $( '[name="dmfwc_discount_actions[]"]' ).map( function() {
+			return $( this ).val();
+		} ).get();
+
+		const hasProduct = selected.some( function( v ) {
+			return DMFWC_PRODUCT_SCOPE_ACTIONS.indexOf( v ) !== -1;
+		} );
+
+		const hasCart = selected.some( function( v ) {
+			return DMFWC_CART_SCOPE_ACTIONS.indexOf( v ) !== -1;
+		} );
+
+		$( '.dmfwc-display-scope-product' ).toggle( hasProduct );
+		$( '.dmfwc-display-scope-cart' ).toggle( hasCart );
+	}
+
+	$( 'body' ).on( 'dmfwc_discount_actions_changed', dmfwcRefreshDisplayScopes );
+	dmfwcRefreshDisplayScopes();
 } );

@@ -2,6 +2,7 @@
 if( !defined( 'ABSPATH' ) ) {
 	exit;
 }
+// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Template partial, included within function/method scope.
 
 $you_saved_activated = get_option( DMFWC::$DMFWC_PLUGIN_SLUG . '_you_saved_activated', 0 );
 ?>
@@ -10,11 +11,11 @@ $you_saved_activated = get_option( DMFWC::$DMFWC_PLUGIN_SLUG . '_you_saved_activ
 			<section class="panel" data-panel="you-saved">
 				<header class="panel-header">
 					<div class="row bottom-xs end-xs">
-						<div class="col-xs-7 start-xs animated fadeInUp">
+						<div class="col-xs-9 start-xs animated fadeInUp">
 							<h2 class="m-0" data-panel_toggle="true" data-panel_target="you-saved"><?php echo esc_html__( 'You saved', 'discount-master-for-woocommerce' ); ?> <span class="dashicons dashicons-arrow-down"></span></h2>
 						</div>
 						
-						<div class="col-xs-5 bottom-xs animated fadeInUp">
+						<div class="col-xs-3 bottom-xs animated fadeInUp">
 							<?php
 							$args = [
 								'type'          => 'checkbox',

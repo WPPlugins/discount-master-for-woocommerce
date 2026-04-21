@@ -2,6 +2,7 @@
 if( !defined( 'ABSPATH' ) ) {
 	exit;
 }
+// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Template partial, included within function/method scope.
 ?>
 <div class="form-group <?php echo esc_attr( $args['wrapper_class'] ); ?>">
 	<?php
@@ -44,14 +45,14 @@ if( !defined( 'ABSPATH' ) ) {
 	<div class="search-results"></div>
 	
 	<ul class="selected-values">
-		<?php echo esc_html( $args['values'] ?? '' ); ?>
+		<?php echo wp_kses_post( $args['values'] ?? '' ); ?>
 	</ul>
 	
 	<?php
 	if( !empty( $args['description'] ) ) {
 		?>
 		<div class="description">
-			<?php echo esc_html( $args['description'] ); ?>
+			<?php echo wp_kses_post( $args['description'] ); ?>
 		</div>
 		<?php
 	}

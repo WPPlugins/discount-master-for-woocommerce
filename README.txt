@@ -1,10 +1,10 @@
 === Discount Master for WooCommerce ===
 Contributors: precisionwp
 Tags: woocommerce, discount, coupons, pricing, upsells
-Tested up to: 6.8
+Tested up to: 6.9
 Requires at least: 5.2
 Requires PHP: 7.4
-Stable tag: 1.0.4
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Text Domain: discount-master-for-woocommerce
@@ -124,7 +124,29 @@ Absolutely. You can define discounts exclusive to certain user roles, such as wh
 4. Display
 5. Plugin Settings
 
-== Changelog ==
+= 1.1.0 =
+* Added: BOGO (Buy X Get 1) discount type with flexible quantities
+* Added: free shipping discount action with per-method selection
+* Added: user login status targeting (show discounts only to logged-in or guest customers)
+* Added: cart quantity and distinct item conditions
+* Added: AND/OR logic toggle for combining multiple conditions
+* Added: duplicate discount button for quick rule creation
+* Added: internal notes field for admin reference
+* Added: discount rules search & filter in the list
+* Added: "You saved $X" summary in customer order emails
+* Added: bulk discount table display on product pages
+* Added: security checks to admin handlers
+* Updated: flatpickr library
+* Updated: sortable library
+* Fixed: discount conditions not evaluating correctly for cart-level actions
+* Fixed: cart/order total display issues
+* Fixed: discounts not applying on frontend in some cases
+* Fixed: pricing display for product variations
+* Fixed: date/timezone comparison issues
+* Fixed: XSS vulnerabilities in admin interface
+* Tweak: Optimized database queries for faster discount processing
+* Tweak: admin interface with better status badges (Active, Inactive, Scheduled, Expired) and colors
+* Tweak: discount rules with stop-processing flag to prevent rule stacking
 
 = 1.0.4 =
 * Updated: Translations template.

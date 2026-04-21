@@ -2,6 +2,7 @@
 if( !defined( 'ABSPATH' ) ) {
 	exit;
 }
+// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Template partial, included within function/method scope.
 
 $page       = sanitize_key( wp_unslash( $_GET['page'] ?? '' ) );  // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 $disabled   = !is_plugin_active( 'woocommerce/woocommerce.php' ) ? ' disabled' : '';
@@ -35,24 +36,24 @@ $menu_items = [
 $menu_items = apply_filters( 'dmfwc_menu_items', $menu_items );
 ?>
 <header class="main-header">
-	<nav>
-		<ul>
+	<div class="site-logo">
+		<img src="<?php echo esc_url( DMFWC::$DMFWC_PLUGIN_DIR_URL . 'admin/img/icon-dmfwc.svg' ); // phpcs:ignore PluginCheck.CodeAnalysis.ImageFunctions.NonEnqueuedImage ?>" alt="<?php echo esc_html__( 'Discount Master for Woocommerce logo', 'discount-master-for-woocommerce' ); ?>"/>
+	</div>
+
+    <nav>
+        <ul>
 			<?php
 			foreach( $menu_items as $key => $menu_item ) {
 				?>
-				<li class="<?php echo esc_attr( $menu_item['active'] ); ?>"<?php echo esc_attr( $disabled ); ?>>
-					<a href="<?php echo esc_url( $menu_item['link'] ); ?>">
-						<span class="dashicons <?php echo esc_attr( $menu_item['icon'] ); ?>"></span>
-						<span class="text"><?php echo esc_html( $menu_item['text'] ); ?></span>
-					</a>
-				</li>
+                <li class="<?php echo esc_attr( $menu_item['active'] ); ?>"<?php echo esc_attr( $disabled ); ?>>
+                    <a href="<?php echo esc_url( $menu_item['link'] ); ?>">
+                        <span class="dashicons <?php echo esc_attr( $menu_item['icon'] ); ?>"></span>
+                        <span class="text"><?php echo esc_html( $menu_item['text'] ); ?></span>
+                    </a>
+                </li>
 				<?php
 			}
 			?>
-		</ul>
-	</nav>
-	
-	<div class="site-logo">
-		<img src="<?php echo esc_url( plugin_dir_url( dirname( __FILE__, 2 ) ) . 'admin/img/icon-dmfwc.png' ); // phpcs:ignore PluginCheck.CodeAnalysis.ImageFunctions.NonEnqueuedImage ?>" alt="<?php echo esc_html__( 'Discount Master for Woocommerce logo', 'discount-master-for-woocommerce' ); ?>"/>
-	</div>
+        </ul>
+    </nav>
 </header>

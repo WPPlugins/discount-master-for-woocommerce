@@ -2,6 +2,7 @@
 if( !defined( 'ABSPATH' ) ) {
 	exit;
 }
+// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Template partial, included within function/method scope.
 
 $values = isset( $args['value'] ) ? ( is_array( $args['value'] ) ? $args['value'] : [ $args['value'] ] ) : [];
 
@@ -68,7 +69,7 @@ if( !empty( $args['options'] ) ) {
 		if( !empty( $args['description'] ) ) {
 			?>
 			<div class="description">
-				<?php echo esc_html( $args['description'] ); ?>
+				<?php echo wp_kses_post( $args['description'] ); ?>
 			</div>
 			<?php
 		}

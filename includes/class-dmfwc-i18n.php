@@ -15,11 +15,12 @@ if( !defined( 'ABSPATH' ) ) {
 class DMFWC_i18n {
 	/**
 	 * Loads the plugin's translated strings for localization.
-	 * This method helps in making the plugin translation-ready by loading the text
-	 * domain for localization and ensuring that translations are available.
+	 * This method is kept for backward compatibility but is no longer needed.
+	 * WordPress 4.6+ automatically handles text domain loading for plugins.
 	 * @return void
 	 */
 	public function load_plugin_textdomain() {
-		load_plugin_textdomain( 'discount-master-for-woocommerce', false, dirname( plugin_basename( __FILE__ ) ) . '/languages' );
+		// load_plugin_textdomain is deprecated since WordPress 4.6.
+		// WordPress automatically loads translations for plugins on WordPress.org.
 	}
 }

@@ -10,7 +10,7 @@ if( !defined( 'ABSPATH' ) ) {
 		<?php echo !empty( $args['class'] ) ? ' class="' . esc_attr( $args['class'] ) . '"' : ''; ?>
 		<?php echo !empty( $args['placeholder'] ) ? ' placeholder="' . esc_attr( $args['placeholder'] ) . '"' : ''; ?>
 		<?php echo !empty( $args['attributes'] ) ? http_build_query( $args['attributes'], '', ' ' ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
-		<?php echo esc_html( $args['label'] ); ?>
+		<?php echo wp_kses_post( $args['label'] ); ?>
 		<span class="loader"></span>
 	</button>
 </div>

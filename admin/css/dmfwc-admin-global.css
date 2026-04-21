@@ -5,21 +5,25 @@
     opacity: 1;
 }
 
-tr[data-slug="discount-master-for-woocommerce"][data-plugin="discount-master-for-woocommerce/dmfwc.php"] .plugin-title strong::before,
-tr[data-slug="discount-master-for-woocommerce-pro"][data-plugin="discount-master-for-woocommerce-pro/dmfwc-pro.php"] .plugin-title strong::before {
+tr[data-slug="discount-master-for-woocommerce"] .plugin-title strong::before,
+tr[data-slug="dmfwc-pro"] .plugin-title strong::before {
     content: "";
     display: inline-block;
-    width: 15px;
-    height: 15px;
-    background-image: url(../img/icon-dmfwc.svg);
+    width: 20px;
+    height: 20px;
+    margin: -4px 5px 0 0;
+    background: url(../img/icon-dmfwc.svg) no-repeat center center;
     background-size: contain;
-    background-repeat: no-repeat;
-    margin: -3px 5px 0 0;
     vertical-align: middle;
 }
 
-tr[data-slug="discount-master-for-woocommerce"][data-plugin="discount-master-for-woocommerce/dmfwc.php"] .dmfwc-icon,
-tr[data-slug="discount-master-for-woocommerce-pro"][data-plugin="discount-master-for-woocommerce-pro/dmfwc-pro.php"] .dmfwc-icon {
+[dir="rtl"] tr[data-slug="discount-master-for-woocommerce"] .plugin-title strong::before,
+[dir="rtl"] tr[data-slug="dmfwc-pro"] .plugin-title strong::before {
+    margin: -4px 0 0 5px;
+}
+
+tr[data-slug="discount-master-for-woocommerce"] .dmfwc-icon,
+tr[data-slug="dmfwc-pro"] .dmfwc-icon {
     position: relative;
     top: 5px;
     width: 20px;

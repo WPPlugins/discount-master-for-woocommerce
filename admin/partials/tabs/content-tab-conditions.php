@@ -2,6 +2,7 @@
 if( !defined( 'ABSPATH' ) ) {
 	exit;
 }
+// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Template partial, included within function/method scope.
 ?>
 <section class="panel">
 	<header class="panel-header">
@@ -24,6 +25,25 @@ if( !defined( 'ABSPATH' ) ) {
 	</header>
 	
 	<article class="panel-content">
+		<div class="row m-b-20 animated fadeInUp">
+			<div class="col-xs-12 col-sm-5">
+				<?php
+				$args = [
+					'type'        => 'select',
+					'name'        => 'discount_conditions_logic',
+					'label'       => __( 'Conditions logic', 'discount-master-for-woocommerce' ),
+					'options'     => [
+						'and' => __( 'All conditions must match (AND)', 'discount-master-for-woocommerce' ),
+						'or'  => __( 'Any condition must match (OR)', 'discount-master-for-woocommerce' ),
+					],
+					'description' => __( 'Choose whether all or any one of the conditions must be met.', 'discount-master-for-woocommerce' ),
+				];
+
+				DMFWC_Admin::render_field( $args );
+				?>
+			</div>
+		</div>
+
 		<div class="row dmfwc-repeater">
 			<div class="col-xs-12">
 				<div class="row reverse-xs animated fadeInUp dmfwc-repeater-template">
@@ -67,11 +87,17 @@ if( !defined( 'ABSPATH' ) ) {
 									'cart'             => [
 										'label'   => __( 'Cart', 'discount-master-for-woocommerce' ),
 										'options' => [
-											'cart-subtotal' => [
+											'cart-subtotal'       => [
 												'name' => __( 'Cart subtotal', 'discount-master-for-woocommerce' ),
 											],
-											'cart-total'    => [
+											'cart-total'          => [
 												'name' => __( 'Cart total', 'discount-master-for-woocommerce' ),
+											],
+											'cart-quantity'       => [
+												'name' => __( 'Cart item quantity', 'discount-master-for-woocommerce' ),
+											],
+											'cart-distinct-items' => [
+												'name' => __( 'Number of distinct products in cart', 'discount-master-for-woocommerce' ),
 											],
 										],
 									],
@@ -86,9 +112,8 @@ if( !defined( 'ABSPATH' ) ) {
 												'name'     => __( 'User roles', 'discount-master-for-woocommerce' ),
 												'disabled' => true,
 											],
-											'user-loggedin'     => [
-												'name'     => __( 'User logged in', 'discount-master-for-woocommerce' ),
-												'disabled' => true,
+											'user-logged-in'    => [
+												'name' => __( 'User login status', 'discount-master-for-woocommerce' ),
 											],
 											'user-not-loggedin' => [
 												'name'     => __( 'User not logged in', 'discount-master-for-woocommerce' ),
@@ -289,6 +314,50 @@ if( !defined( 'ABSPATH' ) ) {
 							
 							DMFWC_Admin::render_field( $args );
 							
+							$args = [
+								'type'          => 'select',
+								'name'          => 'discount_conditions_cart_quantity_operator[]',
+								'wrapper_class' => 'col-lg-2 col-xs-12 hide',
+								'label'         => __( 'Compare', 'discount-master-for-woocommerce' ),
+								'options'       => DMFWC_Helper::get_operator_options( 'numeric' ),
+								'description'   => __( 'The comparison operator to use', 'discount-master-for-woocommerce' ),
+							];
+
+							DMFWC_Admin::render_field( $args );
+
+							$args = [
+								'type'          => 'text',
+								'name'          => 'discount_conditions_cart_quantity_value[]',
+								'class'         => 'numeric-only',
+								'wrapper_class' => 'col-lg-7 col-xs-12 hide',
+								'label'         => __( 'Quantity value', 'discount-master-for-woocommerce' ),
+								'description'   => __( 'Total number of items in the cart.', 'discount-master-for-woocommerce' ),
+							];
+
+							DMFWC_Admin::render_field( $args );
+
+							$args = [
+								'type'          => 'select',
+								'name'          => 'discount_conditions_cart_distinct_items_operator[]',
+								'wrapper_class' => 'col-lg-2 col-xs-12 hide',
+								'label'         => __( 'Compare', 'discount-master-for-woocommerce' ),
+								'options'       => DMFWC_Helper::get_operator_options( 'numeric' ),
+								'description'   => __( 'The comparison operator to use', 'discount-master-for-woocommerce' ),
+							];
+
+							DMFWC_Admin::render_field( $args );
+
+							$args = [
+								'type'          => 'text',
+								'name'          => 'discount_conditions_cart_distinct_items_value[]',
+								'class'         => 'numeric-only',
+								'wrapper_class' => 'col-lg-7 col-xs-12 hide',
+								'label'         => __( 'Distinct products value', 'discount-master-for-woocommerce' ),
+								'description'   => __( 'Number of unique products (different product IDs) in the cart.', 'discount-master-for-woocommerce' ),
+							];
+
+							DMFWC_Admin::render_field( $args );
+
 							do_action( 'dmfwc_after_fields_conditions' );
 							?>
 						</div>

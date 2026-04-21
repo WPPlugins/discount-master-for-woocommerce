@@ -2,6 +2,7 @@
 if( !defined( 'ABSPATH' ) ) {
 	exit;
 }
+// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Template partial, included within function/method scope.
 ?>
 <section class="panel">
 	<header class="panel-header">
@@ -62,9 +63,49 @@ if( !defined( 'ABSPATH' ) ) {
 				'value'         => 1,
 				'checked'       => true,
 			];
-			
+
+			DMFWC_Admin::render_field( $args );
+
+			$args = [
+				'type'          => 'checkbox',
+				'id'            => 'discount_display_bulk_table',
+				'name'          => 'discount_display_bulk_table',
+				'wrapper_class' => 'col-sm-3 col-xs-12 switch',
+				'label'         => __( 'Show Bulk Discount Table', 'discount-master-for-woocommerce' ),
+				'description'   => __( 'Display a pricing table on single product pages showing quantity tiers and their discounts.', 'discount-master-for-woocommerce' ),
+				'value'         => 1,
+				'checked'       => true,
+			];
+
+			DMFWC_Admin::render_field( $args );
+
+			$args = [
+				'type'          => 'checkbox',
+				'id'            => 'discount_display_action_as_cart_item_meta',
+				'name'          => 'discount_display_action_as_cart_item_meta',
+				'wrapper_class' => 'col-sm-3 col-xs-12 switch dmfwc-display-scope dmfwc-display-scope-product',
+				'label'         => __( 'Show discount action as cart item meta', 'discount-master-for-woocommerce' ),
+				'description'   => __( 'Adds a "Discount: ..." row beneath the product title in the cart, checkout, Thank You page, emails, and My Account. Only applies when a product-level action is selected (percentage, fixed, tiered, BOGO).', 'discount-master-for-woocommerce' ),
+				'value'         => 1,
+				'checked'       => true,
+			];
+
+			DMFWC_Admin::render_field( $args );
+
+			$args = [
+				'type'          => 'checkbox',
+				'id'            => 'discount_display_action_as_order_meta',
+				'name'          => 'discount_display_action_as_order_meta',
+				'wrapper_class' => 'col-sm-3 col-xs-12 switch dmfwc-display-scope dmfwc-display-scope-cart',
+				'label'         => __( 'Show discount action as order meta', 'discount-master-for-woocommerce' ),
+				'description'   => __( 'Adds a "Discount: ..." row to the order totals on the Thank You page, emails, and My Account. Only applies when a cart-level action is selected (subtotal or total, percentage or fixed).', 'discount-master-for-woocommerce' ),
+				'value'         => 1,
+				'checked'       => true,
+			];
+
 			DMFWC_Admin::render_field( $args );
 			?>
+			<input type="hidden" name="dmfwc_discount_display_form_submitted" value="1" />
 		</div>
 	</article>
 	

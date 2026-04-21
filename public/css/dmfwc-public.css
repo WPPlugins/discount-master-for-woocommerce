@@ -123,3 +123,41 @@
 .dmfwc-tooltips.tooltipster-sidetip.tooltipster-top .tooltipster-arrow-border {
     border-top-color: #0074b6
 }
+
+
+/*
+ * Bulk Discount Table
+ */
+.dmfwc-bulk-table-wrap {
+    margin: 15px 0;
+    overflow-x: auto;
+}
+
+.dmfwc-bulk-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9em;
+}
+
+.dmfwc-bulk-table thead tr {
+    background-color: #f5f5f5;
+}
+
+.dmfwc-bulk-table th,
+.dmfwc-bulk-table td {
+    padding: 8px 12px;
+    border: 1px solid #e0e0e0;
+    text-align: left;
+}
+
+.dmfwc-bulk-table th {
+    font-weight: 600;
+}
+
+.dmfwc-bulk-table .dmfwc-tier-base td {
+    color: #555;
+}
+
+.dmfwc-bulk-table tbody tr:hover {
+    background-color: #fafafa;
+}

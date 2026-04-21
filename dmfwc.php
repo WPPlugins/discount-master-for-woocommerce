@@ -6,7 +6,7 @@
  * registers the activation and deactivation functions, and defines a function
  * that starts the plugin.
  * @package           Discount Master for WooCommerce
- * @version           1.0.4
+ * @version           1.1.0
  * @author            PrecisionWP
  * @copyright         PrecisionWP
  * @license           GPL-2.0-or-later
@@ -15,7 +15,7 @@
  * Requires Plugins: woocommerce
  * Plugin URI: https://precisionwp.net/product/discount-master-for-woocommerce/
  * Description: Empowering Your WooCommerce Store with Flexible Discounts! Discount Master for WooCommerce is a versatile WooCommerce plugin that enables store administrators to create and manage a wide array of discounts with customizable conditions, enhancing promotional strategies and boosting sales.
- * Version: 1.0.4
+ * Version: 1.1.0
  * Requires at least: 5.2
  * Requires PHP: 7.4
  * Author: PrecisionWP
@@ -35,9 +35,9 @@ if( !defined( 'WPINC' ) ) {
  * The code that runs during plugin activation.
  * This action is documented in includes/class-dmfwc-activator.php
  */
-function activate_dmfwc() {
+function dmfwc_activate_plugin() {
 	require_once plugin_dir_path( __FILE__ ) . 'includes/class-dmfwc-activator.php';
-	
+
 	DMFWC_Activator::activate();
 }
 
@@ -45,14 +45,14 @@ function activate_dmfwc() {
  * The code that runs during plugin deactivation.
  * This action is documented in includes/class-dmfwc-deactivator.php
  */
-function deactivate_dmfwc() {
+function dmfwc_deactivate_plugin() {
 	require_once plugin_dir_path( __FILE__ ) . 'includes/class-dmfwc-deactivator.php';
-	
+
 	DMFWC_Deactivator::deactivate();
 }
 
-register_activation_hook( __FILE__, 'activate_dmfwc' );
-register_deactivation_hook( __FILE__, 'deactivate_dmfwc' );
+register_activation_hook( __FILE__, 'dmfwc_activate_plugin' );
+register_deactivation_hook( __FILE__, 'dmfwc_deactivate_plugin' );
 
 /**
  * The core plugin class that is used to define internationalization,
@@ -66,9 +66,9 @@ require plugin_dir_path( __FILE__ ) . 'includes/class-dmfwc.php';
  * then kicking off the plugin from this point in the file does
  * not affect the page life cycle.
  */
-function run_dmfwc() {
+function dmfwc_run() {
 	$plugin = new DMFWC();
 	$plugin->run();
 }
 
-add_action( 'plugins_loaded', 'run_dmfwc', 10 );
+add_action( 'plugins_loaded', 'dmfwc_run', 10 );
