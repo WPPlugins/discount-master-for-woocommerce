@@ -4,7 +4,7 @@ if( !defined( 'ABSPATH' ) ) {
 }
 // phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Template partial, included within function/method scope.
 ?>
-<div class="form-group <?php echo esc_attr( $args['wrapper_class'] ); ?>">
+<div class="pwp-field-group <?php echo esc_attr( $args['wrapper_class'] ); ?>">
 	<?php
 	if( !empty( $args['name'] ) ) {
 		?>
@@ -12,7 +12,7 @@ if( !defined( 'ABSPATH' ) ) {
 		<?php
 	}
 	?>
-	<label <?php echo !empty( $args['id'] ) ? 'for="' . esc_attr( DMFWC::$DMFWC_PLUGIN_SLUG . '_' . $args['id'] ) . '"' : ''; ?>>
+	<label class="pwp-field-label" <?php echo !empty( $args['id'] ) ? 'for="' . esc_attr( DMFWC::$DMFWC_PLUGIN_SLUG . '_' . $args['id'] ) . '"' : ''; ?>>
 		<?php
 		echo esc_html( $args['label'] );
 		
@@ -22,8 +22,8 @@ if( !defined( 'ABSPATH' ) ) {
 			<?php
 		}
 		
-		echo !empty( $args['show_all_results'] ) ? '<span class="show-all-results">' . esc_html__( 'Show all', 'discount-master-for-woocommerce' ) . '</span>' : '';
-		echo !empty( $args['select_all_results'] ) ? '<span class="select-all-results">' . esc_html__( 'Select all', 'discount-master-for-woocommerce' ) . ' ' . esc_html( $args['label'] ) . '</span>' : '';
+		echo !empty( $args['show_all_results'] ) ? '<span class="show-all-results pwp-badge pwp-badge-success">' . esc_html__( 'Show all', 'discount-master-for-woocommerce' ) . '</span>' : '';
+		echo !empty( $args['select_all_results'] ) ? '<span class="select-all-results pwp-badge pwp-badge-success">' . esc_html__( 'Select all', 'discount-master-for-woocommerce' ) . ' ' . esc_html( $args['label'] ) . '</span>' : '';
 		?>
 	</label>
 	
@@ -40,8 +40,6 @@ if( !defined( 'ABSPATH' ) ) {
 	}
 	?>>
 	
-	<span class="loader"></span>
-	
 	<div class="search-results"></div>
 	
 	<ul class="selected-values">
@@ -51,7 +49,7 @@ if( !defined( 'ABSPATH' ) ) {
 	<?php
 	if( !empty( $args['description'] ) ) {
 		?>
-		<div class="description">
+		<div class="pwp-field-desc">
 			<?php echo wp_kses_post( $args['description'] ); ?>
 		</div>
 		<?php

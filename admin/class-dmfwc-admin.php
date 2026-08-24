@@ -13,46 +13,74 @@ if( !defined( 'ABSPATH' ) ) {
  */
 class DMFWC_Admin {
 	/**
+	 * Per-request cache of collect_order_discounts(), keyed by order ID.
+	 *
+	 * The metabox is registered only when an order carries discount data, so the collection runs
+	 * once on add_meta_boxes and again when the box renders. Both calls hit the same order.
+	 *
+	 * @var array
+	 */
+	private array $order_discounts = [];
+
+	/**
 	 * Register the stylesheets for the admin area.
 	 */
 	public function enqueue_styles( $hook_suffix ) {
 		$admin_dir_url  = DMFWC::$DMFWC_PLUGIN_DIR_URL . 'admin/';
 		$admin_dir_path = DMFWC::$DMFWC_PLUGIN_DIR_PATH . 'admin/';
-		
+
 		wp_enqueue_style(
 			DMFWC::$DMFWC_PLUGIN_SLUG . '-admin-global',
 			$admin_dir_url . 'css/dmfwc-admin-global.css',
 			[],
 			filemtime( $admin_dir_path . 'css/dmfwc-admin-global.css' )
 		);
-		
+
 		if( false !== strpos( $hook_suffix, 'dmfwc' ) ) {
+			$precisionwp_handle = DMFWC::$DMFWC_PLUGIN_SLUG . '-precisionwp';
+
+			wp_enqueue_style(
+				$precisionwp_handle,
+				$admin_dir_url . 'css/PrecisionWP.css',
+				[],
+				filemtime( $admin_dir_path . 'css/PrecisionWP.css' )
+			);
+
 			wp_enqueue_style(
 				DMFWC::$DMFWC_PLUGIN_SLUG . '-flatpickr',
 				$admin_dir_url . 'css/dmfwc-flatpickr.min.css',
 				[],
 				'4.6.13'
 			);
-			
+
 			wp_enqueue_style(
 				DMFWC::$DMFWC_PLUGIN_SLUG . '-flexboxgrid',
 				$admin_dir_url . 'css/dmfwc-flexboxgrid.min.css',
 				[],
 				'6.3.1'
 			);
-			
+
 			wp_enqueue_style(
 				DMFWC::$DMFWC_PLUGIN_SLUG . '-admin',
 				$admin_dir_url . 'css/dmfwc-admin.css',
-				[],
+				[ $precisionwp_handle ],
 				filemtime( $admin_dir_path . 'css/dmfwc-admin.css' )
 			);
-			
+
 			wp_enqueue_style(
 				DMFWC::$DMFWC_PLUGIN_SLUG . '-admin-rtl',
 				$admin_dir_url . 'css/dmfwc-admin-rtl.css',
-				[],
+				[ DMFWC::$DMFWC_PLUGIN_SLUG . '-admin' ],
 				filemtime( $admin_dir_path . 'css/dmfwc-admin-rtl.css' )
+			);
+		}
+
+		if( $this->is_order_edit_screen() ) {
+			wp_enqueue_style(
+				DMFWC::$DMFWC_PLUGIN_SLUG . '-admin-order',
+				$admin_dir_url . 'css/dmfwc-admin-order.css',
+				[],
+				filemtime( $admin_dir_path . 'css/dmfwc-admin-order.css' )
 			);
 		}
 	}
@@ -93,6 +121,8 @@ class DMFWC_Admin {
 				'resetFormConfirm'           => esc_html__( 'Are you sure you want to reset the form values? this action is irreversible!', 'discount-master-for-woocommerce' ),
 				'noResultsFound'             => esc_html__( 'No results found', 'discount-master-for-woocommerce' ),
 				'searchError'                => esc_html__( 'An error occurred while searching', 'discount-master-for-woocommerce' ),
+				'searching'                  => esc_html__( 'Searching...', 'discount-master-for-woocommerce' ),
+				'searchComplete'             => esc_html__( 'Done!', 'discount-master-for-woocommerce' ),
 				'ajaxError'                  => esc_html__( 'General error occurred.', 'discount-master-for-woocommerce' ),
 				'paginationOutOfRange'       => esc_html__( 'Page number is out of range.', 'discount-master-for-woocommerce' ),
 				'commaSeparatedList'         => esc_html__( 'Comma separated list', 'discount-master-for-woocommerce' ),
@@ -101,10 +131,11 @@ class DMFWC_Admin {
 				'confirmDiscountsDeactivate' => esc_html__( 'Are you sure you want to deactivate the selected discounts?', 'discount-master-for-woocommerce' ),
 				'noDiscountsSelected'        => esc_html__( 'No discounts selected.', 'discount-master-for-woocommerce' ),
 				'all'                        => esc_html__( 'All', 'discount-master-for-woocommerce' ),
-				'activated'                  => esc_html__( 'Activated', 'discount-master-for-woocommerce' ),
-				'deactivated'                => esc_html__( 'Deactivated', 'discount-master-for-woocommerce' ),
 				'productsDescription'        => esc_html__( 'Select products to check if they are in cart or not before applying the discount.', 'discount-master-for-woocommerce' ),
 				'confirmDiscountDuplicate'   => esc_html__( 'Duplicate this discount rule?', 'discount-master-for-woocommerce' ),
+				'urlPathPlaceholder'         => esc_html__( '/product/shirt-green/', 'discount-master-for-woocommerce' ),
+				'urlReferrerPlaceholder'     => esc_html__( 'https://www.google.com/', 'discount-master-for-woocommerce' ),
+				'urlQueryValuePlaceholder'   => esc_html__( 'summer-sale', 'discount-master-for-woocommerce' ),
 			];
 			
 			wp_localize_script(
@@ -118,6 +149,8 @@ class DMFWC_Admin {
 					'startOfWeek'       => get_option( 'start_of_week' ),
 					'i18n'              => $i18n,
 					'discountsUrl'      => admin_url( '/admin.php?page=' . DMFWC::$DMFWC_PLUGIN_SLUG . '-discounts&tab=discounts' ),
+					'saveThemeSecurity' => wp_create_nonce( DMFWC::$DMFWC_PLUGIN_SLUG . '_ajax_save_theme' ),
+					'theme'             => self::get_admin_theme(),
 				]
 			);
 		}
@@ -155,7 +188,7 @@ class DMFWC_Admin {
 				$this,
 				'load_plugin_page',
 			],
-			DMFWC::$DMFWC_PLUGIN_DIR_URL . 'admin/img/icon-dmfwc2.svg',
+			DMFWC::$DMFWC_PLUGIN_DIR_URL . 'admin/img/icon-dmfwc.png',
 			100
 		);
 		
@@ -246,10 +279,11 @@ class DMFWC_Admin {
 	public function title_filter( $where, $wp_query ) {
 		global $wpdb;
 		
-		if( $search_term = $wp_query->get( 'search_by_title' ) ) {
-			$search_term = $wpdb->esc_like( $search_term );
-			$search_term = ' \'%' . $search_term . '%\'';
-			$where       .= ' AND ' . $wpdb->posts . '.post_title LIKE ' . $search_term;
+		$search_term = $wp_query->get( 'search_by_title' );
+
+		if ( ! empty( $search_term ) ) {
+			$like   = '%' . $wpdb->esc_like( $search_term ) . '%';
+			$where .= $wpdb->prepare( " AND {$wpdb->posts}.post_title LIKE %s", $like );
 		}
 		
 		return $where;
@@ -300,7 +334,7 @@ class DMFWC_Admin {
 			'show_ui'             => true,
 			'show_in_menu'        => false,
 			'menu_position'       => 100,
-			'menu_icon'           => DMFWC::$DMFWC_PLUGIN_DIR_URL . 'admin/img/icon-dmfwc2.svg',
+			'menu_icon'           => DMFWC::$DMFWC_PLUGIN_DIR_URL . 'admin/img/icon-dmfwc.png',
 			'show_in_admin_bar'   => true,
 			'show_in_nav_menus'   => false,
 			'can_export'          => true,
@@ -322,7 +356,9 @@ class DMFWC_Admin {
 	public function admin_notices() {
 		global $post;
 		
-		if( isset( $post ) && DMFWC::$DMFWC_PLUGIN_SLUG . '_discounts' == $post->post_type && 'trash' !== $post->post_status ) {
+		$discounts_post_type = DMFWC::$DMFWC_PLUGIN_SLUG . '_discounts';
+
+		if ( isset( $post ) && $discounts_post_type === $post->post_type && 'trash' !== $post->post_status ) {
 			$errors = get_post_meta( $post->ID, DMFWC::$DMFWC_PLUGIN_SLUG . '_admin_notices', true );
 			
 			if( !empty( $errors ) ) {
@@ -337,6 +373,45 @@ class DMFWC_Admin {
 		}
 	}
 	
+	/**
+	 * Adds the design system's .pwp-page-btn/.active classes to paginate_links() markup.
+	 *
+	 * Core owns the page-numbers/current/dots classes and has no filter to add custom ones
+	 * while the links are being built, so they are injected into the finished <a>/<span>
+	 * tags here instead.
+	 *
+	 * @param string $html HTML containing <a>/<span> elements with a "page-numbers" class.
+	 *
+	 * @return string
+	 */
+	public static function add_pagination_btn_classes( string $html ): string {
+		return preg_replace_callback(
+			'/<(a|span)([^>]*)>/',
+			function( $tag_matches ) {
+				if( false === strpos( $tag_matches[2], 'page-numbers' ) || false !== strpos( $tag_matches[2], 'dots' ) ) {
+					return $tag_matches[0];
+				}
+
+				$attributes = preg_replace_callback(
+					'/class="([^"]*)"/',
+					function( $class_matches ) {
+						$classes = $class_matches[1] . ' pwp-page-btn';
+
+						if( false !== strpos( $class_matches[1], 'current' ) ) {
+							$classes .= ' active';
+						}
+
+						return 'class="' . $classes . '"';
+					},
+					$tag_matches[2]
+				);
+
+				return '<' . $tag_matches[1] . $attributes . '>';
+			},
+			$html
+		);
+	}
+
 	/**
 	 * Renders a field.
 	 *
@@ -360,23 +435,104 @@ class DMFWC_Admin {
 		
 		$args = apply_filters( 'dmfwc_render_field_args', wp_parse_args( $args, $defaults ) );
 		
-		include( DMFWC::$DMFWC_PLUGIN_DIR_PATH . '/admin/partials/fields/content-' . $args['type'] . '.php' );
+		$field_type = sanitize_file_name( $args['type'] );
+		$field_file = DMFWC::$DMFWC_PLUGIN_DIR_PATH . 'admin/partials/fields/content-' . $field_type . '.php';
+
+		if ( '' === $field_type || ! file_exists( $field_file ) ) {
+			return;
+		}
+
+		include $field_file;
 	}
-	
+
 	/**
-	 * Add custom body class.
+	 * HTML tags allowed inside a discount description.
 	 *
-	 * @param $classes
+	 * The description is authored in a plain textarea - there is no rich-text editor on
+	 * this screen - and is customer-facing, so whatever an admin types is run through
+	 * wp_kses() with this list before it is stored. The set is deliberately small:
+	 * emphasis, line breaks, links, lists, and a class/style hook on span and p for
+	 * styling. wp_kses() filters the style attribute itself through safecss_filter_attr().
 	 *
-	 * @return mixed|string
+	 * content-tab-general.php builds the field description from these same keys, so a
+	 * tag added here is documented in the UI automatically.
+	 *
+	 * @return array Tag => allowed attributes, in wp_kses() format.
+	 */
+	public static function get_allowed_description_html(): array {
+		$allowed_html = [
+			'strong' => [],
+			'em'     => [],
+			'u'      => [],
+			'br'     => [],
+			'a'      => [
+				'href'   => [],
+				'title'  => [],
+				'target' => [],
+				'rel'    => [],
+			],
+			'span'   => [
+				'class' => [],
+				'style' => [],
+			],
+			'p'      => [
+				'class' => [],
+				'style' => [],
+			],
+			'ul'     => [
+				'class' => [],
+				'style' => [],
+			],
+			'ol'     => [
+				'class' => [],
+				'style' => [],
+			],
+			'li'     => [
+				'class' => [],
+				'style' => [],
+			],
+		];
+
+		return apply_filters( DMFWC::$DMFWC_PLUGIN_SLUG . '_allowed_description_html', $allowed_html );
+	}
+
+	/**
+	 * Get the current user's admin colour scheme.
+	 * Returns 'light', 'dark', or 'auto' (auto follows the OS via CSS, so no
+	 * body theme class is emitted for it).
+	 *
+	 * @return string
+	 */
+	public static function get_admin_theme() {
+		$theme = get_user_meta( get_current_user_id(), 'dmfwc_admin_theme', true );
+
+		return in_array( $theme, [ 'light', 'dark' ], true ) ? $theme : 'auto';
+	}
+
+	/**
+	 * Adds the PrecisionWP root and theme classes to the admin <body> on this plugin's screens.
+	 *
+	 * pwp-app goes on <body> as well as on the app wrapper so that body-level chrome selectors
+	 * and component selectors both resolve. The 'auto' theme emits no class, leaving the
+	 * prefers-color-scheme block in PrecisionWP.css in charge.
+	 *
+	 * @param string $classes Space-separated body classes.
+	 *
+	 * @return string
 	 */
 	public function admin_body_class( $classes ) {
 		$current_screen = get_current_screen();
-		
-		if( false !== strpos( $current_screen->base, 'dmfwc' ) ) {
-			$classes .= ' dmfwc';
+
+		if ( $current_screen && false !== strpos( $current_screen->base, 'dmfwc' ) ) {
+			$classes .= ' pwp-app';
+
+			$theme = self::get_admin_theme();
+
+			if( 'light' === $theme || 'dark' === $theme ) {
+				$classes .= ' pwp-theme-' . $theme;
+			}
 		}
-		
+
 		return $classes;
 	}
 	
@@ -414,7 +570,23 @@ class DMFWC_Admin {
 				];
 				
 				$response = $this->free_search( $args );
-				
+
+				break;
+			}
+			case 'list_discounts':
+			{
+				if( !isset( $_POST['security'] ) || !wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['security'] ) ), DMFWC::$DMFWC_PLUGIN_SLUG . '_ajax_list_discounts' ) ) {
+					$response = new WP_Error( 'invalid_nonce', __( 'Invalid nonce.', 'discount-master-for-woocommerce' ) );
+
+					break;
+				}
+
+				$search   = sanitize_text_field( wp_unslash( $_POST['data']['search'] ?? '' ) );
+				$per_page = absint( wp_unslash( $_POST['data']['perPage'] ?? 10 ) );
+				$paged    = absint( wp_unslash( $_POST['data']['paged'] ?? 1 ) );
+
+				$response = $this->list_discounts( $search, $per_page, $paged );
+
 				break;
 			}
 			case 'save_discount':
@@ -430,7 +602,6 @@ class DMFWC_Admin {
 				
 				parse_str( $raw_form_data, $form_data );
 				
-				// Sanitize recursively
 				$sanitized_form_data = map_deep( $form_data, 'sanitize_text_field' );
 				
 				$response = $this->save_discount( $post_id, $sanitized_form_data );
@@ -562,7 +733,6 @@ class DMFWC_Admin {
 				
 				parse_str( $raw_form_data, $form_data );
 				
-				// Sanitize recursively
 				$sanitized_form_data = map_deep( $form_data, 'sanitize_text_field' );
 				
 				$response = $this->save_settings( $sanitized_form_data ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
@@ -641,13 +811,38 @@ class DMFWC_Admin {
 				
 				break;
 			}
+			case 'save_theme':
+			{
+				if( !isset( $_POST['security'] ) || !wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['security'] ) ), DMFWC::$DMFWC_PLUGIN_SLUG . '_ajax_save_theme' ) ) {
+					$response = new WP_Error( 'invalid_nonce', __( 'Invalid nonce.', 'discount-master-for-woocommerce' ) );
+
+					break;
+				}
+
+				$theme = sanitize_key( wp_unslash( $_POST['theme'] ?? '' ) );
+
+				if( !in_array( $theme, [ 'light', 'dark', 'auto' ], true ) ) {
+					$response = new WP_Error( 'invalid_theme', __( 'Invalid theme.', 'discount-master-for-woocommerce' ) );
+
+					break;
+				}
+
+				update_user_meta( get_current_user_id(), 'dmfwc_admin_theme', $theme );
+
+				$response = [
+					'success' => true,
+					'data'    => [ 'theme' => $theme ],
+				];
+
+				break;
+			}
 			default:
 			{
 				$response = new WP_Error( 'invalid_callback', __( 'Invalid callback.', 'discount-master-for-woocommerce' ) );
 			}
 		}
 		
-		if( is_wp_error( $response ) || !$response['success'] ) {
+		if ( is_wp_error( $response ) || empty( $response['success'] ) ) {
 			wp_send_json_error( $response );
 		}
 		
@@ -772,7 +967,7 @@ class DMFWC_Admin {
 					echo wp_kses( paginate_links( $pagination_args ), DMFWC_Helper::get_wp_kses_allowed_html() );
 				} else {
 					?>
-                    <div class="alert alert-info">
+                    <div class="pwp-alert pwp-alert-info">
                         <p><?php echo esc_html__( 'No products found.', 'discount-master-for-woocommerce' ); ?></p>
                     </div>
 					<?php
@@ -853,7 +1048,7 @@ class DMFWC_Admin {
 					echo wp_kses( paginate_links( $pagination_args ), DMFWC_Helper::get_wp_kses_allowed_html() );
 				} else {
 					?>
-                    <div class="alert alert-info">
+                    <div class="pwp-alert pwp-alert-info">
                         <p><?php echo esc_html__( 'No terms found.', 'discount-master-for-woocommerce' ); ?></p>
                     </div>
 					<?php
@@ -875,28 +1070,41 @@ class DMFWC_Admin {
 			}
 			case 'shipping_methods':
 			{
-				$shipping_zones            = WC_Shipping_Zones::get_zones();
+				$term                      = (string) ( $posted_data['data']['term'] ?? '' );
+				$rows                      = [];
 				$returned_shipping_methods = [];
-				
-				if( !empty( $shipping_zones ) ) {
+				$selected_values           = isset( $posted_data['data']['selectedValues'] ) ? explode( ',', $posted_data['data']['selectedValues'] ) : [];
+
+				foreach( DMFWC_Helper::get_shipping_zones() as $shipping_zone ) {
+					foreach( $shipping_zone['shipping_methods'] as $shipping_method ) {
+						$label = DMFWC_Helper::get_shipping_method_label( $shipping_zone, $shipping_method );
+
+						if( !DMFWC_Helper::label_matches_term( $label, $term ) ) {
+							continue;
+						}
+
+						$id   = $shipping_zone['zone_id'] . ':' . $shipping_method->id . ':' . $shipping_method->instance_id;
+						$rows[] = [
+							'id'       => $id,
+							'label'    => $label,
+							'selected' => in_array( $id, $selected_values, true ),
+						];
+					}
+				}
+
+				if( !empty( $rows ) ) {
 					ob_start();
 					?>
                     <ul class="results">
 						<?php
-						$selected_values = isset( $posted_data['data']['selectedValues'] ) ? explode( ',', $posted_data['data']['selectedValues'] ) : [];
-						
-						foreach( $shipping_zones as $shipping_zone ) {
-							foreach( $shipping_zone['shipping_methods'] as $shipping_method ) {
-								$id          = $shipping_zone['zone_id'] . ':' . $shipping_method->id . ':' . $shipping_method->instance_id;
-								$is_selected = in_array( $id, $selected_values, true );
-								?>
-                                <li data-post_id="<?php echo esc_attr( $id ); ?>"<?php echo $is_selected ? ' class="selected"' : ''; ?>>
-                                    [(<?php echo esc_html( $shipping_zone['zone_id'] ); ?>) <?php echo esc_html( $shipping_zone['zone_name'] ); ?>] [(<?php echo esc_html( $shipping_method->id ); ?>:<?php echo esc_html( $shipping_method->instance_id ); ?>) <?php echo esc_html( $shipping_method->title ); ?>]
-                                </li>
-								<?php
-								if( $is_selected ) {
-									$returned_shipping_methods[] = $id;
-								}
+						foreach( $rows as $row ) {
+							?>
+                            <li data-post_id="<?php echo esc_attr( $row['id'] ); ?>"<?php echo $row['selected'] ? ' class="selected"' : ''; ?>>
+								<?php echo esc_html( $row['label'] ); ?>
+                            </li>
+							<?php
+							if( $row['selected'] ) {
+								$returned_shipping_methods[] = $row['id'];
 							}
 						}
 						?>
@@ -904,7 +1112,7 @@ class DMFWC_Admin {
 					<?php
 				} else {
 					?>
-                    <div class="alert alert-info">
+                    <div class="pwp-alert pwp-alert-info">
                         <p><?php echo esc_html__( 'No shipping methods found.', 'discount-master-for-woocommerce' ); ?></p>
                     </div>
 					<?php
@@ -952,10 +1160,13 @@ class DMFWC_Admin {
 			return new WP_Error( 'empty_form_data', __( 'Empty form data.', 'discount-master-for-woocommerce' ) );
 		}
 		
-		// Validation
 		$post_title   = $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_post_title' ] ?? '';
 		$post_content = $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_post_content' ] ?? '';
-		
+
+		$post_content = wp_kses( $post_content, self::get_allowed_description_html() );
+
+		$form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_post_content' ] = $post_content;
+
 		if( empty( $post_title ) ) {
 			return new WP_Error( 'empty_post_title', __( 'Please enter a title.', 'discount-master-for-woocommerce' ) );
 		}
@@ -966,7 +1177,6 @@ class DMFWC_Admin {
 			return new WP_Error( 'empty_discount_actions', __( 'Please select discount actions.', 'discount-master-for-woocommerce' ) );
 		}
 		
-		// Actions
 		$discount_actions = apply_filters( DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_actions', $discount_actions, $form_data );
 		
 		if( is_wp_error( $discount_actions ) || !is_array( $discount_actions ) ) {
@@ -1006,7 +1216,6 @@ class DMFWC_Admin {
 				}
 				case 'free-shipping':
 				{
-					// No amount required.
 					break;
 				}
 				case 'product-tiered':
@@ -1015,7 +1224,6 @@ class DMFWC_Admin {
 						return new WP_Error( 'empty_discount_actions_products', __( 'Please select products.', 'discount-master-for-woocommerce' ) );
 					}
 					
-					// Validate that at least one tier is defined
 					$tier_min_qty = $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_actions_tier_min_qty' ][ $key ] ?? [];
 					if( empty( $tier_min_qty ) || !is_array( $tier_min_qty ) ) {
 						return new WP_Error( 'empty_discount_actions_tiers', __( 'Please add at least one pricing tier.', 'discount-master-for-woocommerce' ) );
@@ -1037,7 +1245,6 @@ class DMFWC_Admin {
 			}
 		}
 		
-		// Conditions
 		$discount_conditions = $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_conditions' ] ?? [];
 		
 		$discount_conditions = apply_filters( DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_conditions', $discount_conditions, $form_data );
@@ -1094,7 +1301,6 @@ class DMFWC_Admin {
 				}
 				case 'user-logged-in':
 				{
-					// No additional fields required.
 					break;
 				}
 				case 'cart-quantity':
@@ -1113,6 +1319,46 @@ class DMFWC_Admin {
 					
 					break;
 				}
+				case 'url-landing':
+				case 'url-query-param':
+				case 'url-visited':
+				case 'url-referrer':
+				{
+					$url_operator = (string) ( $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_conditions_url_operator' ][ $key ] ?? '' );
+					$url_value    = (string) ( $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_conditions_url_value' ][ $key ] ?? '' );
+					$url_param    = sanitize_key( (string) ( $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_conditions_url_param' ][ $key ] ?? '' ) );
+
+					if( !array_key_exists( $url_operator, DMFWC_Helper::get_operator_options( 'string' ) ) ) {
+						return new WP_Error( 'invalid_discount_conditions_url_operator', __( 'Please select a valid comparison for the URL condition.', 'discount-master-for-woocommerce' ) );
+					}
+
+					if( 'url-query-param' === $discount_condition && '' === $url_param ) {
+						return new WP_Error( 'empty_discount_conditions_url_param', __( 'Please enter a query parameter name, for example utm_source.', 'discount-master-for-woocommerce' ) );
+					}
+
+					if( '' === $url_value && !DMFWC_String_Comparator::is_valueless( $url_operator ) ) {
+						return new WP_Error( 'empty_discount_conditions_url_value', __( 'Please enter a value to match for the URL condition.', 'discount-master-for-woocommerce' ) );
+					}
+
+					if( DMFWC_String_Comparator::is_regex_operator( $url_operator ) ) {
+						if( strlen( $url_value ) > DMFWC_String_Comparator::MAX_PATTERN_LENGTH ) {
+							return new WP_Error(
+								'long_discount_conditions_url_pattern',
+								sprintf(
+									/* translators: %d: maximum number of characters allowed in a regular expression. */
+									__( 'The regular expression is too long. Please keep it under %d characters.', 'discount-master-for-woocommerce' ),
+									DMFWC_String_Comparator::MAX_PATTERN_LENGTH
+								)
+							);
+						}
+
+						if( !DMFWC_String_Comparator::is_valid_regex( $url_value ) ) {
+							return new WP_Error( 'invalid_discount_conditions_url_pattern', __( 'That regular expression could not be compiled. Please check the syntax.', 'discount-master-for-woocommerce' ) );
+						}
+					}
+
+					break;
+				}
 				case 'shipping-methods':
 				{
 					if( empty( $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_conditions_shipping_methods' ][ $key ] ) ) {
@@ -1124,6 +1370,22 @@ class DMFWC_Admin {
 			}
 		}
 		
+		$url_value_key = DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_conditions_url_value';
+
+		if( isset( $form_data[ $url_value_key ] ) && is_array( $form_data[ $url_value_key ] ) ) {
+			foreach( $discount_conditions as $key => $discount_condition ) {
+				if( 'url-landing' !== $discount_condition && 'url-visited' !== $discount_condition ) {
+					continue;
+				}
+
+				if( !isset( $form_data[ $url_value_key ][ $key ] ) ) {
+					continue;
+				}
+
+				$form_data[ $url_value_key ][ $key ] = DMFWC_Abstract_Url_Condition::to_site_relative_path( (string) $form_data[ $url_value_key ][ $key ] );
+			}
+		}
+
 		if( !empty( $post_id ) ) {
 			$discount_id = $post_id;
 			
@@ -1149,7 +1411,6 @@ class DMFWC_Admin {
 			}
 		}
 		
-		// Save meta data
 		update_post_meta( $discount_id, DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_start_date', sanitize_text_field( $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_start_date' ] ) );
 		update_post_meta( $discount_id, DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_end_date', sanitize_text_field( $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_end_date' ] ) );
 		
@@ -1161,7 +1422,6 @@ class DMFWC_Admin {
 			update_post_meta( $discount_id, $key, $value );
 		}
 		
-		// Invalidate the active discounts transient so the front-end picks up the change.
 		delete_transient( DMFWC::$DMFWC_PLUGIN_SLUG . '_active_discounts' );
 		
 		return [ 'success' => true, 'data' => [ 'postId' => $discount_id, 'message' => __( 'Discount saved successfully.', 'discount-master-for-woocommerce' ) ] ];
@@ -1206,26 +1466,72 @@ class DMFWC_Admin {
 			}
 		}
 		
-		// Ensure the duplicate starts inactive.
 		update_post_meta( $new_id, DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_activated', '' );
 		
 		delete_transient( DMFWC::$DMFWC_PLUGIN_SLUG . '_active_discounts' );
 		
 		return [ 'success' => true, 'data' => [ 'newPostId' => $new_id, 'message' => __( 'Discount duplicated successfully.', 'discount-master-for-woocommerce' ) ] ];
 	}
-	
+
 	/**
-	 * @param int|string $discount_id Unused.
+	 * Renders the discounts list - rows and footer/pagination - as HTML strings for the AJAX-driven
+	 * table on the Discounts screen. Reuses DMFWC_Helper::query_discounts() and the same two partials
+	 * as the initial server render, so the AJAX list can never drift out of sync with the page load.
 	 *
-	 * @return void
-	 * @deprecated Kept only as a tombstone. Use delete_transient() to bust the active-discounts cache instead.
+	 * @param string $search   Title search term.
+	 * @param int    $per_page Rows per page. Falls back to 10 unless one of the offered choices.
+	 * @param int    $paged    Current page number.
 	 *
+	 * @return array Contains a success flag and the rendered rowsHtml/footerHtml.
 	 */
-	private function update_discount_summary( $discount_id ) {
-		// No-op: the dmfwc_active_discounts option is no longer read by the frontend.
-		// Cache invalidation is handled by delete_transient() at each call site.
+	public function list_discounts( string $search, int $per_page, int $paged ): array {
+		$per_page_options = [ 10, 20, 50, 100 ];
+
+		if( !in_array( $per_page, $per_page_options, true ) ) {
+			$per_page = 10;
+		}
+
+		$paged = max( 1, $paged );
+
+		$discounts_query = DMFWC_Helper::query_discounts( [
+			'posts_per_page'  => $per_page,
+			'paged'           => $paged,
+			'search_by_title' => $search,
+		] );
+
+		$discounts   = $discounts_query->posts;
+		$total_pages = (int) $discounts_query->max_num_pages;
+		$list_url    = admin_url( 'admin.php?page=' . DMFWC::$DMFWC_PLUGIN_SLUG . '-discounts' );
+
+		$pagination_args = [];
+
+		if( '' !== $search ) {
+			$pagination_args['discount_search'] = $search;
+		}
+
+		if( 10 !== $per_page ) {
+			$pagination_args['per_page'] = $per_page;
+		}
+
+		$discount_stats = DMFWC_Helper::get_discount_stats();
+
+		ob_start();
+		include DMFWC::$DMFWC_PLUGIN_DIR_PATH . 'admin/partials/tabs/content-tab-discounts-rows.php';
+		$rows_html = ob_get_clean();
+
+		ob_start();
+		include DMFWC::$DMFWC_PLUGIN_DIR_PATH . 'admin/partials/tabs/content-tab-discounts-footer.php';
+		$footer_html = ob_get_clean();
+
+		return [
+			'success' => true,
+			'data'    => [
+				'rowsHtml'   => $rows_html,
+				'footerHtml' => $footer_html,
+			],
+		];
 	}
-	
+
 	/**
 	 * Deletes one or multiple discounts by their IDs and updates the active discounts option.
 	 *
@@ -1247,8 +1553,8 @@ class DMFWC_Admin {
 		
 		delete_transient( DMFWC::$DMFWC_PLUGIN_SLUG . '_active_discounts' );
 		
-		$active_discounts       = DMFWC_Helper::get_active_discounts( false );
-		$active_discounts_count = is_countable( $active_discounts ) ? count( $active_discounts ) : 0;
+		$discount_stats         = DMFWC_Helper::get_discount_stats();
+		$active_discounts_count = $discount_stats['active'];
 		
 		return [ 'success' => true, 'data' => [ 'message' => __( 'Discounts deleted successfully.', 'discount-master-for-woocommerce' ), 'activeDiscountsCount' => $active_discounts_count ] ];
 	}
@@ -1274,17 +1580,16 @@ class DMFWC_Admin {
 			$count ++;
 		}
 		
-		// Bust the cache once after all meta updates are complete.
 		delete_transient( DMFWC::$DMFWC_PLUGIN_SLUG . '_active_discounts' );
 		
 		if( 0 === $count ) {
 			return new WP_Error( 'no_discount_posts', __( 'Error occurred.', 'discount-master-for-woocommerce' ) );
 		}
 		
-		$active_discounts       = DMFWC_Helper::get_active_discounts( false );
-		$active_discounts_count = is_countable( $active_discounts ) ? count( $active_discounts ) : 0;
+		$discount_stats         = DMFWC_Helper::get_discount_stats();
+		$active_discounts_count = $discount_stats['active'];
 		
-		return [ 'success' => true, 'data' => [ 'message' => __( 'Discounts activated successfully.', 'discount-master-for-woocommerce' ), 'activeDiscountsCount' => $active_discounts_count ] ];
+		return [ 'success' => true, 'data' => [ 'message' => __( 'Discounts activated successfully.', 'discount-master-for-woocommerce' ), 'activeDiscountsCount' => $active_discounts_count, 'badges' => self::get_discount_badges( $discount_ids ) ] ];
 	}
 	
 	/**
@@ -1314,12 +1619,45 @@ class DMFWC_Admin {
 			return new WP_Error( 'no_discount_posts', __( 'Error occurred.', 'discount-master-for-woocommerce' ) );
 		}
 		
-		$active_discounts       = DMFWC_Helper::get_active_discounts( false );
-		$active_discounts_count = is_countable( $active_discounts ) ? count( $active_discounts ) : 0;
+		$discount_stats         = DMFWC_Helper::get_discount_stats();
+		$active_discounts_count = $discount_stats['active'];
 		
-		return [ 'success' => true, 'data' => [ 'message' => __( 'Discounts deactivated successfully.', 'discount-master-for-woocommerce' ), 'activeDiscountsCount' => $active_discounts_count ] ];
+		return [ 'success' => true, 'data' => [ 'message' => __( 'Discounts deactivated successfully.', 'discount-master-for-woocommerce' ), 'activeDiscountsCount' => $active_discounts_count, 'badges' => self::get_discount_badges( $discount_ids ) ] ];
 	}
-	
+
+	/**
+	 * Resolves the status badge each discount should now be showing after a bulk action.
+	 *
+	 * The browser used to relabel rows optimistically: activate meant "Active", deactivate meant
+	 * "Inactive". That is wrong for anything carrying a schedule - activating a discount whose
+	 * start date has not arrived leaves it Scheduled, not Active - and the row would then
+	 * contradict the counters, which do apply the date test. The server resolves the real state
+	 * with the same DMFWC_Helper::get_discount_status() the table itself renders from, and the
+	 * browser just paints what it is told.
+	 *
+	 * @param array $discount_ids Discount post IDs the bulk action touched.
+	 *
+	 * @return array Map of discount ID to [ 'label' => string, 'class' => string ].
+	 */
+	private static function get_discount_badges( array $discount_ids ): array {
+		$states = [
+			'active'    => [ 'label' => __( 'Active', 'discount-master-for-woocommerce' ), 'class' => 'pwp-badge-primary' ],
+			'scheduled' => [ 'label' => __( 'Scheduled', 'discount-master-for-woocommerce' ), 'class' => 'pwp-badge-info' ],
+			'expired'   => [ 'label' => __( 'Expired', 'discount-master-for-woocommerce' ), 'class' => 'pwp-badge-info' ],
+			'inactive'  => [ 'label' => __( 'Inactive', 'discount-master-for-woocommerce' ), 'class' => 'pwp-badge-danger' ],
+		];
+
+		$badges = [];
+
+		foreach( $discount_ids as $discount_id ) {
+			$status = DMFWC_Helper::get_discount_status( (int) $discount_id );
+
+			$badges[ (int) $discount_id ] = $states[ $status ];
+		}
+
+		return $badges;
+	}
+
 	/**
 	 * Saves the provided settings by updating the corresponding WordPress options.
 	 *
@@ -1340,14 +1678,90 @@ class DMFWC_Admin {
 			DMFWC::$DMFWC_PLUGIN_SLUG . '_you_saved_activated',
 			DMFWC::$DMFWC_PLUGIN_SLUG . '_you_saved_custom_text',
 			DMFWC::$DMFWC_PLUGIN_SLUG . '_you_saved_round',
+			DMFWC::$DMFWC_PLUGIN_SLUG . '_fee_tax_suffix_activated',
+			DMFWC::$DMFWC_PLUGIN_SLUG . '_fee_tax_suffix_custom_text',
+			DMFWC::$DMFWC_PLUGIN_SLUG . '_savings_cache_duration',
+			DMFWC::$DMFWC_PLUGIN_SLUG . '_on_sale_products',
+			DMFWC::$DMFWC_PLUGIN_SLUG . '_attribution_model',
+			DMFWC::$DMFWC_PLUGIN_SLUG . '_attribution_window',
+			DMFWC::$DMFWC_PLUGIN_SLUG . '_sales_flash_activated',
+			DMFWC::$DMFWC_PLUGIN_SLUG . '_sales_flash_discount_type',
+			DMFWC::$DMFWC_PLUGIN_SLUG . '_sales_flash_custom_text',
+			DMFWC::$DMFWC_PLUGIN_SLUG . '_sales_flash_round',
+			DMFWC::$DMFWC_PLUGIN_SLUG . '_sales_flash_background_color',
+			DMFWC::$DMFWC_PLUGIN_SLUG . '_sales_flash_font_size',
+			DMFWC::$DMFWC_PLUGIN_SLUG . '_sales_flash_font_weight',
+			DMFWC::$DMFWC_PLUGIN_SLUG . '_sales_flash_color',
+			DMFWC::$DMFWC_PLUGIN_SLUG . '_sales_flash_border_style',
+			DMFWC::$DMFWC_PLUGIN_SLUG . '_sales_flash_border_width',
+			DMFWC::$DMFWC_PLUGIN_SLUG . '_sales_flash_border_color',
+			DMFWC::$DMFWC_PLUGIN_SLUG . '_sales_flash_border_radius',
+			DMFWC::$DMFWC_PLUGIN_SLUG . '_sales_flash_position',
+			DMFWC::$DMFWC_PLUGIN_SLUG . '_sales_flash_padding',
+			DMFWC::$DMFWC_PLUGIN_SLUG . '_sales_flash_margin',
+			DMFWC::$DMFWC_PLUGIN_SLUG . '_tooltips_activated',
+			DMFWC::$DMFWC_PLUGIN_SLUG . '_tooltips_animation',
+			DMFWC::$DMFWC_PLUGIN_SLUG . '_tooltips_animation_duration',
+			DMFWC::$DMFWC_PLUGIN_SLUG . '_tooltips_delay',
+			DMFWC::$DMFWC_PLUGIN_SLUG . '_tooltips_distance',
+			DMFWC::$DMFWC_PLUGIN_SLUG . '_tooltips_interactive',
+			DMFWC::$DMFWC_PLUGIN_SLUG . '_tooltips_min_width',
+			DMFWC::$DMFWC_PLUGIN_SLUG . '_tooltips_max_width',
+			DMFWC::$DMFWC_PLUGIN_SLUG . '_tooltips_reposition_on_scroll',
+			DMFWC::$DMFWC_PLUGIN_SLUG . '_tooltips_side',
+			DMFWC::$DMFWC_PLUGIN_SLUG . '_tooltips_trigger',
+			DMFWC::$DMFWC_PLUGIN_SLUG . '_tooltips_open_triggers',
+			DMFWC::$DMFWC_PLUGIN_SLUG . '_tooltips_close_triggers',
+			DMFWC::$DMFWC_PLUGIN_SLUG . '_tooltips_background_color',
+			DMFWC::$DMFWC_PLUGIN_SLUG . '_tooltips_color',
+			DMFWC::$DMFWC_PLUGIN_SLUG . '_delete_data_on_uninstall',
 		];
-		
+
+		$savings_cache_duration_key = DMFWC::$DMFWC_PLUGIN_SLUG . '_savings_cache_duration';
+		$on_sale_products_key       = DMFWC::$DMFWC_PLUGIN_SLUG . '_on_sale_products';
+		$attribution_model_key      = DMFWC::$DMFWC_PLUGIN_SLUG . '_attribution_model';
+		$attribution_window_key     = DMFWC::$DMFWC_PLUGIN_SLUG . '_attribution_window';
+
 		foreach( $form_data as $key => $value ) {
-			if( in_array( sanitize_key( $key ), $allowed_settings, true ) ) {
-				update_option( sanitize_key( $key ), sanitize_text_field( $value ) );
+			$key = sanitize_key( $key );
+
+			if( !in_array( $key, $allowed_settings, true ) ) {
+				continue;
 			}
+
+			if( $savings_cache_duration_key === $key ) {
+				$value = absint( $value );
+
+				if( !array_key_exists( $value, DMFWC_Helper::get_savings_cache_duration_options() ) ) {
+					continue;
+				}
+
+				delete_transient( DMFWC::$DMFWC_PLUGIN_SLUG . '_savings_stats_v2' );
+			} elseif( $on_sale_products_key === $key ) {
+				$value = sanitize_key( $value );
+
+				if( !array_key_exists( $value, DMFWC_Helper::get_global_on_sale_policy_options() ) ) {
+					continue;
+				}
+			} elseif( $attribution_model_key === $key ) {
+				$value = sanitize_key( $value );
+
+				if( !array_key_exists( $value, DMFWC_Attribution::get_model_options() ) ) {
+					continue;
+				}
+			} elseif( $attribution_window_key === $key ) {
+				$value = absint( $value );
+
+				if( !array_key_exists( $value, DMFWC_Attribution::get_window_options() ) ) {
+					continue;
+				}
+			} else {
+				$value = sanitize_text_field( $value );
+			}
+
+			update_option( $key, $value );
 		}
-		
+
 		return [ 'success' => true, 'data' => [ 'message' => __( 'Settings saved successfully.', 'discount-master-for-woocommerce' ) ] ];
 	}
 	
@@ -1388,8 +1802,6 @@ class DMFWC_Admin {
 			}
 		}
 		
-		// Build the union of all meta keys across every discount so that every
-		// row in the CSV has the same number of columns as the header row.
 		$all_keys = [];
 		foreach( $discounts as $discount ) {
 			foreach( array_keys( $discount ) as $key ) {
@@ -1417,7 +1829,6 @@ class DMFWC_Admin {
 	 * @throws DateInvalidTimeZoneException
 	 */
 	public function export_discounts() {
-		// Initialize filesystem
 		global $wp_filesystem;
 		
 		if( !function_exists( 'WP_Filesystem' ) ) {
@@ -1432,31 +1843,28 @@ class DMFWC_Admin {
 		
 		$discounts = $this->get_discounts_for_export();
 		
-		// Generate CSV content
 		$csv_content = '';
 		
 		if( !empty( $discounts ) ) {
 			$headers     = array_keys( $discounts[0] );
-			$csv_content .= '"' . implode( '","', $headers ) . '"' . PHP_EOL;
+			$csv_content .= '"' . implode( '","', array_map( [ $this, 'csv_escape_cell' ], $headers ) ) . '"' . PHP_EOL;
 			
 			foreach( $discounts as $discount ) {
-				$csv_content .= '"' . implode( '","', array_values( $discount ) ) . '"' . PHP_EOL;
+				$cells        = array_map( [ $this, 'csv_escape_cell' ], array_values( $discount ) );
+				$csv_content .= '"' . implode( '","', $cells ) . '"' . PHP_EOL;
 			}
 		}
 		
-		// Create file
 		$timezone        = new DateTimeZone( wp_timezone_string() );
 		$datetime_format = get_option( 'date_format' ) . ' ' . get_option( 'time_format' );
 		$filename        = 'Discount Export - ' . wp_date( $datetime_format, null, $timezone ) . '.csv';
 		$upload_dir      = wp_upload_dir();
 		$upload_path     = $upload_dir['path'] . '/' . $filename;
 		
-		// Write file
 		if( !$wp_filesystem->put_contents( $upload_path, $csv_content, FS_CHMOD_FILE ) ) {
 			return new WP_Error( 'file_write_error', __( 'Error writing file.', 'discount-master-for-woocommerce' ) );
 		}
 		
-		// Create attachment
 		$attachment_args = [
 			'post_mime_type' => 'text/csv',
 			'post_title'     => $filename,
@@ -1476,6 +1884,23 @@ class DMFWC_Admin {
 	}
 	
 	/**
+	 * Escapes a single CSV cell against RFC 4180 quoting and spreadsheet formula injection.
+	 *
+	 * @param mixed $value The raw cell value.
+	 *
+	 * @return string The escaped cell value, safe to wrap in double quotes.
+	 */
+	private function csv_escape_cell( $value ): string {
+		$value = (string) $value;
+
+		if ( '' !== $value && in_array( $value[0], [ '=', '+', '-', '@', "\t", "\r" ], true ) ) {
+			$value = "'" . $value;
+		}
+
+		return str_replace( '"', '""', $value );
+	}
+
+	/**
 	 * Imports discounts from an uploaded file by processing the file's content and saving discount data into the database.
 	 *
 	 * @param array $uploaded_file Contains uploaded file data including the file to be imported.
@@ -1487,7 +1912,6 @@ class DMFWC_Admin {
 			return new WP_Error( 'empty_import_file', __( 'Please select a file to import.', 'discount-master-for-woocommerce' ) );
 		}
 		
-		// Initialize filesystem
 		global $wp_filesystem;
 		
 		if( !function_exists( 'WP_Filesystem' ) ) {
@@ -1500,21 +1924,18 @@ class DMFWC_Admin {
 			return new WP_Error( 'filesystem_error', __( 'Filesystem access denied.', 'discount-master-for-woocommerce' ) );
 		}
 		
-		// Upload to media library
 		$uploaded_file = wp_handle_upload( $uploaded_file, [ 'test_form' => false ] );
 		
 		if( isset( $uploaded_file['error'] ) ) {
 			return new WP_Error( 'upload_error', $uploaded_file['error'] );
 		}
 		
-		// Read file contents
 		$file_contents = $wp_filesystem->get_contents( $uploaded_file['file'] );
 		
 		if( false === $file_contents ) {
 			return new WP_Error( 'file_read_error', __( 'Error reading file contents.', 'discount-master-for-woocommerce' ) );
 		}
 		
-		// Parse CSV
 		$lines   = explode( PHP_EOL, $file_contents );
 		$headers = str_getcsv( array_shift( $lines ) );
 		
@@ -1564,10 +1985,14 @@ class DMFWC_Admin {
 				];
 				
 				foreach( $row as $meta_key => $meta_value ) {
-					if( !in_array( $meta_key, $excludes ) ) {
-						$meta_value = explode( '|', $meta_value );
+					$meta_key = sanitize_key( $meta_key );
+
+					if ( ! in_array( $meta_key, $excludes, true ) ) {
+						$meta_value = explode( '|', (string) $meta_value );
 					}
-					
+
+					$meta_value = map_deep( $meta_value, 'sanitize_text_field' );
+
 					update_post_meta( $post_id, $meta_key, $meta_value );
 				}
 			}
@@ -1646,62 +2071,60 @@ class DMFWC_Admin {
 	 * @return string
 	 */
 	public function paginate_links_output( $r, $args ): string {
+		$r = self::add_pagination_btn_classes( $r );
+
 		ob_start();
 		?>
-        <div class="row pagination-wrapper">
-            <div class="col-xs-12">
-                <div class="row">
-					<?php
-					if( isset( $args['data']['found_posts'] ) && $args['data']['found_posts'] >= 10 && isset( $args['total'] ) && $args['total'] > 1 ) {
-						$field_args = [
-							'type'          => 'select',
-							'class'         => 'posts-per-page',
-							'wrapper_class' => 'col-sm-3 col-xs-12 posts-per-page-list',
-							'label'         => __( '# Results', 'discount-master-for-woocommerce' ),
-						];
-						
-						$field_args['options'] = [
-							10 => 10,
-							20 => 20,
-						];
-						
-						if( $args['data']['found_posts'] >= 50 ) {
-							$field_args['options'][50] = 50;
-						}
-						
-						if( $args['data']['found_posts'] >= 100 ) {
-							$field_args['options'][100] = 100;
-						}
-						
-						if( $args['data']['found_posts'] >= 200 ) {
-							$field_args['options'][200] = 200;
-						}
-						
-						$field_args['value'] = $args['data']['posts_per_page'];
-						
-						DMFWC_Admin::render_field( $field_args );
-						?>
-                        <div class="col-sm-5 col-xs-12 pagination">
-							<?php echo wp_kses( $r, wp_kses_allowed_html( 'post' ) ); ?>
-                        </div>
-						<?php
-						
-						$field_args = [
-							'type'          => 'text',
-							'class'         => 'numeric-only',
-							'wrapper_class' => 'col-sm-4 col-xs-12 end-xs go-to-page',
-							'label'         => __( 'Go to page', 'discount-master-for-woocommerce' ),
-							'attributes'    => [
-								'data-min' => 1,
-								'data-max' => $args['total'],
-							],
-						];
-						
-						DMFWC_Admin::render_field( $field_args );
-					}
-					?>
+        <div class="pagination-wrapper">
+			<?php
+			if( isset( $args['data']['found_posts'] ) && $args['data']['found_posts'] >= 10 && isset( $args['total'] ) && $args['total'] > 1 ) {
+				$field_args = [
+					'type'          => 'select',
+					'class'         => 'posts-per-page',
+					'wrapper_class' => 'posts-per-page-list',
+					'label'         => __( '# Results', 'discount-master-for-woocommerce' ),
+				];
+
+				$field_args['options'] = [
+					10 => 10,
+					20 => 20,
+				];
+
+				if( $args['data']['found_posts'] >= 50 ) {
+					$field_args['options'][50] = 50;
+				}
+
+				if( $args['data']['found_posts'] >= 100 ) {
+					$field_args['options'][100] = 100;
+				}
+
+				if( $args['data']['found_posts'] >= 200 ) {
+					$field_args['options'][200] = 200;
+				}
+
+				$field_args['value'] = $args['data']['posts_per_page'];
+
+				DMFWC_Admin::render_field( $field_args );
+				?>
+                <div class="pwp-pagination">
+					<?php echo wp_kses( $r, wp_kses_allowed_html( 'post' ) ); ?>
                 </div>
-            </div>
+				<?php
+
+				$field_args = [
+					'type'          => 'text',
+					'class'         => 'numeric-only',
+					'wrapper_class' => 'go-to-page',
+					'label'         => __( 'Go to page', 'discount-master-for-woocommerce' ),
+					'attributes'    => [
+						'data-min' => 1,
+						'data-max' => $args['total'],
+					],
+				];
+
+				DMFWC_Admin::render_field( $field_args );
+			}
+			?>
         </div>
 		<?php
 		
@@ -1709,15 +2132,48 @@ class DMFWC_Admin {
 	}
 	
 	/**
-	 * Load the content for the settings tab by including necessary panel files.
+	 * Load the panels for the settings tab's "Display" sidebar category.
 	 * @return void
 	 */
-	public function settings_tab_content() {
+	public function settings_tab_content_display() {
 		include_once DMFWC::$DMFWC_PLUGIN_DIR_PATH . 'admin/partials/panels/cross-subtotal.php';
 		include_once DMFWC::$DMFWC_PLUGIN_DIR_PATH . 'admin/partials/panels/cross-total.php';
 		include_once DMFWC::$DMFWC_PLUGIN_DIR_PATH . 'admin/partials/panels/you-saved.php';
+		include_once DMFWC::$DMFWC_PLUGIN_DIR_PATH . 'admin/partials/panels/fee-tax-suffix.php';
 	}
-	
+
+	/**
+	 * Load the panels for the settings tab's "Pricing" sidebar category.
+	 * @return void
+	 */
+	public function settings_tab_content_pricing() {
+		include_once DMFWC::$DMFWC_PLUGIN_DIR_PATH . 'admin/partials/panels/on-sale-products.php';
+	}
+
+	/**
+	 * Load the panels for the settings tab's "Performance" sidebar category.
+	 * @return void
+	 */
+	public function settings_tab_content_performance() {
+		include_once DMFWC::$DMFWC_PLUGIN_DIR_PATH . 'admin/partials/panels/savings-cache.php';
+	}
+
+	/**
+	 * Load the panels for the settings tab's "Attribution" sidebar category.
+	 * @return void
+	 */
+	public function settings_tab_content_attribution() {
+		include_once DMFWC::$DMFWC_PLUGIN_DIR_PATH . 'admin/partials/panels/attribution.php';
+	}
+
+	/**
+	 * Load the panels for the settings tab's "Advanced" sidebar category.
+	 * @return void
+	 */
+	public function settings_tab_content_advanced() {
+		include_once DMFWC::$DMFWC_PLUGIN_DIR_PATH . 'admin/partials/panels/delete-data-on-uninstall.php';
+	}
+
 	/**
 	 * Modifies the row meta displayed for the plugin on the plugins page.
 	 *
@@ -1729,10 +2185,6 @@ class DMFWC_Admin {
 	 * @return array Modified array of plugin metadata.
 	 */
 	public function plugin_row_meta( array $plugin_meta, string $plugin_file, array $plugin_data, string $status ): array {
-		if( in_array( $plugin_file, [ 'discount-master-for-woocommerce/dmfwc.php', 'discount-master-for-woocommerce-pro/dmfwc-pro.php' ] ) ) {
-			$plugin_meta[1] = 'By <img src="' . DMFWC::$DMFWC_PLUGIN_DIR_URL . 'admin/img/icon-dmfwc2.svg' . '" class="dmfwc-icon" alt="" /> PrecisionWP'; // phpcs:ignore PluginCheck.CodeAnalysis.ImageFunctions.NonEnqueuedImage
-		}
-		
 		if( 'discount-master-for-woocommerce/dmfwc.php' === $plugin_file ) {
 			$plugin_meta[] = '<a href="https://precisionwp.net/product/discount-master-for-woocommerce/" target="_blank" aria-label="' . esc_attr__( '⚡ Upgrade to Pro', 'discount-master-for-woocommerce' ) . '">' . esc_html__( '⚡ Upgrade to Pro', 'discount-master-for-woocommerce' ) . '</a>';
 		}
@@ -1740,6 +2192,115 @@ class DMFWC_Admin {
 		return $plugin_meta;
 	}
 	
+	/**
+	 * Runs the one-time HPOS savings-meta backfill.
+	 *
+	 * Hooked to admin_init rather than to plugin activation, because a store can switch HPOS on
+	 * long after the plugin was activated and that is the point at which the legacy rows become
+	 * unreachable. Skipped on AJAX and gated on a capability so it only ever runs on a real
+	 * admin page load by someone entitled to trigger a migration.
+	 *
+	 * @return void
+	 */
+	public function maybe_backfill_hpos_savings_meta(): void {
+		if( wp_doing_ajax() || !current_user_can( 'manage_woocommerce' ) ) {
+			return;
+		}
+
+		DMFWC_Helper::backfill_hpos_savings_meta();
+	}
+
+	/**
+	 * Labels the raw per-line savings meta keys on the Edit Order screen.
+	 *
+	 * Only ever reached in the admin: the front-end renders item meta through
+	 * get_formatted_meta_data() with its default underscore hide-prefix, which drops both keys
+	 * before these display filters run.
+	 *
+	 * @param string        $display_key The key WooCommerce is about to print.
+	 * @param object        $meta The meta row being rendered.
+	 * @param WC_Order_Item $item The line item the meta belongs to.
+	 *
+	 * @return string The label to print.
+	 */
+	public function order_item_display_meta_key( $display_key, $meta, $item ): string {
+		$labels = [
+			'_dmfwc_item_saved'          => __( 'Saved', 'discount-master-for-woocommerce' ),
+			'_dmfwc_item_saved_incl_tax' => __( 'Saved (incl. tax)', 'discount-master-for-woocommerce' ),
+		];
+
+		$key = (string) ( $meta->key ?? '' );
+
+		return (string) ( $labels[ $key ] ?? $display_key );
+	}
+
+	/**
+	 * Formats the per-line savings meta as money in the order's own currency.
+	 *
+	 * The stored value is a bare decimal written by DMFWC_Public::persist_item_savings(). The order
+	 * currency is read from the item rather than from the store setting so a historical order still
+	 * prints in the currency it was actually placed in.
+	 *
+	 * @param string        $display_value The value WooCommerce is about to print.
+	 * @param object        $meta The meta row being rendered.
+	 * @param WC_Order_Item $item The line item the meta belongs to.
+	 *
+	 * @return string The value to print.
+	 */
+	public function order_item_display_meta_value( $display_value, $meta, $item ): string {
+		$key = (string) ( $meta->key ?? '' );
+
+		if( '_dmfwc_item_saved' !== $key && '_dmfwc_item_saved_incl_tax' !== $key ) {
+			return (string) $display_value;
+		}
+
+		$order    = is_a( $item, 'WC_Order_Item' ) ? $item->get_order() : null;
+		$currency = is_a( $order, 'WC_Order' ) ? $order->get_currency() : get_woocommerce_currency();
+
+		return $this->format_amount( (float) ( $meta->value ?? 0 ), $currency );
+	}
+
+	/**
+	 * Drops the tax-inclusive savings row when it would only repeat the row above it.
+	 *
+	 * Decided from the two figures the line itself recorded rather than from wc_tax_enabled(), so the
+	 * answer follows the order and not the store's current setting: an order placed while tax was
+	 * charged keeps both rows even if the shop later switches tax off, and a zero-rated line on a
+	 * taxed store drops the duplicate. Both figures are still stored either way.
+	 *
+	 * The two are compared as the strings they would print, at the store's decimal precision, which
+	 * settles the question directly and without float-epsilon guesswork.
+	 *
+	 * @param array $formatted_meta Meta rows WooCommerce is about to render, keyed by meta ID.
+	 *
+	 * @return array The rows to render.
+	 */
+	public function order_item_formatted_meta_data( $formatted_meta ): array {
+		$formatted_meta = (array) $formatted_meta;
+		$rows           = [];
+
+		foreach( $formatted_meta as $meta_id => $meta ) {
+			$key = (string) ( $meta->key ?? '' );
+
+			if( '_dmfwc_item_saved' === $key || '_dmfwc_item_saved_incl_tax' === $key ) {
+				$rows[ $key ] = [
+					'id'      => $meta_id,
+					'display' => (string) ( $meta->display_value ?? '' ),
+				];
+			}
+		}
+
+		if( !isset( $rows['_dmfwc_item_saved'], $rows['_dmfwc_item_saved_incl_tax'] ) ) {
+			return $formatted_meta;
+		}
+
+		if( $rows['_dmfwc_item_saved']['display'] === $rows['_dmfwc_item_saved_incl_tax']['display'] ) {
+			unset( $formatted_meta[ $rows['_dmfwc_item_saved_incl_tax']['id'] ] );
+		}
+
+		return $formatted_meta;
+	}
+
 	/**
 	 * Renders the admin-only audit line beneath each order-item row on the Edit Order screen,
 	 * exposing `_dmfwc_applied_discount_*` meta that is hidden from the customer.
@@ -1753,62 +2314,892 @@ class DMFWC_Admin {
 		if( !is_a( $item, 'WC_Order_Item' ) ) {
 			return;
 		}
-		
-		$labels = [];
-		
+
+		$public_key    = __( 'Discount', 'discount-master-for-woocommerce' );
+		$public_labels = [];
+		$audit_labels  = [];
+
 		foreach( $item->get_meta_data() as $meta ) {
 			$key = $meta->key ?? '';
-			
-			if( 0 === strpos( $key, '_dmfwc_applied_discount_' ) ) {
-				$labels[] = (string) $meta->value;
+
+			if( $public_key === $key ) {
+				$public_labels[] = (string) $meta->value;
+			} elseif( 0 === strpos( $key, '_dmfwc_applied_discount_' ) ) {
+				$audit_labels[] = (string) $meta->value;
 			}
 		}
-		
+
+		$labels = array_diff( $audit_labels, $public_labels );
+
 		if( empty( $labels ) ) {
 			return;
 		}
-		
-		echo '<div class="dmfwc-admin-applied-discount" style="margin-top:6px;color:#666;font-size:12px;">';
+
+		echo '<div class="dmfwc-admin-applied-discount">';
 		echo '<strong>' . esc_html__( 'Discount:', 'discount-master-for-woocommerce' ) . '</strong> ';
 		echo esc_html( implode( ', ', $labels ) );
 		echo '</div>';
 	}
-	
+
 	/**
-	 * Renders the admin-only audit panel in the order sidebar listing every cart-level
-	 * discount that was applied, regardless of the per-discount customer-visibility toggle.
+	 * Registers the applied-discounts metabox on the Edit Order screen.
 	 *
-	 * @param WC_Order $order The order being viewed.
+	 * The two `add_meta_boxes` arguments differ by schema: WordPress passes ( post_type, WP_Post )
+	 * on the legacy `shop_order` screen, while WooCommerce's HPOS editor passes
+	 * ( screen_id, WC_Order ) - see woocommerce/src/Internal/Admin/Orders/Edit.php:170. Both first
+	 * arguments equal OrderUtil::get_order_admin_screen() on their respective schema, so a single
+	 * comparison covers the two and doubles as the screen guard.
+	 *
+	 * The box is registered only when the order actually carries discount data, so an order no
+	 * rule ever touched does not gain an empty panel.
+	 *
+	 * @param string           $post_type_or_screen_id Post type (legacy) or screen id (HPOS).
+	 * @param WP_Post|WC_Order $post_or_order The order being edited, in either representation.
 	 *
 	 * @return void
 	 */
-	public function render_order_applied_discounts_panel( $order ): void {
-		if( !is_a( $order, 'WC_Order' ) ) {
+	public function add_order_discounts_metabox( $post_type_or_screen_id, $post_or_order = null ): void {
+		if( !class_exists( '\Automattic\WooCommerce\Utilities\OrderUtil' ) ) {
 			return;
 		}
-		
-		$applied = $order->get_meta( '_dmfwc_cart_applied_discounts' );
-		
-		if( empty( $applied ) || !is_array( $applied ) ) {
+
+		if( \Automattic\WooCommerce\Utilities\OrderUtil::get_order_admin_screen() !== $post_type_or_screen_id ) {
 			return;
 		}
-		
-		echo '<div class="dmfwc-admin-order-discounts" style="margin-top:12px;padding-top:10px;border-top:1px solid #eee;">';
-		echo '<p><strong>' . esc_html__( 'Applied cart discounts', 'discount-master-for-woocommerce' ) . '</strong></p>';
-		echo '<ul style="list-style:disc;margin-left:18px;">';
-		
-		foreach( $applied as $discount_id => $label ) {
-			$edit_url = get_edit_post_link( (int) $discount_id );
-			$label    = esc_html( wp_strip_all_tags( (string) $label ) );
-			
-			if( $edit_url ) {
-				echo '<li><a href="' . esc_url( $edit_url ) . '">' . $label . '</a></li>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-			} else {
-				echo '<li>' . $label . '</li>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+
+		if( !current_user_can( 'edit_shop_orders' ) ) {
+			return;
+		}
+
+		$order = self::resolve_order( $post_or_order );
+
+		if( !$order instanceof WC_Order ) {
+			return;
+		}
+
+		$data = $this->collect_order_discounts( $order );
+
+		if( empty( $data['discounts'] ) ) {
+			return;
+		}
+
+		add_meta_box(
+			'dmfwc_order_discounts',
+			__( 'Discount Master - applied discounts', 'discount-master-for-woocommerce' ),
+			[ $this, 'render_order_discounts_metabox' ],
+			$post_type_or_screen_id,
+			'normal',
+			'low'
+		);
+	}
+
+	/**
+	 * Renders the applied-discounts metabox.
+	 *
+	 * @param WP_Post|WC_Order $post_or_order The order being edited, in either representation.
+	 *
+	 * @return void
+	 */
+	public function render_order_discounts_metabox( $post_or_order ): void {
+		$order = self::resolve_order( $post_or_order );
+
+		if( !$order instanceof WC_Order ) {
+			return;
+		}
+
+		$dmfwc_order_discounts = $this->collect_order_discounts( $order );
+
+		include DMFWC::$DMFWC_PLUGIN_DIR_PATH . 'admin/partials/panels/order-discounts-metabox.php';
+	}
+
+	/**
+	 * Normalises whichever order representation the current schema hands us.
+	 *
+	 * @param WP_Post|WC_Order|null $post_or_order Value received from an order-screen hook.
+	 *
+	 * @return WC_Order|null The order, or null when it cannot be resolved. Refunds resolve to null:
+	 *                       wc_get_order() can return WC_Order_Refund, which carries none of the
+	 *                       meta this panel reads.
+	 */
+	private static function resolve_order( $post_or_order ): ?WC_Order {
+		if( $post_or_order instanceof WC_Order ) {
+			return $post_or_order;
+		}
+
+		$order = $post_or_order instanceof WP_Post ? wc_get_order( $post_or_order->ID ) : null;
+
+		return $order instanceof WC_Order ? $order : null;
+	}
+
+	/**
+	 * Builds everything the metabox renders, so the partial only escapes and prints.
+	 *
+	 * Three sources are merged by discount ID: the cart-level map in `_dmfwc_cart_applied_discounts`,
+	 * the per-line-item `_dmfwc_applied_discount_{id}` audit keys, and Pro's `_dmfwc_discount_id` on
+	 * the free-gift lines it adds. Labels recorded on the order are the historical fact and are
+	 * always kept; the configuration beside them is read live from the discount CPT and may have
+	 * changed since - hence the `modified` flag.
+	 *
+	 * @param WC_Order $order The order being viewed.
+	 *
+	 * @return array {
+	 *     @type float|null $total_saved `_dmfwc_you_saved`, or null when the meta is absent.
+	 *     @type string     $currency    Order currency code.
+	 *     @type array      $discounts   One entry per attributed discount.
+	 * }
+	 */
+	private function collect_order_discounts( WC_Order $order ): array {
+		$order_id = $order->get_id();
+
+		if( isset( $this->order_discounts[ $order_id ] ) ) {
+			return $this->order_discounts[ $order_id ];
+		}
+
+		$currency  = $order->get_currency();
+		$created   = $order->get_date_created();
+		$order_ts  = null === $created ? 0 : $created->getTimestamp();
+		$you_saved = $order->get_meta( '_dmfwc_you_saved' );
+		$cart_map  = $order->get_meta( '_dmfwc_cart_applied_discounts' );
+		$prefix    = '_dmfwc_applied_discount_';
+
+		$rows = [];
+
+		if( is_array( $cart_map ) ) {
+			foreach( $cart_map as $discount_id => $label ) {
+				$discount_id = (int) $discount_id;
+
+				if( $discount_id <= 0 ) {
+					continue;
+				}
+
+				$rows[ $discount_id ]['labels'][]       = wp_strip_all_tags( (string) $label );
+				$rows[ $discount_id ]['scopes']['cart'] = true;
 			}
 		}
-		
-		echo '</ul>';
-		echo '</div>';
+
+		foreach( $order->get_items() as $item ) {
+			$item_name  = $item->get_name();
+			$item_qty   = (int) $item->get_quantity();
+			$item_gift  = !empty( $item->get_meta( '_dmfwc_free_gift' ) );
+			$item_saved = $this->describe_item_saved( $item, $currency );
+			$attributed = [];
+
+			foreach( $item->get_meta_data() as $meta ) {
+				$key = $meta->key ?? '';
+
+				if( 0 !== strpos( $key, $prefix ) ) {
+					continue;
+				}
+
+				$discount_id = (int) substr( $key, strlen( $prefix ) );
+
+				if( $discount_id <= 0 ) {
+					continue;
+				}
+
+				$attributed[ $discount_id ] = wp_strip_all_tags( (string) $meta->value );
+			}
+
+			$pro_discount_id = (int) $item->get_meta( '_dmfwc_discount_id' );
+
+			if( $pro_discount_id > 0 && !isset( $attributed[ $pro_discount_id ] ) ) {
+				$rows[ $pro_discount_id ]['scopes']['cart'] = true;
+
+				$attributed[ $pro_discount_id ] = '';
+			}
+
+			$line_saved = ( count( $attributed ) > 1 )
+				? [
+					'saved' => '',
+					'alt'   => '',
+				]
+				: $item_saved;
+
+			foreach( $attributed as $discount_id => $label ) {
+				if( '' !== $label ) {
+					$rows[ $discount_id ]['labels'][]          = $label;
+					$rows[ $discount_id ]['scopes']['product'] = true;
+				}
+
+				$rows[ $discount_id ]['items'][] = [
+					'name'  => $item_name,
+					'qty'   => $item_qty,
+					'gift'  => $item_gift,
+					'saved' => $line_saved['saved'],
+					'alt'   => $line_saved['alt'],
+				];
+			}
+		}
+
+		$discounts = [];
+
+		foreach( $rows as $discount_id => $row ) {
+			$post   = get_post( $discount_id );
+			$exists = ( $post instanceof WP_Post && DMFWC::$DMFWC_PLUGIN_SLUG . '_discounts' === $post->post_type );
+
+			$entry = [
+				'id'       => $discount_id,
+				'exists'   => $exists,
+				'title'    => $exists ? $post->post_title : '',
+				'status'   => '',
+				'labels'   => array_values( array_unique( $row['labels'] ?? [] ) ),
+				'scopes'   => array_keys( $row['scopes'] ?? [] ),
+				'items'    => $row['items'] ?? [],
+				'edit_url' => '',
+				'modified' => false,
+				'config'   => [],
+			];
+
+			if( $exists ) {
+				$entry['status']   = DMFWC_Helper::get_discount_status( $discount_id );
+				$entry['edit_url'] = admin_url( 'admin.php?page=' . DMFWC::$DMFWC_PLUGIN_SLUG . '-discounts&tab=edit-discount&post_id=' . $discount_id );
+				$entry['modified'] = ( $order_ts > 0 && strtotime( $post->post_modified_gmt . ' UTC' ) > $order_ts );
+				$entry['config']   = $this->describe_discount_config( $discount_id, $currency );
+			}
+
+			$discounts[] = $entry;
+		}
+
+		$data = [
+			'total_saved' => ( '' === $you_saved || null === $you_saved ) ? null : (float) $you_saved,
+			'currency'    => $currency,
+			'discounts'   => $discounts,
+		];
+
+		$this->order_discounts[ $order_id ] = $data;
+
+		return $data;
+	}
+
+	/**
+	 * Reads a discount's current configuration into display-ready strings.
+	 *
+	 * Works off the raw repeater meta rather than DMFWC_Helper::process_discount_meta(), because the
+	 * raw arrays are row-indexed exactly as the wizard saved them - which is what an admin auditing
+	 * the rule expects to see - while the processed array is normalised for the pricing engine and
+	 * collapses rows of the same type together.
+	 *
+	 * @param int    $discount_id The discount post ID.
+	 * @param string $currency Order currency, so money reads in the currency the order was paid in.
+	 *
+	 * @return array Actions, conditions, logic and schedule, all as strings.
+	 */
+	private function describe_discount_config( int $discount_id, string $currency ): array {
+		$slug = DMFWC::$DMFWC_PLUGIN_SLUG;
+		$raw  = get_post_meta( $discount_id );
+		$meta = [];
+
+		foreach( $raw as $key => $value ) {
+			$meta[ $key ] = maybe_unserialize( $value[0] ?? '' );
+		}
+
+		$config = [
+			'actions'    => [],
+			'conditions' => [],
+			'logic'      => '',
+			'start_date' => '',
+			'end_date'   => '',
+		];
+
+		$actions = $meta[ $slug . '_discount_actions' ] ?? [];
+
+		if( is_array( $actions ) ) {
+			foreach( $actions as $row => $type ) {
+				if( empty( $row ) || empty( $type ) ) {
+					continue;
+				}
+
+				$config['actions'][] = $this->describe_action( (string) $type, $row, $meta, $currency );
+			}
+		}
+
+		$conditions = $meta[ $slug . '_discount_conditions' ] ?? [];
+
+		if( is_array( $conditions ) ) {
+			foreach( $conditions as $row => $type ) {
+				if( empty( $row ) || empty( $type ) ) {
+					continue;
+				}
+
+				$config['conditions'][] = $this->describe_condition( (string) $type, $row, $meta, $currency );
+			}
+		}
+
+		$logic = $meta[ $slug . '_discount_conditions_logic' ] ?? 'and';
+
+		$config['logic'] = ( 'or' === $logic )
+			? __( 'Any condition may match', 'discount-master-for-woocommerce' )
+			: __( 'All conditions must match', 'discount-master-for-woocommerce' );
+
+		$config['start_date'] = $this->format_schedule_date( (string) ( $meta[ $slug . '_discount_start_date' ] ?? '' ) );
+		$config['end_date']   = $this->format_schedule_date( (string) ( $meta[ $slug . '_discount_end_date' ] ?? '' ) );
+
+		return $config;
+	}
+
+	/**
+	 * Formats a stored schedule date in the site's date, time and timezone settings.
+	 *
+	 * The datepicker writes `Y-m-d H:i` with no offset, so the stored string is site-local wall
+	 * clock - which is also how the engine reads it, comparing `strtotime()` against
+	 * `current_time( 'timestamp' )` in DMFWC_Helper::get_discount_status(). Passing that
+	 * `strtotime()` result to wp_date() would shift it a second time, printing 18:00 for a rule
+	 * an admin scheduled at 15:00 on a UTC+3 store. Parsing in wp_timezone() first turns the wall
+	 * clock into a real instant, so wp_date() renders back the time that was chosen, and DST is
+	 * handled by the timezone database rather than by a fixed offset.
+	 *
+	 * @param string $date Stored schedule date, or an empty string when none is set.
+	 *
+	 * @return string Formatted date, or an empty string when nothing is stored or it will not parse.
+	 */
+	private function format_schedule_date( string $date ): string {
+		if( '' === $date ) {
+			return '';
+		}
+
+		$parsed = date_create_immutable( $date, wp_timezone() );
+
+		if( false === $parsed ) {
+			return '';
+		}
+
+		return (string) wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $parsed->getTimestamp() );
+	}
+
+	/**
+	 * Describes one saved action row.
+	 *
+	 * @param string     $type Action type slug.
+	 * @param int|string $row Repeater row index.
+	 * @param array      $meta Flattened discount post meta.
+	 * @param string     $currency Currency code for money formatting.
+	 *
+	 * @return array { @type string $label, @type string $value, @type string $products }
+	 */
+	private function describe_action( string $type, $row, array $meta, string $currency ): array {
+		$slug   = DMFWC::$DMFWC_PLUGIN_SLUG;
+		$labels = self::get_action_type_labels();
+		$amount = (string) $this->get_meta_row( $meta, $slug . '_discount_actions_amount', $row );
+		$qty    = (string) $this->get_meta_row( $meta, $slug . '_discount_actions_bogo_quantity', $row );
+		$value  = '';
+
+		switch( $type ) {
+			case 'product-fixed':
+			case 'cart-fixed-subtotal':
+			case 'cart-fixed-total':
+			case 'shipping-fixed':
+			{
+				$value = $this->format_amount( (float) $amount, $currency );
+
+				break;
+			}
+			case 'product-percentage':
+			case 'cart-percentage-subtotal':
+			case 'cart-percentage-total':
+			case 'shipping-percentage':
+			{
+				$value = $amount . '%';
+
+				break;
+			}
+			case 'bogo-percentage':
+			{
+				$value = $qty . ' × ' . $amount . '%';
+
+				break;
+			}
+			case 'bogo-free':
+			{
+				/* translators: %s: number of items that must be bought. */
+				$value = sprintf( __( 'Buy %s, get 1 free', 'discount-master-for-woocommerce' ), '' === $qty ? '1' : $qty );
+
+				break;
+			}
+			case 'bogo-tiered':
+			{
+				$tier_qty    = $this->get_meta_row( $meta, $slug . '_discount_actions_bogo_tier_qty', $row );
+				$tier_amount = $this->get_meta_row( $meta, $slug . '_discount_actions_bogo_tier_amount', $row );
+				$tiers       = [];
+
+				if( is_array( $tier_qty ) ) {
+					foreach( $tier_qty as $t => $tier_quantity ) {
+						if( '' === $tier_quantity || !isset( $tier_amount[ $t ] ) || '' === $tier_amount[ $t ] ) {
+							continue;
+						}
+
+						$tiers[] = $tier_quantity . ' × ' . $tier_amount[ $t ] . '%';
+					}
+				}
+
+				$value = implode( ', ', $tiers );
+
+				break;
+			}
+			case 'product-tiered':
+			{
+				$tier_min  = $this->get_meta_row( $meta, $slug . '_discount_actions_tier_min_qty', $row );
+				$tier_type = $this->get_meta_row( $meta, $slug . '_discount_actions_tier_type', $row );
+				$tier_amt  = $this->get_meta_row( $meta, $slug . '_discount_actions_tier_amount', $row );
+				$tiers     = [];
+
+				if( is_array( $tier_min ) ) {
+					foreach( $tier_min as $t => $min_qty ) {
+						if( empty( $min_qty ) || !isset( $tier_amt[ $t ] ) || '' === $tier_amt[ $t ] ) {
+							continue;
+						}
+
+						$tier_value = ( 'fixed' === ( $tier_type[ $t ] ?? 'percentage' ) )
+							? $this->format_amount( (float) $tier_amt[ $t ], $currency )
+							: $tier_amt[ $t ] . '%';
+
+						$tiers[] = $min_qty . '+ → ' . $tier_value;
+					}
+				}
+
+				$value = implode( ', ', $tiers );
+
+				break;
+			}
+			case 'free-shipping':
+			{
+				$methods = DMFWC_Helper::describe_shipping_methods( $this->get_meta_row( $meta, $slug . '_discount_actions_shipping_methods', $row ) );
+				$value   = ( '' === $methods )
+					? __( 'All shipping methods', 'discount-master-for-woocommerce' )
+					: $methods;
+
+				break;
+			}
+		}
+
+		return [
+			'label'    => $labels[ $type ] ?? $type,
+			'value'    => $value,
+			'products' => $this->format_id_list( $this->get_meta_row( $meta, $slug . '_discount_actions_products', $row ), 'product' ),
+		];
+	}
+
+	/**
+	 * Describes one saved condition row.
+	 *
+	 * @param string     $type Condition type slug.
+	 * @param int|string $row Repeater row index.
+	 * @param array      $meta Flattened discount post meta.
+	 * @param string     $currency Currency code for money formatting.
+	 *
+	 * @return array { @type string $label, @type string $value }
+	 */
+	private function describe_condition( string $type, $row, array $meta, string $currency ): array {
+		$slug            = DMFWC::$DMFWC_PLUGIN_SLUG;
+		$labels          = self::get_condition_type_labels();
+		$include_exclude = (string) $this->get_meta_row( $meta, $slug . '_discount_conditions_include_exclude', $row );
+		$value           = '';
+
+		switch( $type ) {
+			case 'products':
+			case 'purchased-products':
+			{
+				$value = $this->format_id_list( $this->get_meta_row( $meta, $slug . '_discount_conditions_products', $row ), 'product' );
+
+				break;
+			}
+			case 'product-category':
+			{
+				$value = $this->format_id_list( $this->get_meta_row( $meta, $slug . '_discount_conditions_product_categories', $row ), 'term' );
+
+				break;
+			}
+			case 'product-tag':
+			{
+				$value = $this->format_id_list( $this->get_meta_row( $meta, $slug . '_discount_conditions_product_tags', $row ), 'term' );
+
+				break;
+			}
+			case 'product-attribute':
+			{
+				$value = $this->format_id_list( $this->get_meta_row( $meta, $slug . '_discount_conditions_product_attribute_values', $row ), 'term' );
+
+				break;
+			}
+			case 'cart-subtotal':
+			case 'cart-total':
+			case 'total-spent':
+			{
+				$map      = [
+					'cart-subtotal' => '_discount_conditions_cart_subtotal',
+					'cart-total'    => '_discount_conditions_cart_total',
+					'total-spent'   => '_discount_conditions_total_spent',
+				];
+				$operator = (string) $this->get_meta_row( $meta, $slug . $map[ $type ] . '_operator', $row );
+				$amount   = (string) $this->get_meta_row( $meta, $slug . $map[ $type ] . '_value', $row );
+				$value    = trim( $this->format_operator( $operator ) . ' ' . $this->format_amount( (float) $amount, $currency ) );
+
+				break;
+			}
+			case 'cart-quantity':
+			case 'cart-distinct-items':
+			case 'total-orders-made':
+			{
+				$map      = [
+					'cart-quantity'       => '_discount_conditions_cart_quantity',
+					'cart-distinct-items' => '_discount_conditions_cart_distinct_items',
+					'total-orders-made'   => '_discount_conditions_total_orders_made',
+				];
+				$operator = (string) $this->get_meta_row( $meta, $slug . $map[ $type ] . '_operator', $row );
+				$number   = (string) $this->get_meta_row( $meta, $slug . $map[ $type ] . '_value', $row );
+				$value    = trim( $this->format_operator( $operator ) . ' ' . $number );
+
+				break;
+			}
+			case 'user-logged-in':
+			{
+				$login_status = (string) $this->get_meta_row( $meta, $slug . '_discount_conditions_user_login_status', $row );
+				$value        = ( 'guest' === $login_status )
+					? __( 'Guest (logged out)', 'discount-master-for-woocommerce' )
+					: __( 'Logged in', 'discount-master-for-woocommerce' );
+
+				break;
+			}
+			case 'url-landing':
+			case 'url-query-param':
+			case 'url-visited':
+			case 'url-referrer':
+			{
+				$operator = (string) $this->get_meta_row( $meta, $slug . '_discount_conditions_url_operator', $row );
+				$expected = (string) $this->get_meta_row( $meta, $slug . '_discount_conditions_url_value', $row );
+				$param    = (string) $this->get_meta_row( $meta, $slug . '_discount_conditions_url_param', $row );
+				$parts    = [];
+
+				if( 'url-query-param' === $type && '' !== $param ) {
+					$parts[] = $param;
+				}
+
+				$parts[] = strtolower( $this->format_operator( $operator, 'string' ) );
+
+				if( !DMFWC_String_Comparator::is_valueless( $operator ) ) {
+					$parts[] = $expected;
+				}
+
+				$value = trim( implode( ' ', array_filter( $parts ) ) );
+
+				$include_exclude = '';
+
+				break;
+			}
+			case 'user-roles':
+			{
+				$value = $this->format_id_list( $this->get_meta_row( $meta, $slug . '_discount_conditions_user_roles', $row ), 'role' );
+
+				break;
+			}
+			case 'users':
+			case 'first-purchase':
+			{
+				$value = $this->format_id_list( $this->get_meta_row( $meta, $slug . '_discount_conditions_users', $row ), 'user' );
+
+				break;
+			}
+			case 'coupon-applied':
+			case 'coupon-not-applied':
+			{
+				$coupon_field = ( 'coupon-applied' === $type ) ? '_discount_conditions_shop_coupon_applied' : '_discount_conditions_shop_coupon_not_applied';
+				$value        = $this->format_id_list( $this->get_meta_row( $meta, $slug . $coupon_field, $row ), 'coupon' );
+
+				break;
+			}
+			case 'shipping-methods':
+			{
+				$value = DMFWC_Helper::describe_shipping_methods( $this->get_meta_row( $meta, $slug . '_discount_conditions_shipping_methods', $row ) );
+
+				break;
+			}
+			case 'payment-gateways':
+			{
+				$value = $this->format_id_list( $this->get_meta_row( $meta, $slug . '_discount_conditions_payment_gateways', $row ), 'slug' );
+
+				break;
+			}
+		}
+
+		if( '' !== $value && in_array( $include_exclude, [ 'include', 'exclude' ], true ) ) {
+			$prefix = ( 'exclude' === $include_exclude )
+				? __( 'Exclude', 'discount-master-for-woocommerce' )
+				: __( 'Include', 'discount-master-for-woocommerce' );
+
+			$value = $prefix . ': ' . $value;
+		}
+
+		return [
+			'label' => $labels[ $type ] ?? $type,
+			'value' => $value,
+		];
+	}
+
+	/**
+	 * Reads one row out of a serialized repeater meta array.
+	 *
+	 * @param array      $meta Flattened discount post meta.
+	 * @param string     $key Meta key.
+	 * @param int|string $row Repeater row index.
+	 *
+	 * @return mixed The row value - a string for most fields, an array for nested tier fields -
+	 *               or an empty string when the key or the row is absent.
+	 */
+	private function get_meta_row( array $meta, string $key, $row ) {
+		$values = $meta[ $key ] ?? [];
+
+		if( !is_array( $values ) ) {
+			return '';
+		}
+
+		return $values[ $row ] ?? '';
+	}
+
+	/**
+	 * Turns a stored operator key into its comparison symbol.
+	 *
+	 * @param string $operator Operator key, e.g. 'greater_than_or_equal_to'.
+	 * @param string $set Operator set the key belongs to. Defaults to 'numeric'.
+	 *
+	 * @return string The symbol, or the key unchanged when it is not part of that set.
+	 */
+	private function format_operator( string $operator, string $set = 'numeric' ): string {
+		$operators = DMFWC_Helper::get_operator_options( $set );
+
+		return $operators[ $operator ] ?? $operator;
+	}
+
+	/**
+	 * Formats money as plain text in the order's currency.
+	 *
+	 * wc_price() returns markup, and the partial escapes everything with esc_html(). Reducing it to
+	 * text here keeps the partial free of wp_kses() calls; the entity decode is needed because the
+	 * currency formatter inserts &nbsp;, which esc_html() would otherwise show literally.
+	 *
+	 * @param float  $amount The amount.
+	 * @param string $currency Currency code.
+	 *
+	 * @return string Plain-text price.
+	 */
+	private function format_amount( float $amount, string $currency ): string {
+		$price = wc_price( $amount, [ 'currency' => $currency ] );
+
+		return trim( html_entity_decode( wp_strip_all_tags( $price ), ENT_QUOTES, 'UTF-8' ) );
+	}
+
+	/**
+	 * Formats the per-line saving recorded at checkout, in whichever tax basis the store displays.
+	 *
+	 * DMFWC_Public::persist_item_savings() writes both bases on every line it discounts, so this only
+	 * has to choose. Which one leads follows the cart/checkout tax display setting, so the figure
+	 * matches what the customer was shown when they bought; the other is offered beside it, and only
+	 * when tax actually made the two differ. Orders placed before 2.0.0 carry neither key and get
+	 * empty strings, never a misleading zero.
+	 *
+	 * @param WC_Order_Item $item The line item.
+	 * @param string        $currency Order currency code.
+	 *
+	 * @return array {
+	 *     @type string $saved Amount in the displayed basis, or '' when nothing was recorded.
+	 *     @type string $alt   The other basis, already labelled, or '' when the two match.
+	 * }
+	 */
+	private function describe_item_saved( $item, string $currency ): array {
+		$blank = [
+			'saved' => '',
+			'alt'   => '',
+		];
+
+		$excluding_tax = $item->get_meta( '_dmfwc_item_saved' );
+
+		if( '' === $excluding_tax || null === $excluding_tax ) {
+			return $blank;
+		}
+
+		$excluding_tax = (float) $excluding_tax;
+
+		if( $excluding_tax <= 0 ) {
+			return $blank;
+		}
+
+		$including_tax = $item->get_meta( '_dmfwc_item_saved_incl_tax' );
+		$including_tax = ( '' === $including_tax || null === $including_tax ) ? $excluding_tax : (float) $including_tax;
+
+		$shows_tax = ( 'incl' === get_option( 'woocommerce_tax_display_cart', 'excl' ) );
+		$primary   = $this->format_amount( $shows_tax ? $including_tax : $excluding_tax, $currency );
+		$secondary = $this->format_amount( $shows_tax ? $excluding_tax : $including_tax, $currency );
+
+		if( $primary === $secondary ) {
+			return [
+				'saved' => $primary,
+				'alt'   => '',
+			];
+		}
+
+		$note = $shows_tax
+			? __( 'excl. tax', 'discount-master-for-woocommerce' )
+			: __( 'incl. tax', 'discount-master-for-woocommerce' );
+
+		return [
+			'saved' => $primary,
+			'alt'   => $secondary . ' ' . $note,
+		];
+	}
+
+	/**
+	 * Resolves a stored ID list into readable names.
+	 *
+	 * @param mixed  $raw Comma-separated string or array of IDs, as the wizard saved it.
+	 * @param string $kind One of 'product', 'term', 'user', 'coupon', 'role' or 'slug'. 'slug'
+	 *                     passes values straight through - shipping and gateway identifiers are
+	 *                     already readable and resolving them would mean booting every gateway.
+	 *
+	 * @return string Comma-separated names, or an empty string when nothing is stored.
+	 */
+	private function format_id_list( $raw, string $kind ): string {
+		$ids = is_array( $raw ) ? $raw : ( '' === (string) $raw ? [] : explode( ',', (string) $raw ) );
+		$ids = array_filter( array_map( 'trim', array_map( 'strval', $ids ) ), 'strlen' );
+
+		if( empty( $ids ) ) {
+			return '';
+		}
+
+		$names = [];
+
+		foreach( $ids as $id ) {
+			if( 'all' === $id ) {
+				$names[] = __( 'All', 'discount-master-for-woocommerce' );
+
+				continue;
+			}
+
+			/* translators: %d: ID of an entity that no longer exists. */
+			$missing = sprintf( __( '#%d (deleted)', 'discount-master-for-woocommerce' ), (int) $id );
+
+			switch( $kind ) {
+				case 'product':
+				{
+					$product = wc_get_product( (int) $id );
+					$names[] = $product ? $product->get_name() : $missing;
+
+					break;
+				}
+				case 'term':
+				{
+					$term    = get_term( (int) $id );
+					$names[] = ( $term instanceof WP_Term ) ? $term->name : $missing;
+
+					break;
+				}
+				case 'user':
+				{
+					$user    = get_userdata( (int) $id );
+					$names[] = $user ? $user->display_name : $missing;
+
+					break;
+				}
+				case 'coupon':
+				{
+					$coupon  = get_post( (int) $id );
+					$names[] = ( $coupon instanceof WP_Post ) ? $coupon->post_title : $missing;
+
+					break;
+				}
+				case 'role':
+				{
+					$roles   = wp_roles()->role_names;
+					$names[] = $roles[ $id ] ?? $id;
+
+					break;
+				}
+				default:
+				{
+					$names[] = $id;
+				}
+			}
+		}
+
+		return implode( ', ', $names );
+	}
+
+	/**
+	 * Human-readable names for every action type, matching the wizard's own wording.
+	 * @return array Slug => label.
+	 */
+	private static function get_action_type_labels(): array {
+		return [
+			'product-percentage'       => __( 'Percentage off product price', 'discount-master-for-woocommerce' ),
+			'product-fixed'            => __( 'Fixed amount off product price', 'discount-master-for-woocommerce' ),
+			'product-tiered'           => __( 'Product tiered discount', 'discount-master-for-woocommerce' ),
+			'cart-percentage-subtotal' => __( 'Percentage off cart subtotal', 'discount-master-for-woocommerce' ),
+			'cart-fixed-subtotal'      => __( 'Fixed amount off cart subtotal', 'discount-master-for-woocommerce' ),
+			'cart-percentage-total'    => __( 'Percentage off cart total', 'discount-master-for-woocommerce' ),
+			'cart-fixed-total'         => __( 'Fixed amount off cart total', 'discount-master-for-woocommerce' ),
+			'bogo-percentage'          => __( 'Buy X get 1 at % off (BOGO)', 'discount-master-for-woocommerce' ),
+			'bogo-tiered'              => __( 'Tiered: Buy X get 1 at % off (BOGO)', 'discount-master-for-woocommerce' ),
+			'bogo-free'                => __( 'Buy X get 1 free (BOGO)', 'discount-master-for-woocommerce' ),
+			'free-shipping'            => __( 'Free shipping', 'discount-master-for-woocommerce' ),
+			'shipping-percentage'      => __( 'Percentage off shipping cost', 'discount-master-for-woocommerce' ),
+			'shipping-fixed'           => __( 'Fixed amount off shipping cost', 'discount-master-for-woocommerce' ),
+		];
+	}
+
+	/**
+	 * Human-readable names for every condition type, matching the wizard's own wording.
+	 * @return array Slug => label.
+	 */
+	private static function get_condition_type_labels(): array {
+		return [
+			'products'            => __( 'Select products', 'discount-master-for-woocommerce' ),
+			'product-category'    => __( 'Product categories', 'discount-master-for-woocommerce' ),
+			'product-tag'         => __( 'Product tags', 'discount-master-for-woocommerce' ),
+			'product-attribute'   => __( 'Product attributes', 'discount-master-for-woocommerce' ),
+			'cart-subtotal'       => __( 'Cart subtotal', 'discount-master-for-woocommerce' ),
+			'cart-total'          => __( 'Cart total', 'discount-master-for-woocommerce' ),
+			'cart-quantity'       => __( 'Cart item quantity', 'discount-master-for-woocommerce' ),
+			'cart-distinct-items' => __( 'Number of distinct products in cart', 'discount-master-for-woocommerce' ),
+			'url-query-param'     => __( 'Campaign parameter', 'discount-master-for-woocommerce' ),
+			'url-landing'         => __( 'Landing page URL', 'discount-master-for-woocommerce' ),
+			'url-visited'         => __( 'Visited a page', 'discount-master-for-woocommerce' ),
+			'url-referrer'        => __( 'Referring site', 'discount-master-for-woocommerce' ),
+			'users'               => __( 'Select users', 'discount-master-for-woocommerce' ),
+			'user-roles'          => __( 'User roles', 'discount-master-for-woocommerce' ),
+			'user-logged-in'      => __( 'User login status', 'discount-master-for-woocommerce' ),
+			'total-orders-made'   => __( 'Total orders made', 'discount-master-for-woocommerce' ),
+			'total-spent'         => __( 'Total spent', 'discount-master-for-woocommerce' ),
+			'first-purchase'      => __( 'First purchase', 'discount-master-for-woocommerce' ),
+			'purchased-products'  => __( 'Purchased products', 'discount-master-for-woocommerce' ),
+			'coupon-applied'      => __( 'Coupon applied in cart', 'discount-master-for-woocommerce' ),
+			'coupon-not-applied'  => __( 'Coupon not applied in cart', 'discount-master-for-woocommerce' ),
+			'payment-gateways'    => __( 'Payment gateway(s) selected', 'discount-master-for-woocommerce' ),
+			'shipping-methods'    => __( 'Shipping method(s) selected', 'discount-master-for-woocommerce' ),
+		];
+	}
+
+	/**
+	 * Whether the current screen is a single order being edited.
+	 *
+	 * Under HPOS the orders list and the order editor share one screen id, so the id alone is not
+	 * enough - the list would load the stylesheet for nothing. Reading $_GET is safe here: the
+	 * value is only compared, never stored or echoed, and nothing changes state.
+	 *
+	 * @return bool
+	 */
+	private function is_order_edit_screen(): bool {
+		if( !class_exists( '\Automattic\WooCommerce\Utilities\OrderUtil' ) ) {
+			return false;
+		}
+
+		$screen = get_current_screen();
+
+		if( null === $screen || \Automattic\WooCommerce\Utilities\OrderUtil::get_order_admin_screen() !== $screen->id ) {
+			return false;
+		}
+
+		if( 'post' === $screen->base ) {
+			return true;
+		}
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only screen check.
+		return isset( $_GET['action'] ) && 'edit' === sanitize_key( wp_unslash( $_GET['action'] ) );
 	}
 }

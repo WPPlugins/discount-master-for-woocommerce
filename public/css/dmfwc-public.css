@@ -1,6 +1,4 @@
-/*
- * Alerts
- */
+/* Alerts */
 .dmfwc .alert {
     align-self: flex-start;
     min-height: 30px;
@@ -73,16 +71,19 @@
     line-height: 1.2;
 }
 
-/*
- * Tooltips
- */
+/* Tooltips */
+:root {
+    --dmfwc-tooltip-bg: #0074b6;
+    --dmfwc-tooltip-color: #fff;
+}
+
 .dmfwc-tooltip-describedby {
     display: none;
 }
 
 .dmfwc-tooltips.tooltipster-sidetip .tooltipster-box {
-    background-color: #0074b6;
-    color: white;
+    background-color: var(--dmfwc-tooltip-bg);
+    color: var(--dmfwc-tooltip-color);
     border: 0;
     border-radius: 0;
     box-shadow: 0 0 10px 0 rgba(0, 0, 0, 0.25);
@@ -93,41 +94,39 @@
 }
 
 .dmfwc-tooltips.tooltipster-sidetip.tooltipster-bottom .tooltipster-arrow-background {
-    border-bottom-color: #0074b6;
+    border-bottom-color: var(--dmfwc-tooltip-bg);
 }
 
 .dmfwc-tooltips.tooltipster-sidetip.tooltipster-left .tooltipster-arrow-background {
-    border-left-color: #0074b6;
+    border-left-color: var(--dmfwc-tooltip-bg);
 }
 
 .dmfwc-tooltips.tooltipster-sidetip.tooltipster-right .tooltipster-arrow-background {
-    border-right-color: #0074b6;
+    border-right-color: var(--dmfwc-tooltip-bg);
 }
 
 .dmfwc-tooltips.tooltipster-sidetip.tooltipster-top .tooltipster-arrow-background {
-    border-top-color: #0074b6;
+    border-top-color: var(--dmfwc-tooltip-bg);
 }
 
 .dmfwc-tooltips.tooltipster-sidetip.tooltipster-bottom .tooltipster-arrow-border {
-    border-bottom-color: #0074b6
+    border-bottom-color: var(--dmfwc-tooltip-bg)
 }
 
 .dmfwc-tooltips.tooltipster-sidetip.tooltipster-left .tooltipster-arrow-border {
-    border-left-color: #0074b6
+    border-left-color: var(--dmfwc-tooltip-bg)
 }
 
 .dmfwc-tooltips.tooltipster-sidetip.tooltipster-right .tooltipster-arrow-border {
-    border-right-color: #0074b6
+    border-right-color: var(--dmfwc-tooltip-bg)
 }
 
 .dmfwc-tooltips.tooltipster-sidetip.tooltipster-top .tooltipster-arrow-border {
-    border-top-color: #0074b6
+    border-top-color: var(--dmfwc-tooltip-bg)
 }
 
 
-/*
- * Bulk Discount Table
- */
+/* Bulk Discount Table */
 .dmfwc-bulk-table-wrap {
     margin: 15px 0;
     overflow-x: auto;
@@ -160,4 +159,85 @@
 
 .dmfwc-bulk-table tbody tr:hover {
     background-color: #fafafa;
+}
+
+/* Per-variation tier bodies */
+.dmfwc-bulk-table tbody[data-variation-id]:not(.dmfwc-bulk-tiers-active) {
+    display: none;
+}
+
+.dmfwc-bulk-table-wrap.dmfwc-bulk-table-empty {
+    display: none;
+}
+
+
+/* Discount fee description */
+.dmfwc-fee-info {
+    position: relative;
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    margin-left: 5px;
+    border-radius: 50%;
+    background-color: var(--dmfwc-tooltip-bg);
+    color: var(--dmfwc-tooltip-color);
+    font-size: 11px;
+    font-style: normal;
+    font-weight: 700;
+    line-height: 16px;
+    text-align: center;
+    vertical-align: middle;
+    cursor: help;
+}
+
+.dmfwc-fee-info::after {
+    content: "i";
+}
+
+.dmfwc-fee-info-tip {
+    position: absolute;
+    right: 0;
+    bottom: 100%;
+    z-index: 10;
+    display: none;
+    width: max-content;
+    max-width: 240px;
+    padding: 8px 10px;
+    border-bottom: 8px solid transparent;
+    border-radius: 3px;
+    background-color: var(--dmfwc-tooltip-bg);
+    background-clip: padding-box;
+    color: var(--dmfwc-tooltip-color);
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.4;
+    text-align: left;
+    white-space: normal;
+}
+
+.dmfwc-fee-info-tip > *:first-child {
+    margin-top: 0;
+}
+
+.dmfwc-fee-info-tip > *:last-child {
+    margin-bottom: 0;
+}
+
+.dmfwc-fee-info-tip a {
+    color: var(--dmfwc-tooltip-color);
+    text-decoration: underline;
+}
+
+.dmfwc-fee-info:hover .dmfwc-fee-info-tip,
+.dmfwc-fee-info:focus .dmfwc-fee-info-tip,
+.dmfwc-fee-info:focus-within .dmfwc-fee-info-tip {
+    display: block;
+}
+
+.dmfwc-shipping-rule {
+    display: inline-block;
+    margin-inline-start: 4px;
+    opacity: 0.75;
+    font-size: 0.85em;
+    font-style: italic;
 }

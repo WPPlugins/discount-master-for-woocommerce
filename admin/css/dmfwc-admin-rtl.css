@@ -1,46 +1,36 @@
-.rtl.dmfwc #wpcontent {
+/* RTL overrides */
+
+.rtl.pwp-app #wpcontent {
     padding-right: 0;
 }
 
-.rtl.dmfwc .discounts-table-wrapper table th,
-.rtl.dmfwc .discounts-table-wrapper table td {
+.rtl .dmfwc-admin-page .pwp-data-table th,
+.rtl .dmfwc-admin-page .pwp-data-table td {
     text-align: right;
 }
 
-.rtl.dmfwc .tabs-steps ul li::after {
-    right: calc(-50% - 13px / 2);
-    left: auto;
-}
-
-.rtl.dmfwc .switch-label.inline {
-    margin-right: 0;
-    margin-left: 10px;
-}
-
-.rtl.dmfwc .form-group input[type="search"] + .loader {
-    right: auto;
-    left: 50px;
-}
-
-.rtl.dmfwc #content .form-group .search-results .posts-per-page,
-.rtl.dmfwc #content .form-group .search-results .posts-per-page:active {
+.rtl .dmfwc-admin-page #content .pwp-field-group .search-results .posts-per-page,
+.rtl .dmfwc-admin-page #content .pwp-field-group .search-results .posts-per-page:active {
     padding: 0 8px 0 20px;
 }
 
-.rtl.dmfwc .btn > .dashicons,
-.rtl.dmfwc #content .panel label > span.select-all-results,
-.rtl.dmfwc #content .panel label > span.show-all-results {
+.rtl .dmfwc-admin-page #content .pwp-form-card label > span.select-all-results,
+.rtl .dmfwc-admin-page #content .pwp-form-card label > span.show-all-results {
     margin-right: 5px;
     margin-left: 0;
 }
 
-.rtl.dmfwc header .form-group.switch,
-.rtl.dmfwc .panel .form-group label,
-.rtl.dmfwc .panel .form-group .label {
+.rtl .dmfwc-admin-page .pwp-form-card .pwp-field-group label,
+.rtl .dmfwc-admin-page .pwp-form-card .pwp-field-group .label {
     display: flex;
 }
 
-.rtl.dmfwc div.bulk-actions-wrapper select.discounts-bulk-actions,
-.rtl.dmfwc div.bulk-actions-wrapper select.discounts-bulk-actions:active {
+.rtl .dmfwc-admin-page div.bulk-actions-wrapper select.discounts-bulk-actions,
+.rtl .dmfwc-admin-page div.bulk-actions-wrapper select.discounts-bulk-actions:active {
     padding: 8px 8px 8px 25px;
+}
+
+.rtl .dmfwc-admin-page #content .dmfwc-setting-info h2 svg.dmfwc-icon {
+    margin-left: 0;
+    margin-right: 5px;
 }

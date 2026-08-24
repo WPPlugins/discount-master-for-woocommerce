@@ -4,13 +4,13 @@ if( !defined( 'ABSPATH' ) ) {
 }
 // phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Template partial, included within function/method scope.
 ?>
-<div class="form-group <?php echo esc_attr( $args['wrapper_class'] ); ?>">
-	<label <?php echo !empty( $args['id'] ) ? 'for="' . esc_attr( DMFWC::$DMFWC_PLUGIN_SLUG . '_' . $args['id'] ) . '"' : ''; ?>>
+<div class="pwp-field-group <?php echo esc_attr( $args['wrapper_class'] ); ?>">
+	<label class="pwp-field-label" <?php echo !empty( $args['id'] ) ? 'for="' . esc_attr( DMFWC::$DMFWC_PLUGIN_SLUG . '_' . $args['id'] ) . '"' : ''; ?>>
 		<?php echo esc_html( $args['label'] ); ?>
 	</label>
 	
 	<input type="<?php echo esc_attr( $args['type'] ); ?>"
-	       class="form-control"
+	       class="pwp-field-input"
 	       id="<?php echo esc_attr( DMFWC::$DMFWC_PLUGIN_SLUG . '_' . $args['id'] ); ?>"
 	       name="<?php echo esc_attr( DMFWC::$DMFWC_PLUGIN_SLUG . '_' . $args['name'] ); ?>"
 		<?php
@@ -26,7 +26,7 @@ if( !defined( 'ABSPATH' ) ) {
 	<?php
 	if( !empty( $args['description'] ) ) {
 		?>
-		<div class="description">
+		<div class="pwp-field-desc">
 			<?php echo wp_kses_post( $args['description'] ); ?>
 		</div>
 		<?php

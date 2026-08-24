@@ -6,7 +6,7 @@
  * registers the activation and deactivation functions, and defines a function
  * that starts the plugin.
  * @package           Discount Master for WooCommerce
- * @version           1.1.2
+ * @version           2.0.0
  * @author            PrecisionWP
  * @copyright         PrecisionWP
  * @license           GPL-2.0-or-later
@@ -14,9 +14,9 @@
  * Plugin Name: Discount Master for WooCommerce
  * Requires Plugins: woocommerce
  * Plugin URI: https://precisionwp.net/product/discount-master-for-woocommerce/
- * Description: Empowering Your WooCommerce Store with Flexible Discounts! Discount Master for WooCommerce is a versatile WooCommerce plugin that enables store administrators to create and manage a wide array of discounts with customizable conditions, enhancing promotional strategies and boosting sales.
- * Version: 1.1.2
- * Requires at least: 5.2
+ * Description: WooCommerce dynamic pricing and discounts: bulk, tiered, BOGO, role-based, and scheduled - all in one plugin.
+ * Version: 2.0.0
+ * Requires at least: 5.3
  * Requires PHP: 7.4
  * Author: PrecisionWP
  * Author URI: https://precisionwp.net/
@@ -55,6 +55,39 @@ register_activation_hook( __FILE__, 'dmfwc_activate_plugin' );
 register_deactivation_hook( __FILE__, 'dmfwc_deactivate_plugin' );
 
 /**
+ * Declares compatibility with the WooCommerce features this plugin touches.
+ *
+ * custom_order_tables (HPOS): every order write goes through the CRUD layer -
+ * DMFWC_Public::persist_order_savings() uses $order->update_meta_data() and $order->save() - and
+ * every read either goes through wc_get_order() or resolves its table names from OrderUtil first,
+ * so the plugin behaves identically on the legacy posts schema and on wc_orders / wc_orders_meta.
+ *
+ * cart_checkout_blocks: the savings meta is written on both checkout paths -
+ * woocommerce_checkout_update_order_meta for the classic shortcode and
+ * woocommerce_store_api_checkout_update_order_meta for the block. Without this declaration
+ * WooCommerce renders an incompatibility warning inside the Checkout block editor.
+ *
+ * Registered at file scope on purpose: WooCommerce fires before_woocommerce_init while the
+ * plugins are still being loaded, which is earlier than plugins_loaded.
+ *
+ * @return void
+ */
+function dmfwc_declare_hpos_compatibility(): void {
+	if( class_exists( '\Automattic\WooCommerce\Utilities\FeaturesUtil' ) ) {
+		\Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility( 'custom_order_tables', __FILE__, true );
+		\Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility( 'cart_checkout_blocks', __FILE__, true );
+	}
+}
+
+add_action( 'before_woocommerce_init', 'dmfwc_declare_hpos_compatibility' );
+
+/**
+ * Register the discount-engine autoloader (resolves includes/engine/ classes).
+ */
+require plugin_dir_path( __FILE__ ) . 'includes/class-dmfwc-autoloader.php';
+( new DMFWC_Autoloader( plugin_dir_path( __FILE__ ) ) )->register();
+
+/**
  * The core plugin class that is used to define internationalization,
  * admin-specific hooks, and public-facing site hooks.
  */
@@ -67,8 +100,7 @@ require plugin_dir_path( __FILE__ ) . 'includes/class-dmfwc.php';
  * not affect the page life cycle.
  */
 function dmfwc_run() {
-	$plugin = new DMFWC();
-	$plugin->run();
+	DMFWC::get_instance()->run();
 }
 
 add_action( 'plugins_loaded', 'dmfwc_run', 10 );

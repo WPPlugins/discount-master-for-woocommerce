@@ -1,0 +1,182 @@
+/* Edit Order screen */
+
+
+/* Line-item audit line */
+
+.dmfwc-admin-applied-discount {
+	margin-top: 6px;
+	color: #646970;
+	font-size: 12px;
+}
+
+
+/* Metabox shell. */
+
+.dmfwc-order-discounts {
+	font-size: 13px;
+}
+
+.dmfwc-order-discounts-total {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	margin: 0 0 12px;
+	padding-bottom: 10px;
+	border-bottom: 1px solid #dcdcde;
+}
+
+.dmfwc-order-discounts-total strong {
+	font-size: 15px;
+}
+
+
+/* One block per discount. */
+
+.dmfwc-order-discount {
+	margin-bottom: 12px;
+	padding: 12px;
+	border: 1px solid #dcdcde;
+	border-radius: 4px;
+	background: #f6f7f7;
+}
+
+.dmfwc-order-discount:last-child {
+	margin-bottom: 0;
+}
+
+.dmfwc-order-discount-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	margin-bottom: 8px;
+}
+
+.dmfwc-order-discount-title {
+	font-size: 14px;
+	font-weight: 600;
+	text-decoration: none;
+}
+
+.dmfwc-order-discount-id {
+	margin-inline-start: auto;
+	color: #8c8f94;
+	font-size: 12px;
+}
+
+.dmfwc-order-discount p {
+	margin: 0 0 8px;
+}
+
+
+/* Badges and chips. */
+
+.dmfwc-order-discount-badge,
+.dmfwc-order-discount-scope {
+	display: inline-block;
+	padding: 2px 8px;
+	border-radius: 10px;
+	font-size: 11px;
+	line-height: 1.6;
+	white-space: nowrap;
+}
+
+.dmfwc-order-discount-badge {
+	background: #dcdcde;
+	color: #2c3338;
+}
+
+.dmfwc-order-discount-badge.dmfwc-status-active {
+	background: #d5e5d5;
+	color: #1e4620;
+}
+
+.dmfwc-order-discount-badge.dmfwc-status-scheduled {
+	background: #d9e6f2;
+	color: #1c3f5f;
+}
+
+.dmfwc-order-discount-badge.dmfwc-status-expired,
+.dmfwc-order-discount-badge.dmfwc-status-deleted {
+	background: #f2d9d9;
+	color: #5f1c1c;
+}
+
+.dmfwc-order-discount-scope {
+	border: 1px solid #dcdcde;
+	background: #fff;
+	color: #50575e;
+}
+
+
+/* Configuration list. */
+
+.dmfwc-order-discount-config {
+	display: grid;
+	grid-template-columns: 130px 1fr;
+	gap: 6px 12px;
+	margin: 0;
+	padding-top: 8px;
+	border-top: 1px solid #dcdcde;
+}
+
+.dmfwc-order-discount-config dt {
+	margin: 0;
+	color: #50575e;
+	font-weight: 600;
+}
+
+.dmfwc-order-discount-config dd {
+	margin: 0;
+}
+
+.dmfwc-order-discount-config ul {
+	margin: 0;
+	padding-inline-start: 16px;
+	list-style: disc;
+}
+
+.dmfwc-order-discount-config li {
+	margin: 0 0 2px;
+}
+
+.dmfwc-order-discount-key::after {
+	content: ":";
+	margin-inline-end: 4px;
+}
+
+.dmfwc-order-discount-val {
+	font-weight: 600;
+}
+
+.dmfwc-order-discount-sub {
+	display: block;
+	color: #8c8f94;
+	font-size: 12px;
+}
+
+
+/* Notices. */
+
+.dmfwc-order-discount-notice {
+	padding: 6px 10px;
+	border-inline-start: 3px solid #dba617;
+	background: #fcf9e8;
+	color: #50575e;
+	font-size: 12px;
+}
+
+
+/* Narrow columns */
+
+@media screen and (max-width: 782px) {
+
+	.dmfwc-order-discount-config {
+		grid-template-columns: 1fr;
+		gap: 2px;
+	}
+
+	.dmfwc-order-discount-config dd {
+		margin-bottom: 8px;
+	}
+}

@@ -3,8 +3,8 @@ if( !defined( 'ABSPATH' ) ) {
 	exit;
 }
 ?>
-<div class="form-group <?php echo esc_attr( $args['wrapper_class'] ); ?>">
-	<label <?php echo !empty( $args['id'] ) ? 'for="' . esc_attr( DMFWC::$DMFWC_PLUGIN_SLUG . '_' . $args['id'] ) . '"' : ''; ?>>
+<div class="pwp-field-group <?php echo esc_attr( $args['wrapper_class'] ); ?>">
+	<label class="pwp-field-label" <?php echo !empty( $args['id'] ) ? 'for="' . esc_attr( DMFWC::$DMFWC_PLUGIN_SLUG . '_' . $args['id'] ) . '"' : ''; ?>>
 		<?php echo esc_html( $args['label'] ); ?>
 		<?php
 		if( false !== strpos( $args['custom_attributes'], 'required=required' ) ) {
@@ -25,7 +25,7 @@ if( !defined( 'ABSPATH' ) ) {
 	<?php
 	if( !empty( $args['description'] ) ) {
 		?>
-		<div class="description">
+		<div class="pwp-field-desc">
 			<?php echo wp_kses_post( $args['description'] ); ?>
 		</div>
 		<?php

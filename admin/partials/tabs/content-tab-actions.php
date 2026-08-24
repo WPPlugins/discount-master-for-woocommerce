@@ -4,27 +4,30 @@ if( !defined( 'ABSPATH' ) ) {
 }
 // phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Template partial, included within function/method scope.
 ?>
-<section class="panel">
-    <header class="panel-header">
+<section class="pwp-form-card">
+    <header class="pwp-form-card-head">
         <div class="row end-xs bottom-xs animated fadeInUp">
             <div class="col-sm-9 col-xs-12 start-xs">
                 <h2><?php esc_html_e( 'Actions', 'discount-master-for-woocommerce' ); ?></h2>
 
-                <p class="description"><?php esc_html_e( 'Select the actions you want to make when the discount is applied.', 'discount-master-for-woocommerce' ); ?></p>
+                <p class="pwp-field-desc"><?php esc_html_e( 'Select the actions you want to make when the discount is applied.', 'discount-master-for-woocommerce' ); ?></p>
             </div>
 
             <div class="col-sm-3 col-xs-12 m-t-xs-20 start-xs end-sm">
-                <div class="form-group">
-                    <button type="button" class="btn btn-primary repeater-add">
+                <div class="pwp-field-group">
+                    <button type="button" class="pwp-btn pwp-btn-secondary repeater-add">
 						<?php esc_html_e( 'Add action', 'discount-master-for-woocommerce' ); ?>
-                        <span class="dashicons dashicons-plus-alt"></span>
+                        <svg class="dmfwc-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/></svg>
                     </button>
                 </div>
             </div>
         </div>
     </header>
 
-    <article class="panel-content">
+    <article class="pwp-form-card-body">
+		<?php
+		do_action( 'dmfwc_before_actions_repeater' );
+		?>
         <div class="row dmfwc-repeater">
             <div class="col-xs-12">
                 <div class="row reverse-xs animated fadeInUp dmfwc-repeater-template">
@@ -77,6 +80,10 @@ if( !defined( 'ABSPATH' ) ) {
 										'options' => [
 											'bogo-percentage' => [
 												'name' => __( 'Buy X get 1 at % off (BOGO)', 'discount-master-for-woocommerce' ),
+											],
+											'bogo-tiered'     => [
+												'name'     => __( 'Tiered: Buy X get 1 at % off (BOGO)', 'discount-master-for-woocommerce' ),
+												'disabled' => true,
 											],
 											'bogo-free'       => [
 												'name'     => __( 'Buy X get 1 free (BOGO)', 'discount-master-for-woocommerce' ),
@@ -156,7 +163,7 @@ if( !defined( 'ABSPATH' ) ) {
 							$args = [
 								'type'               => 'search',
 								'name'               => 'discount_actions_shipping_methods[]',
-								'wrapper_class'      => 'col-xs-12 hide',
+								'wrapper_class'      => 'col-xs-12 flex flex-column hide',
 								'label'              => __( 'Shipping methods', 'discount-master-for-woocommerce' ),
 								'attributes'         => [
 									'data-callback' => 'search',
@@ -178,7 +185,7 @@ if( !defined( 'ABSPATH' ) ) {
 							$args = [
 								'type'               => 'search',
 								'name'               => 'discount_actions_products[]',
-								'wrapper_class'      => 'col-xs-12 hide',
+								'wrapper_class'      => 'col-xs-12 flex flex-column hide',
 								'label'              => __( 'Products', 'discount-master-for-woocommerce' ),
 								'attributes'         => [
 									'data-callback' => 'search',
@@ -196,43 +203,107 @@ if( !defined( 'ABSPATH' ) ) {
 							?>
 							
 							<!-- Tiered discount nested repeater -->
-							<div class="dmfwc-tiers col-xs-12 hide">
-								<label><?php esc_html_e( 'Pricing Tiers', 'discount-master-for-woocommerce' ); ?></label>
+							<div class="pwp-field-group dmfwc-tiers col-xs-12 hide">
+								<span class="pwp-field-label"><?php esc_html_e( 'Pricing Tiers', 'discount-master-for-woocommerce' ); ?></span>
+
+								<p class="pwp-field-desc">
+									<?php esc_html_e( 'Add multiple quantity breakpoints. Each tier applies when the quantity meets the minimum. Example: Tier 1: Min Qty 1, 10% off | Tier 2: Min Qty 5, 20% off.', 'discount-master-for-woocommerce' ); ?>
+								</p>
+
+								<div class="dmfwc-tier-head" aria-hidden="true">
+									<span class="dmfwc-tier-head-index"></span>
+									<span><?php esc_html_e( 'Min Qty', 'discount-master-for-woocommerce' ); ?></span>
+									<span><?php esc_html_e( 'Type', 'discount-master-for-woocommerce' ); ?></span>
+									<span><?php esc_html_e( 'Amount', 'discount-master-for-woocommerce' ); ?></span>
+									<span class="dmfwc-tier-head-action"></span>
+								</div>
+
 								<div class="dmfwc-tiers-repeater">
 									<!-- Template row (hidden, cloned by JS) -->
-									<div class="dmfwc-tier-row dmfwc-tier-template" style="display: none;">
+									<div class="dmfwc-tier-row dmfwc-tier-template">
 										<div class="dmfwc-tier-fields">
-											<input type="number" 
-												name="discount_actions_tier_min_qty[][]" 
-												placeholder="<?php esc_attr_e( 'Min Qty', 'discount-master-for-woocommerce' ); ?>" 
-												min="1" 
-												class="dmfwc-tier-min-qty" 
-												style="width: 100px; margin-right: 10px;" />
-											<select name="discount_actions_tier_type[][]" class="dmfwc-tier-type" style="width: 120px; margin-right: 10px;">
+											<span class="dmfwc-tier-index" aria-hidden="true"></span>
+											<input type="number"
+												name="<?php echo esc_attr( DMFWC::$DMFWC_PLUGIN_SLUG ); ?>_discount_actions_tier_min_qty[][]"
+												placeholder="<?php esc_attr_e( 'Min Qty', 'discount-master-for-woocommerce' ); ?>"
+												min="1"
+												class="pwp-field-input dmfwc-tier-min-qty"
+												aria-label="<?php esc_attr_e( 'Tier minimum quantity', 'discount-master-for-woocommerce' ); ?>" />
+											<select name="<?php echo esc_attr( DMFWC::$DMFWC_PLUGIN_SLUG ); ?>_discount_actions_tier_type[][]"
+												class="pwp-field-select dmfwc-tier-type"
+												aria-label="<?php esc_attr_e( 'Tier discount type', 'discount-master-for-woocommerce' ); ?>">
 												<option value="percentage"><?php esc_html_e( '%', 'discount-master-for-woocommerce' ); ?></option>
 												<option value="fixed"><?php esc_html_e( 'Fixed', 'discount-master-for-woocommerce' ); ?></option>
 											</select>
-											<input type="number" 
-												name="discount_actions_tier_amount[][]" 
-												placeholder="<?php esc_attr_e( 'Amount', 'discount-master-for-woocommerce' ); ?>" 
-												step="0.01" 
+											<input type="number"
+												name="<?php echo esc_attr( DMFWC::$DMFWC_PLUGIN_SLUG ); ?>_discount_actions_tier_amount[][]"
+												placeholder="<?php esc_attr_e( 'Amount', 'discount-master-for-woocommerce' ); ?>"
+												step="0.01"
 												min="0"
-												class="dmfwc-tier-amount" 
-												style="width: 120px; margin-right: 10px;" />
-											<button type="button" class="dmfwc-tier-remove btn btn-small btn-secondary">
-												<span class="dashicons dashicons-no-alt"></span>
+												class="pwp-field-input dmfwc-tier-amount"
+												aria-label="<?php esc_attr_e( 'Tier discount amount', 'discount-master-for-woocommerce' ); ?>" />
+											<button type="button"
+												class="dmfwc-tier-remove pwp-btn pwp-btn-sm pwp-btn-secondary"
+												aria-label="<?php esc_attr_e( 'Remove tier', 'discount-master-for-woocommerce' ); ?>">
+												<svg class="dmfwc-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
 											</button>
 										</div>
 									</div>
 								</div>
-								<button type="button" class="dmfwc-tier-add btn btn-small btn-primary" style="margin-top: 10px;">
-									<?php esc_html_e( '+ Add Tier', 'discount-master-for-woocommerce' ); ?>
-								</button>
-								<p class="description">
-									<?php esc_html_e( 'Add multiple quantity breakpoints. Each tier applies when the quantity meets the minimum. Example: Tier 1: Min Qty 1, 10% off | Tier 2: Min Qty 5, 20% off.', 'discount-master-for-woocommerce' ); ?>
-								</p>
+
+								<div class="dmfwc-tier-foot">
+									<button type="button" class="dmfwc-tier-add pwp-btn pwp-btn-sm pwp-btn-primary">
+										<?php esc_html_e( '+ Add Tier', 'discount-master-for-woocommerce' ); ?>
+									</button>
+								</div>
 							</div>
-							
+
+							<!-- Tiered BOGO nested repeater -->
+							<div class="pwp-field-group dmfwc-bogo-tiers col-xs-12 hide">
+								<span class="pwp-field-label"><?php esc_html_e( 'BOGO Tiers', 'discount-master-for-woocommerce' ); ?></span>
+
+								<p class="pwp-field-desc">
+									<?php esc_html_e( 'Add escalating tiers, e.g. Buy 2 get 1 at 10% off, Buy 3 get 1 at 20% off. The highest tier the cart qualifies for is applied, and the top tier acts as "or more".', 'discount-master-for-woocommerce' ); ?>
+								</p>
+
+								<div class="dmfwc-bogo-tiers-repeater">
+									<!-- Template row (hidden, cloned by JS) -->
+									<div class="dmfwc-bogo-tier-row dmfwc-bogo-tier-template">
+										<div class="dmfwc-bogo-tier-fields">
+											<span class="dmfwc-tier-index" aria-hidden="true"></span>
+											<span class="dmfwc-bogo-tier-prefix"><?php esc_html_e( 'Buy', 'discount-master-for-woocommerce' ); ?></span>
+											<input type="number"
+												name="<?php echo esc_attr( DMFWC::$DMFWC_PLUGIN_SLUG ); ?>_discount_actions_bogo_tier_qty[][]"
+												placeholder="<?php esc_attr_e( 'Qty', 'discount-master-for-woocommerce' ); ?>"
+												min="1"
+												class="pwp-field-input dmfwc-bogo-tier-qty"
+												aria-label="<?php esc_attr_e( 'Tier buy quantity', 'discount-master-for-woocommerce' ); ?>" />
+											<span class="dmfwc-bogo-tier-mid"><?php esc_html_e( 'get 1 at', 'discount-master-for-woocommerce' ); ?></span>
+											<input type="number"
+												name="<?php echo esc_attr( DMFWC::$DMFWC_PLUGIN_SLUG ); ?>_discount_actions_bogo_tier_amount[][]"
+												placeholder="<?php esc_attr_e( '% off', 'discount-master-for-woocommerce' ); ?>"
+												step="0.01"
+												min="0"
+												max="100"
+												class="pwp-field-input dmfwc-bogo-tier-amount"
+												aria-label="<?php esc_attr_e( 'Tier discount percentage', 'discount-master-for-woocommerce' ); ?>" />
+											<span class="dmfwc-bogo-tier-suffix"><?php esc_html_e( '% off', 'discount-master-for-woocommerce' ); ?></span>
+											<button type="button"
+												class="dmfwc-bogo-tier-remove pwp-btn pwp-btn-sm pwp-btn-secondary"
+												aria-label="<?php esc_attr_e( 'Remove tier', 'discount-master-for-woocommerce' ); ?>">
+												<svg class="dmfwc-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+											</button>
+										</div>
+									</div>
+								</div>
+
+								<div class="dmfwc-tier-foot">
+									<button type="button" class="dmfwc-bogo-tier-add pwp-btn pwp-btn-sm pwp-btn-primary">
+										<?php esc_html_e( '+ Add Tier', 'discount-master-for-woocommerce' ); ?>
+									</button>
+								</div>
+							</div>
+
 							<?php
 							do_action( 'dmfwc_after_fields_actions' );
 							?>
@@ -240,17 +311,17 @@ if( !defined( 'ABSPATH' ) ) {
                     </div>
 
                     <div class="col-sm-1 col-xs-12 p-r-xs-0 p-l-xs-0">
-                        <div class="btn-group flex-direction-column">
-                            <button type="button" class="btn btn-primary btn-small repeater-remove">
-                                <span class="dashicons dashicons-no-alt"></span>
+                        <div class="pwp-action-group flex-direction-column">
+                            <button type="button" class="pwp-btn pwp-btn-primary pwp-btn-sm repeater-remove">
+                                <svg class="dmfwc-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
                             </button>
 
-                            <button type="button" class="btn btn-secondary btn-small repeater-clone">
-                                <span class="dashicons dashicons-admin-page"></span>
+                            <button type="button" class="pwp-btn pwp-btn-secondary pwp-btn-sm repeater-clone">
+                                <svg class="dmfwc-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
                             </button>
 
-                            <button type="button" class="btn btn-secondary btn-small repeater-move">
-                                <span class="dashicons dashicons-move"></span>
+                            <button type="button" class="pwp-btn pwp-btn-secondary pwp-btn-sm repeater-move">
+                                <svg class="dmfwc-icon dmfwc-icon-grip" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="9" cy="12" r="1"/><circle cx="9" cy="5" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="19" r="1"/></svg>
                             </button>
                         </div>
                     </div>
@@ -261,16 +332,16 @@ if( !defined( 'ABSPATH' ) ) {
         </div>
     </article>
 
-    <footer class="panel-footer">
+    <footer class="pwp-form-card-foot">
         <div class="row animated fadeInUp">
             <div class="col-xs-12 end-xs">
-                <div class="form-group">
-                    <div class="btn-group">
-                        <button class="btn btn-secondary btn-prev">
+                <div class="pwp-field-group">
+                    <div class="pwp-action-group">
+                        <button class="pwp-btn pwp-btn-secondary btn-prev">
 							<?php esc_html_e( 'Previous', 'discount-master-for-woocommerce' ); ?>
                         </button>
 
-                        <button class="btn btn-primary btn-next">
+                        <button class="pwp-btn pwp-btn-secondary btn-next">
 							<?php esc_html_e( 'Next', 'discount-master-for-woocommerce' ); ?>
                         </button>
                     </div>

@@ -4,28 +4,28 @@ if( !defined( 'ABSPATH' ) ) {
 }
 // phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Template partial, included within function/method scope.
 ?>
-<section class="panel">
-	<header class="panel-header">
+<section class="pwp-form-card">
+	<header class="pwp-form-card-head">
 		<div class="row end-xs bottom-xs animated fadeInUp">
 			<div class="col-sm-9 col-xs-12 start-xs">
 				<h2><?php esc_html_e( 'Conditions', 'discount-master-for-woocommerce' ); ?></h2>
 				
-				<p class="description"><?php esc_html_e( 'Select conditions. If all conditions are passed the the discount action(s) will apply.', 'discount-master-for-woocommerce' ); ?></p>
+				<p class="pwp-field-desc"><?php esc_html_e( 'Select conditions. If all conditions are passed the the discount action(s) will apply.', 'discount-master-for-woocommerce' ); ?></p>
 			</div>
 			
 			<div class="col-sm-3 col-xs-12 m-t-xs-20 start-xs end-sm">
-				<div class="form-group">
-					<button type="button" class="btn btn-primary repeater-add">
+				<div class="pwp-field-group">
+					<button type="button" class="pwp-btn pwp-btn-secondary repeater-add">
 						<?php esc_html_e( 'Add Condition', 'discount-master-for-woocommerce' ); ?>
-						<span class="dashicons dashicons-plus-alt"></span>
+						<svg class="dmfwc-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/></svg>
 					</button>
 				</div>
 			</div>
 		</div>
 	</header>
 	
-	<article class="panel-content">
-		<div class="row m-b-20 animated fadeInUp">
+	<article class="pwp-form-card-body">
+		<div class="row pwp-mb-5 animated fadeInUp">
 			<div class="col-xs-12 col-sm-5">
 				<?php
 				$args = [
@@ -101,29 +101,42 @@ if( !defined( 'ABSPATH' ) ) {
 											],
 										],
 									],
+									'url'              => [
+										'label'   => __( 'URL & traffic source', 'discount-master-for-woocommerce' ),
+										'options' => [
+											'url-query-param' => [
+												'name' => __( 'Campaign parameter (utm_source, gclid, ...)', 'discount-master-for-woocommerce' ),
+											],
+											'url-landing'     => [
+												'name' => __( 'Landing page URL', 'discount-master-for-woocommerce' ),
+											],
+											'url-visited'     => [
+												'name' => __( 'Visited a page', 'discount-master-for-woocommerce' ),
+											],
+											'url-referrer'    => [
+												'name' => __( 'Referring site', 'discount-master-for-woocommerce' ),
+											],
+										],
+									],
 									'Users'            => [
 										'label'   => __( 'Users', 'discount-master-for-woocommerce' ),
 										'options' => [
-											'users'             => [
+											'users'          => [
 												'name'     => __( 'Select users', 'discount-master-for-woocommerce' ),
 												'disabled' => true,
 											],
-											'user-roles'        => [
+											'user-roles'     => [
 												'name'     => __( 'User roles', 'discount-master-for-woocommerce' ),
 												'disabled' => true,
 											],
-											'user-logged-in'    => [
+											'user-logged-in' => [
 												'name' => __( 'User login status', 'discount-master-for-woocommerce' ),
 											],
-											'user-not-loggedin' => [
-												'name'     => __( 'User not logged in', 'discount-master-for-woocommerce' ),
-												'disabled' => true,
-											],
-											'user-email'        => [
+											'user-email'     => [
 												'name'     => __( 'User email', 'discount-master-for-woocommerce' ),
 												'disabled' => true,
 											],
-											'user-meta'         => [
+											'user-meta'      => [
 												'name'     => __( 'User meta', 'discount-master-for-woocommerce' ),
 												'disabled' => true,
 											],
@@ -189,15 +202,15 @@ if( !defined( 'ABSPATH' ) ) {
 											],
 										],
 									],
-									/*'shipping_zones'   => [
+									'shipping_zones'   => [
 										'label'   => __( 'Shipping zones', 'discount-master-for-woocommerce' ),
 										'options' => [
 											'shipping-zones' => [
-												'name'     => __( 'Shipping zone(s) selected', 'discount-master-for-woocommerce' ),
+												'name'     => __( 'Shipping zone(s) matched', 'discount-master-for-woocommerce' ),
 												'disabled' => true,
 											],
 										],
-									],*/
+									],
 								],
 								'description'   => __( 'Select a condition to apply the discount', 'discount-master-for-woocommerce' ),
 							];
@@ -219,9 +232,24 @@ if( !defined( 'ABSPATH' ) ) {
 							DMFWC_Admin::render_field( $args );
 							
 							$args = [
+								'type'          => 'select',
+								'name'          => 'discount_conditions_user_login_status[]',
+								'wrapper_class' => 'col-lg-7 col-xs-12 hide',
+								'label'         => __( 'Login status', 'discount-master-for-woocommerce' ),
+								'options'       => [
+									'logged-in' => __( 'Logged in', 'discount-master-for-woocommerce' ),
+									'guest'     => __( 'Guest (logged out)', 'discount-master-for-woocommerce' ),
+								],
+								'value'         => 'logged-in',
+								'description'   => __( 'The login state the customer must be in. Combined with the include or exclude choice on the left.', 'discount-master-for-woocommerce' ),
+							];
+							
+							DMFWC_Admin::render_field( $args );
+							
+							$args = [
 								'type'             => 'search',
 								'name'             => 'discount_conditions_products[]',
-								'wrapper_class'    => 'col-lg-7 col-xs-12 hide',
+								'wrapper_class'    => 'col-lg-7 col-xs-12 flex flex-column hide',
 								'label'            => __( 'Products', 'discount-master-for-woocommerce' ),
 								'attributes'       => [
 									'data-callback' => 'search',
@@ -239,7 +267,7 @@ if( !defined( 'ABSPATH' ) ) {
 							$args = [
 								'type'             => 'search',
 								'name'             => 'discount_conditions_product_categories[]',
-								'wrapper_class'    => 'col-lg-7 col-xs-12 hide',
+								'wrapper_class'    => 'col-lg-7 col-xs-12 flex flex-column hide',
 								'label'            => __( 'Product categories', 'discount-master-for-woocommerce' ),
 								'attributes'       => [
 									'data-callback' => 'search',
@@ -257,7 +285,7 @@ if( !defined( 'ABSPATH' ) ) {
 							$args = [
 								'type'             => 'search',
 								'name'             => 'discount_conditions_product_tags[]',
-								'wrapper_class'    => 'col-lg-7 col-xs-12 hide',
+								'wrapper_class'    => 'col-lg-7 col-xs-12 flex flex-column hide',
 								'label'            => __( 'Product tags', 'discount-master-for-woocommerce' ),
 								'attributes'       => [
 									'data-callback' => 'search',
@@ -358,23 +386,55 @@ if( !defined( 'ABSPATH' ) ) {
 
 							DMFWC_Admin::render_field( $args );
 
+							$args = [
+								'type'          => 'text',
+								'name'          => 'discount_conditions_url_param[]',
+								'wrapper_class' => 'col-lg-3 col-xs-12 hide',
+								'label'         => __( 'Parameter name', 'discount-master-for-woocommerce' ),
+								'placeholder'   => 'utm_source',
+								'description'   => __( 'The query parameter to look at, without the question mark. For example utm_source, utm_campaign or gclid.', 'discount-master-for-woocommerce' ),
+							];
+
+							DMFWC_Admin::render_field( $args );
+
+							$args = [
+								'type'          => 'select',
+								'name'          => 'discount_conditions_url_operator[]',
+								'wrapper_class' => 'col-lg-2 col-xs-12 hide',
+								'label'         => __( 'Compare', 'discount-master-for-woocommerce' ),
+								'options'       => DMFWC_Helper::get_operator_options( 'string' ),
+								'description'   => __( 'The comparison operator to use', 'discount-master-for-woocommerce' ),
+							];
+
+							DMFWC_Admin::render_field( $args );
+
+							$args = [
+								'type'          => 'text',
+								'name'          => 'discount_conditions_url_value[]',
+								'wrapper_class' => 'col-lg-7 col-xs-12 hide',
+								'label'         => __( 'Value to match', 'discount-master-for-woocommerce' ),
+								'description'   => __( 'Matching is case-insensitive. Landing page and visited page values are site paths that begin with a slash and include the query string, for example /product/shirt-green/?utm_campaign=summer - paste a full URL and it is reduced to a path when you save. Referring site values are full URLs. Because the query string is part of the value, prefer Starts with over Is exactly when visitors may arrive with campaign parameters attached. This is a marketing attribution signal recorded in the visitor\'s browser, not a security control - a shopper who knows the value can reproduce it. Note that the negative operators also match visitors with no recorded visit at all.', 'discount-master-for-woocommerce' ),
+							];
+
+							DMFWC_Admin::render_field( $args );
+
 							do_action( 'dmfwc_after_fields_conditions' );
 							?>
 						</div>
 					</div>
 					
 					<div class="col-sm-1 col-xs-12 p-r-xs-0 p-l-xs-0">
-						<div class="btn-group flex-direction-column">
-							<button type="button" class="btn btn-primary btn-small repeater-remove">
-								<span class="dashicons dashicons-no-alt"></span>
+						<div class="pwp-action-group flex-direction-column">
+							<button type="button" class="pwp-btn pwp-btn-primary pwp-btn-sm repeater-remove">
+								<svg class="dmfwc-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
 							</button>
 							
-							<button type="button" class="btn btn-secondary btn-small repeater-clone">
-								<span class="dashicons dashicons-admin-page"></span>
+							<button type="button" class="pwp-btn pwp-btn-secondary pwp-btn-sm repeater-clone">
+								<svg class="dmfwc-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
 							</button>
 							
-							<button type="button" class="btn btn-secondary btn-small repeater-move">
-								<span class="dashicons dashicons-move"></span>
+							<button type="button" class="pwp-btn pwp-btn-secondary pwp-btn-sm repeater-move">
+								<svg class="dmfwc-icon dmfwc-icon-grip" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="9" cy="12" r="1"/><circle cx="9" cy="5" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="19" r="1"/></svg>
 							</button>
 						</div>
 					</div>
@@ -385,16 +445,16 @@ if( !defined( 'ABSPATH' ) ) {
 		</div>
 	</article>
 	
-	<footer class="panel-footer">
+	<footer class="pwp-form-card-foot">
 		<div class="row animated fadeInUp">
 			<div class="col-xs-12 end-xs">
-				<div class="form-group">
-					<div class="btn-group">
-						<button class="btn btn-secondary btn-prev">
+				<div class="pwp-field-group">
+					<div class="pwp-action-group">
+						<button class="pwp-btn pwp-btn-secondary btn-prev">
 							<?php esc_html_e( 'Previous', 'discount-master-for-woocommerce' ); ?>
 						</button>
 						
-						<button class="btn btn-primary btn-next">
+						<button class="pwp-btn pwp-btn-secondary btn-next">
 							<?php esc_html_e( 'Next', 'discount-master-for-woocommerce' ); ?>
 						</button>
 					</div>

@@ -11,10 +11,49 @@ jQuery( document ).ready( function( $ ) {
 			let body = $( 'body' );
 			
 			body.on( 'found_variation', DMFWCPublic.foundVariation );
+			body.on( 'reset_data', DMFWCPublic.resetVariation );
 			body.on( 'updated_checkout', DMFWCPublic.updatedCheckout );
 		},
 		foundVariation: function( e, variation ) {
 			$( '.single_variation_wrap .woocommerce-variation-price' ).html( variation[ 'price_html' ] );
+
+			DMFWCPublic.showBulkTiers( variation[ 'variation_id' ] );
+		},
+		/**
+		 * Reveals the bulk table rows belonging to the selected variation.
+		 * A variation the discount does not target has no rows of its own, so the whole
+		 * table is hidden rather than left showing another variation's prices. Tables on
+		 * simple products carry no per-variation rows and are left untouched.
+		 */
+		showBulkTiers: function( variationId ) {
+			$( '.dmfwc-bulk-table-wrap' ).each( function() {
+				let elWrap = $( this );
+				let elBodies = elWrap.find( 'tbody[data-variation-id]' );
+
+				if( 0 === elBodies.length ) {
+					return;
+				}
+
+				let elMatch = elBodies.filter( '[data-variation-id="' + variationId + '"]' );
+
+				elBodies.removeClass( 'dmfwc-bulk-tiers-active' );
+				elMatch.addClass( 'dmfwc-bulk-tiers-active' );
+				elWrap.toggleClass( 'dmfwc-bulk-table-empty', 0 === elMatch.length );
+			} );
+		},
+		resetVariation: function() {
+			$( '.dmfwc-bulk-table-wrap' ).each( function() {
+				let elWrap = $( this );
+				let elBodies = elWrap.find( 'tbody[data-variation-id]' );
+
+				if( 0 === elBodies.length ) {
+					return;
+				}
+
+				elBodies.removeClass( 'dmfwc-bulk-tiers-active' );
+				elBodies.filter( '.dmfwc-bulk-tiers-default' ).addClass( 'dmfwc-bulk-tiers-active' );
+				elWrap.removeClass( 'dmfwc-bulk-table-empty' );
+			} );
 		},
 		updatedCheckout: function() {
 			$( '.woocommerce-shipping-totals' ).addClass( 'dmfwc' );
@@ -22,54 +61,4 @@ jQuery( document ).ready( function( $ ) {
 	}
 	
 	DMFWCPublic.init();
-	
-	
-	/**
-	 * DMFWCTooltips is an object that manages the creation and configuration of tooltips
-	 * using the Tooltipster library. It provides default settings for the tooltips and
-	 * initializes them on elements with the class 'dmfwc-tooltip'.
-	 *
-	 * Properties:
-	 * - tooltips: An array that stores references to the initialized tooltip instances.
-	 * - toolTipSettingsDefaults: An object containing the default settings used for all tooltips.
-	 *   These include configuration options like animation type, delay, theme, trigger,
-	 *   width constraints, and interactivity options.
-	 *
-	 * Methods:
-	 * - init: Loops through all elements with the class 'dmfwc-tooltip' and initializes tooltips
-	 *   for each of them using the initEl method.
-	 * - initEl: Initializes a tooltip on a specific element. Retrieves the content from a child
-	 *   element with the class 'dmfwc-tooltip-describedby' and applies the default settings
-	 *   to create the tooltip. Stores the initialized tooltip instance in the tooltips array.
-	 */
-	var DMFWCTooltips = {
-		tooltips: [],
-		toolTipSettingsDefaults: {
-			animation: 'fade',
-			delay: 0,
-			theme: 'dmfwc-tooltips',
-			trigger: 'hover',
-			minWidth: 200,
-			maxWidth: 400,
-			contentAsHTML: true,
-			interactive: true,
-		},
-		init: function() {
-			$( '.dmfwc-tooltip' ).each( function() {
-				DMFWCTooltips.initEl( $( this ) );
-			} );
-		},
-		initEl: function( el ) {
-			let elContent = el.children( 'span.dmfwc-tooltip-describedby' );
-			let toolTipSettings = DMFWCTooltips[ 'toolTipSettingsDefaults' ];
-			
-			if( elContent.length > 0 ) {
-				toolTipSettings[ 'content' ] = elContent.html();
-			}
-			
-			DMFWCTooltips[ 'tooltips' ].push( el.tooltipster( toolTipSettings ) );
-		},
-	}
-	
-	DMFWCTooltips.init();
 } );

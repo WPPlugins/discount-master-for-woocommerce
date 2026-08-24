@@ -14,18 +14,31 @@ if( !defined( 'ABSPATH' ) ) {
  */
 class DMFWC_Public {
 	private static DMFWC_Public $instance;
-	public array $active_discounts;
+	private ?array $active_discounts = null;
 	private array $display_settings = [];
 	private ?float $you_saved_cache = null;
-	
+
 	/**
-	 * Initializes the class by loading the active discounts via the transient-aware helper.
-	 * @return void Returns nothing as this is the class constructor.
+	 * Returns the active discounts, loading them once per request on first use.
+	 *
+	 * Deliberately not loaded in the constructor. This class is instantiated from
+	 * DMFWC::define_public_hooks() on `plugins_loaded` priority 10, and PRO registers the
+	 * `_process_discount_meta` filter that injects its own actions on priority 20. Loading at
+	 * construction therefore built - and cached - a discount array with every PRO action
+	 * stripped out. Every consumer below runs on a WooCommerce or template hook, long after
+	 * all plugins are loaded, so resolving on first use makes the result independent of the
+	 * order plugins happen to register in.
+	 *
+	 * @return array An associative array of active discounts keyed by discount ID.
 	 */
-	public function __construct() {
-		$this->active_discounts = DMFWC_Helper::get_active_discounts();
+	public function get_active_discounts(): array {
+		if( null === $this->active_discounts ) {
+			$this->active_discounts = DMFWC_Helper::get_active_discounts();
+		}
+
+		return $this->active_discounts;
 	}
-	
+
 	/**
 	 * Returns the display-related plugin settings, loading them once per request.
 	 * @return array{you_saved_activated: string, cross_total_activated: string, cross_subtotal_activated: string}
@@ -60,18 +73,68 @@ class DMFWC_Public {
 	/**
 	 * Enqueues the public-facing CSS styles for the plugin.
 	 * Registers and enqueues the main CSS file required for the plugin's frontend functionality.
-	 * The stylesheet is loaded with the plugin's version for cache busting.
+	 * The stylesheet is loaded with a modification-time version for cache busting.
 	 * @return void
 	 */
 	public function enqueue_styles() {
+		$handle = DMFWC::$DMFWC_PLUGIN_SLUG . '-public';
+
 		wp_enqueue_style(
-			DMFWC::$DMFWC_PLUGIN_SLUG . '-public',
+			$handle,
 			plugin_dir_url( __FILE__ ) . 'css/dmfwc-public.css',
 			[],
-			DMFWC::$DMFWC_PLUGIN_VERSION
+			$this->asset_version( 'css/dmfwc-public.css' )
 		);
+
+		$tokens = [
+			'--dmfwc-tooltip-bg'    => sanitize_hex_color( (string) get_option( DMFWC::$DMFWC_PLUGIN_SLUG . '_tooltips_background_color', '' ) ),
+			'--dmfwc-tooltip-color' => sanitize_hex_color( (string) get_option( DMFWC::$DMFWC_PLUGIN_SLUG . '_tooltips_color', '' ) ),
+		];
+
+		$declarations = '';
+
+		foreach( $tokens as $token => $value ) {
+			if( empty( $value ) ) {
+				continue;
+			}
+
+			$declarations .= $token . ':' . $value . ';';
+		}
+
+		if( '' === $declarations ) {
+			return;
+		}
+
+		wp_add_inline_style( $handle, ':root{' . $declarations . '}' );
 	}
 	
+	/**
+	 * Builds a cache-busting version string for a public asset.
+	 * The plugin version alone only changes on release, so any fix shipped to an existing install
+	 * keeps the same ?ver= and browsers, CDNs and page caches go on serving the previous file.
+	 * The file's modification time gives every upload its own URL. The plugin version is only used
+	 * as a fallback, because WordPress omits ?ver= entirely for the false that filemtime() returns
+	 * on an unreadable file - the most cacheable URL possible, and the opposite of the intent.
+	 *
+	 * @param string $relative_path Asset path relative to this directory, e.g. 'js/dmfwc-public.js'.
+	 * @return string The asset's modification time, or the plugin version when it cannot be read.
+	 */
+	private function asset_version( string $relative_path ): string {
+		$path = plugin_dir_path( __FILE__ ) . $relative_path;
+
+		if( !is_readable( $path ) ) {
+			return DMFWC::$DMFWC_PLUGIN_VERSION;
+		}
+
+		$modified_time = filemtime( $path );
+
+		if( false === $modified_time ) {
+			return DMFWC::$DMFWC_PLUGIN_VERSION;
+		}
+
+		return (string) $modified_time;
+	}
+
 	/**
 	 * Registers and enqueues the public-facing JavaScript file for the plugin.
 	 * @return void
@@ -81,8 +144,26 @@ class DMFWC_Public {
 			DMFWC::$DMFWC_PLUGIN_SLUG . '-public',
 			plugin_dir_url( __FILE__ ) . 'js/dmfwc-public.js',
 			[ 'jquery' ],
-			DMFWC::$DMFWC_PLUGIN_VERSION,
+			$this->asset_version( 'js/dmfwc-public.js' ),
 			true
+		);
+
+		if( !DMFWC_Attribution::is_needed() ) {
+			return;
+		}
+
+		wp_enqueue_script(
+			DMFWC::$DMFWC_PLUGIN_SLUG . '-attribution',
+			plugin_dir_url( __FILE__ ) . 'js/dmfwc-attribution.js',
+			[],
+			$this->asset_version( 'js/dmfwc-attribution.js' ),
+			false
+		);
+
+		wp_add_inline_script(
+			DMFWC::$DMFWC_PLUGIN_SLUG . '-attribution',
+			'window.DMFWCAttribution = ' . wp_json_encode( DMFWC_Attribution::get_script_data() ) . ';',
+			'before'
 		);
 	}
 	
@@ -95,7 +176,7 @@ class DMFWC_Public {
 	 * @return array Returns the modified array of post classes, including the added custom class.
 	 */
 	public function woocommerce_post_class( array $classes, WC_Product $product ): array {
-		if( !empty( $this->active_discounts ) ) {
+		if( !empty( $this->get_active_discounts() ) ) {
 			$classes[] = 'dmfwc';
 		}
 		
@@ -106,6 +187,16 @@ class DMFWC_Public {
 	 * Processes active discounts for the cart before calculating totals. This includes
 	 * applying product-specific and cart-specific discounts based on defined conditions
 	 * while ensuring no infinite loops occur and the required session data is set.
+	 *
+	 * Opens by stripping `dmfwc_applied_discounts` from every cart-contents row, so each pass
+	 * re-derives the tags from the rules as they stand right now. That key is not runtime state:
+	 * WC_Cart_Session::get_cart_for_session() copies every cart-contents key except `data` into
+	 * the persistent cart, so a tag written on one request is reloaded on the next and outlives
+	 * the rule that produced it. Without the reset, narrowing a rule's conditions leaves the old
+	 * "Discount: ..." row under a line the rule no longer touches, and
+	 * checkout_create_order_line_item() writes that stale claim onto the order permanently. The
+	 * reset runs before the empty-active-discounts bail on purpose: deactivating every rule has
+	 * to clear the tags too, and that branch returns without reaching the discount loop.
 	 *
 	 * @param WC_Cart $cart The WooCommerce cart object that contains cart items and related data.
 	 *
@@ -118,52 +209,60 @@ class DMFWC_Public {
 			return;
 		}
 		
-		// Avoid infinite loops
 		if( did_action( 'woocommerce_before_calculate_totals' ) >= 2 ) {
 			return;
 		}
-		
-		$active_discounts = $this->active_discounts;
+
+		foreach( array_keys( $cart->cart_contents ) as $cart_item_key ) {
+			unset( $cart->cart_contents[ $cart_item_key ]['dmfwc_applied_discounts'] );
+		}
+
+		$active_discounts = $this->get_active_discounts();
 		
 		if( empty( $active_discounts ) ) {
 			WC()->session->set( 'dmfwc_public', [] );
-			
+			WC()->session->set( 'dmfwc_free_shipping', false );
+			WC()->session->set( 'dmfwc_free_shipping_rules', [] );
+
 			return;
 		}
 		
 		$dmfwc_public = [
 			'products'               => [],
 			'cart_discounts'         => [
-				'subtotal' => 0,
-				'total'    => 0,
+				'subtotal'     => 0,
+				'total'        => 0,
+				'pending'      => [],
+				'labels'       => [],
+				'descriptions' => [],
 			],
 			'applied'                => false,
 			'cart_applied_discounts' => [],
 		];
 		
-		// Reset memoized savings so stale data from a previous cycle is not reused.
 		$this->you_saved_cache = null;
 		
-		// Early session write so hooks that run mid-execution see a valid empty structure.
 		WC()->session->set( 'dmfwc_public', $dmfwc_public );
 		
-		// Pre-build cart product IDs once so condition checks don't rebuild it per discount.
-		$cart_product_ids = [];
-		
+		$cart_product_ids     = [];
+		$all_cart_product_ids = [];
+
 		foreach( $cart->get_cart() as $ci ) {
+			$all_cart_product_ids[] = $ci['product_id'];
+			$all_cart_product_ids[] = $ci['variation_id'];
+		}
+
+		foreach( DMFWC_Discount_Context::purchased_cart_items( $cart ) as $ci ) {
 			$cart_product_ids[] = $ci['product_id'];
 			$cart_product_ids[] = $ci['variation_id'];
 		}
-		
-		// Pre-warm the WordPress term cache for all cart products in one batch query.
-		// This prevents has_term() from issuing a separate DB query per term per product per discount.
-		$unique_product_ids = array_filter( array_unique( $cart_product_ids ) );
+
+		$unique_product_ids = array_filter( array_unique( $all_cart_product_ids ) );
 		
 		if( !empty( $unique_product_ids ) ) {
 			update_object_term_cache( $unique_product_ids, 'product' );
 		}
 		
-		// Pre-compute cart subtotal/total once so condition checkers don't loop the cart per discount.
 		$cart_subtotal = WC()->cart->get_subtotal();
 		
 		if( empty( $cart_subtotal ) ) {
@@ -185,9 +284,8 @@ class DMFWC_Public {
 		}
 		
 		$free_shipping_methods = false;
-		
-		// Unified discount loop — handles product discounts, cart discounts, free shipping,
-		// and stop-processing in a single pass so priority order is respected.
+		$free_shipping_rules   = [];
+
 		foreach( $active_discounts as $discount_id => $discount ) {
 			if( !$this->check_discount_visibility( $discount ) ) {
 				continue;
@@ -195,66 +293,102 @@ class DMFWC_Public {
 			
 			$discount_applied = false;
 			
-			// Product-level discounts.
 			foreach( $cart->get_cart() as $cart_item_key => $cart_item ) {
 				if( !$this->check_product_discount_conditions( $discount, $cart_item, $cart_product_ids, $cart_subtotal, $cart_total ) ) {
 					continue;
 				}
 				
-				$this->apply_product_discount( $discount, $cart_item, $cart_item_key, (int) $discount_id, $cart, $dmfwc_public );
+				if( !$this->apply_product_discount( $discount, $cart_item, $cart_item_key, (int) $discount_id, $cart, $dmfwc_public ) ) {
+					continue;
+				}
+
 				$discount_applied        = true;
 				$dmfwc_public['applied'] = true;
-				
+
 				do_action( DMFWC::$DMFWC_PLUGIN_SLUG . '_product_discount_applied', $discount, $cart_item );
 			}
-			
-			// Cart-level discounts.
+
 			if( $this->check_cart_discount_conditions( $discount, $cart_subtotal, $cart_total ) ) {
-				$this->apply_subtotal_discount( $discount, $cart, $dmfwc_public );
-				$this->apply_total_discount( $discount, $cart, $dmfwc_public );
-				$discount_applied        = true;
-				$dmfwc_public['applied'] = true;
-				
-				$cart_level_label = DMFWC_Helper::get_discount_action_label( $discount, 'cart' );
-				
-				if( '' !== $cart_level_label ) {
-					$dmfwc_public['cart_applied_discounts'][ (int) $discount_id ] = $cart_level_label;
+				$cart_amount_recorded = $this->record_cart_discount( $discount, (int) $discount_id, $dmfwc_public );
+				$has_cart_action      = $this->has_cart_level_action( $discount );
+
+				if( $has_cart_action ) {
+					$cart_level_label = DMFWC_Helper::get_discount_action_label( $discount, 'cart' );
+
+					if( '' !== $cart_level_label ) {
+						$dmfwc_public['cart_applied_discounts'][ (int) $discount_id ] = $cart_level_label;
+					}
 				}
-				
-				do_action( DMFWC::$DMFWC_PLUGIN_SLUG . '_cart_discount_applied', $discount_id, $discount, $cart );
+
+				if( $cart_amount_recorded || $has_cart_action ) {
+					$discount_applied        = true;
+					$dmfwc_public['applied'] = true;
+
+					do_action( DMFWC::$DMFWC_PLUGIN_SLUG . '_cart_discount_applied', $discount_id, $discount, $cart );
+				}
 			}
 			
-			// Free shipping action.
 			if( $discount_applied && isset( $discount['actions']['free-shipping'] ) ) {
 				$methods = $discount['actions']['free-shipping'];
-				
-				// Backward-compat: old stored value is `true`; treat as "all methods".
+
+				$free_shipping_rules[ (int) $discount_id ] = [
+					'title'   => get_the_title( (int) $discount_id ),
+					'methods' => ( is_array( $methods ) && !empty( $methods ) ) ? $methods : true,
+				];
+
 				if( true === $methods || ( is_array( $methods ) && empty( $methods ) ) ) {
 					$free_shipping_methods = true;
 				} elseif( is_array( $methods ) && !empty( $methods ) ) {
 					if( false === $free_shipping_methods ) {
 						$free_shipping_methods = $methods;
 					} elseif( is_array( $free_shipping_methods ) ) {
-						// Union of methods from multiple free-shipping rules.
 						$free_shipping_methods = array_values( array_unique( array_merge( $free_shipping_methods, $methods ) ) );
 					}
-					// If already true (all methods), leave as true.
 				}
 			}
 			
-			// Stop processing after this rule.
 			if( $discount_applied && !empty( $discount['stop_processing'] ) ) {
 				break;
 			}
 		}
 		
-		// Store free-shipping methods so woocommerce_package_rates can zero the applicable rates.
 		WC()->session->set( 'dmfwc_free_shipping', $free_shipping_methods );
+		WC()->session->set( 'dmfwc_free_shipping_rules', $free_shipping_rules );
 		
-		// Single session write after all discounts are processed.
 		WC()->session->set( 'dmfwc_public', $dmfwc_public );
 	}
-	
+
+	/**
+	 * Whether the rule carries any action that is not product-level.
+	 *
+	 * Asked before recording a cart-level label, so a rule whose every action applies to line
+	 * items is not also filed as a cart discount. The test is "not a registered product action"
+	 * rather than a list of the four `cart-*` slugs on purpose: free shipping and Pro's free-gift
+	 * actions are cart-level too, and a rule built only from those must keep its entry - the
+	 * metabox has no other record of it, and Pro's gift lines are attributed through it.
+	 *
+	 * @param array $discount Processed discount array (as returned by process_discount_meta()).
+	 *
+	 * @return bool True when at least one action is not a product-level action.
+	 */
+	private function has_cart_level_action( array $discount ): bool {
+		$actions = $discount['actions'] ?? [];
+
+		if( empty( $actions ) ) {
+			return false;
+		}
+
+		$product_actions = DMFWC_Engine_Bootstrap::actions()->product_actions_by_priority();
+
+		foreach( array_keys( $actions ) as $action_slug ) {
+			if( !isset( $product_actions[ $action_slug ] ) ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
 	/**
 	 * Applies a discount to a product in the cart based on the provided discount
 	 * criteria (fixed amount or percentage) and updates the cart subtotal, product
@@ -265,271 +399,411 @@ class DMFWC_Public {
 	 * `woocommerce_get_item_data` and `woocommerce_checkout_create_order_line_item` hooks
 	 * can later render / persist the discount label for product-level actions.
 	 *
+	 * The tag is only ever written here, never removed here. WooCommerce persists it into the
+	 * cart session along with every other cart-contents key, so it would survive the rule that
+	 * produced it; before_calculate_totals() clears the key off every row at the start of each
+	 * pass, which is what makes this write authoritative rather than cumulative. A line the rule
+	 * skips this pass therefore carries no tag, instead of keeping the one it got last time.
+	 *
 	 * @param array   $discount The discount data containing actions and amounts for
 	 *                                applying fixed or percentage-based discounts to all
 	 *                                products or specific product IDs.
 	 * @param array   $cart_item The cart item being processed, including product
 	 *                                data such as IDs, prices, and quantities.
-	 * @param string  $cart_item_key Cart item key used to locate the cart-contents row
-	 *                                so the applied-discount tag can be persisted on it.
+	 * @param string  $cart_item_key Cart item key used to locate the cart-contents row so the
+	 *                                applied-discount tag can be persisted on it, and as the key
+	 *                                of this line's entry in the session `products` map.
 	 * @param int     $discount_id Discount post ID, used as the map key when tagging.
 	 * @param WC_Cart $cart The WooCommerce cart object used to manage cart-level
 	 *                                subtotals and pricing updates.
 	 * @param array   $dmfwc_public Session payload accumulator (passed by reference).
 	 *
-	 * @return void
+	 * @return bool True when this line's price actually moved. False when the rule's conditions
+	 *              passed but no action branch fired for this item - a product action targeting a
+	 *              product that is not this one, or an amount that resolves to the same price. The
+	 *              caller needs that distinction: it used to mark the rule applied either way, so a
+	 *              rule that discounted nothing still consumed `stop_processing` and still granted
+	 *              free shipping.
 	 */
-	public function apply_product_discount( array $discount, array $cart_item, string $cart_item_key, int $discount_id, WC_Cart $cart, array &$dmfwc_public ) {
+	public function apply_product_discount( array $discount, array $cart_item, string $cart_item_key, int $discount_id, WC_Cart $cart, array &$dmfwc_public ): bool {
 		$product_id     = !empty( $cart_item['variation_id'] ) ? $cart_item['variation_id'] : $cart_item['product_id'];
 		$original_price = $cart_item['data']->get_regular_price();
 		$sale_price     = $cart_item['data']->get_sale_price();
 		$quantity       = $cart_item['quantity'];
-		
-		$dmfwc_public['products'][ $product_id ] = [
-			'original_price' => $original_price,
-			'sale_price'     => $sale_price,
-			'quantity'       => $quantity,
-		];
-		
-		$current_price = !empty( $sale_price ) ? $sale_price : $original_price;
-		
-		if( isset( $discount['actions']['product-fixed']['all'] ) ) {
-			$discount_amount                                             = $discount['actions']['product-fixed']['all']['amount'];
-			$new_price                                                   = max( 0, $current_price - $discount_amount );
-			$dmfwc_public['products'][ $product_id ]['discounted_price'] = $new_price;
-			
-			$cart_item['data']->set_price( $new_price );
-		} elseif( isset( $discount['actions']['product-fixed'][ $product_id ] ) ) {
-			$discount_amount                                             = $discount['actions']['product-fixed'][ $product_id ]['amount'];
-			$new_price                                                   = max( 0, $current_price - $discount_amount );
-			$dmfwc_public['products'][ $product_id ]['discounted_price'] = $new_price;
-			
-			$cart_item['data']->set_price( $new_price );
-		} elseif( isset( $discount['actions']['product-percentage']['all'] ) ) {
-			$discount_percentage                                         = $discount['actions']['product-percentage']['all']['amount'];
-			$discount_amount                                             = $current_price * $discount_percentage / 100;
-			$new_price                                                   = max( 0, $current_price - $discount_amount );
-			$dmfwc_public['products'][ $product_id ]['discounted_price'] = $new_price;
-			
-			$cart_item['data']->set_price( $new_price );
-		} elseif( isset( $discount['actions']['product-percentage'][ $product_id ] ) ) {
-			$discount_percentage                                         = $discount['actions']['product-percentage'][ $product_id ]['amount'];
-			$discount_amount                                             = $current_price * $discount_percentage / 100;
-			$new_price                                                   = max( 0, $current_price - $discount_amount );
-			$dmfwc_public['products'][ $product_id ]['discounted_price'] = $new_price;
-			
-			$cart_item['data']->set_price( $new_price );
-		} elseif( isset( $discount['actions']['bogo-percentage']['all'] ) ) {
-			$best = null;
-			foreach( $discount['actions']['bogo-percentage']['all'] as $bogo_data ) {
-				$bogo_qty = max( 1, (int) $bogo_data['bogo_quantity'] );
-				if( (int) floor( $quantity / $bogo_qty ) >= 1 ) {
-					if( null === $best || $bogo_qty > (int) $best['bogo_quantity'] ) {
-						$best                  = $bogo_data;
-						$best['bogo_quantity'] = $bogo_qty;
-					}
-				}
+		$current_price  = !empty( $sale_price ) ? $sale_price : $original_price;
+
+		$price_before = (float) $cart_item['data']->get_price();
+
+		$item_context = new DMFWC_Item_Context(
+			[
+				'product_id'          => $product_id,
+				'current_price'       => (float) $current_price,
+				'quantity'            => (int) $quantity,
+				'cart_item_key'       => $cart_item_key,
+				'cart_item'           => $cart_item,
+				'cart'                => $cart,
+				'bogo_repeat'         => ! empty( $discount['bogo_repeat'] ),
+			]
+		);
+
+		foreach ( DMFWC_Engine_Bootstrap::actions()->product_actions_by_priority() as $action_slug => $handler ) {
+			$action_data = $discount['actions'][ $action_slug ] ?? null;
+
+			if ( null === $action_data ) {
+				continue;
 			}
-			if( null !== $best ) {
-				$bogo_quantity       = (int) $best['bogo_quantity'];
-				$free_count          = (int) floor( $quantity / $bogo_quantity );
-				$discount_percentage = $best['amount'];
-				$full_count          = $quantity - $free_count;
-				$effective_price     = ( ( $full_count * $current_price ) + ( $free_count * $current_price * ( 1 - $discount_percentage / 100 ) ) ) / $quantity;
-				$new_price           = max( 0, $effective_price );
-				
-				$dmfwc_public['products'][ $product_id ]['discounted_price'] = $new_price;
+
+			$new_price = $handler->apply_to_item( $action_data, $item_context );
+
+			if ( null !== $new_price ) {
+				$dmfwc_public['products'][ $cart_item_key ] = [
+					'original_price'   => $original_price,
+					'sale_price'       => $sale_price,
+					'quantity'         => $quantity,
+					'discounted_price' => $new_price,
+				];
+
 				$cart_item['data']->set_price( $new_price );
-			}
-		} elseif( isset( $discount['actions']['bogo-percentage'][ $product_id ] ) ) {
-			$best = null;
-			foreach( $discount['actions']['bogo-percentage'][ $product_id ] as $bogo_data ) {
-				$bogo_qty = max( 1, (int) $bogo_data['bogo_quantity'] );
-				if( (int) floor( $quantity / $bogo_qty ) >= 1 ) {
-					if( null === $best || $bogo_qty > (int) $best['bogo_quantity'] ) {
-						$best                  = $bogo_data;
-						$best['bogo_quantity'] = $bogo_qty;
-					}
-				}
-			}
-			if( null !== $best ) {
-				$bogo_quantity       = (int) $best['bogo_quantity'];
-				$free_count          = (int) floor( $quantity / $bogo_quantity );
-				$discount_percentage = $best['amount'];
-				$full_count          = $quantity - $free_count;
-				$effective_price     = ( ( $full_count * $current_price ) + ( $free_count * $current_price * ( 1 - $discount_percentage / 100 ) ) ) / $quantity;
-				$new_price           = max( 0, $effective_price );
-				
-				$dmfwc_public['products'][ $product_id ]['discounted_price'] = $new_price;
-				$cart_item['data']->set_price( $new_price );
-			}
-		} elseif( isset( $discount['actions']['bogo-free']['all'] ) ) {
-			$best = null;
-			foreach( $discount['actions']['bogo-free']['all'] as $bogo_data ) {
-				$bogo_qty = max( 1, (int) $bogo_data['bogo_quantity'] );
-				if( (int) floor( $quantity / $bogo_qty ) >= 1 ) {
-					if( null === $best || $bogo_qty > (int) $best['bogo_quantity'] ) {
-						$best                  = $bogo_data;
-						$best['bogo_quantity'] = $bogo_qty;
-					}
-				}
-			}
-			if( null !== $best ) {
-				$bogo_quantity   = (int) $best['bogo_quantity'];
-				$free_count      = (int) floor( $quantity / $bogo_quantity );
-				$full_count      = $quantity - $free_count;
-				$effective_price = ( $full_count * $current_price ) / $quantity;
-				$new_price       = max( 0, $effective_price );
-				
-				$dmfwc_public['products'][ $product_id ]['discounted_price'] = $new_price;
-				$cart_item['data']->set_price( $new_price );
-			}
-		} elseif( isset( $discount['actions']['bogo-free'][ $product_id ] ) ) {
-			$best = null;
-			foreach( $discount['actions']['bogo-free'][ $product_id ] as $bogo_data ) {
-				$bogo_qty = max( 1, (int) $bogo_data['bogo_quantity'] );
-				if( (int) floor( $quantity / $bogo_qty ) >= 1 ) {
-					if( null === $best || $bogo_qty > (int) $best['bogo_quantity'] ) {
-						$best                  = $bogo_data;
-						$best['bogo_quantity'] = $bogo_qty;
-					}
-				}
-			}
-			if( null !== $best ) {
-				$bogo_quantity   = (int) $best['bogo_quantity'];
-				$free_count      = (int) floor( $quantity / $bogo_quantity );
-				$full_count      = $quantity - $free_count;
-				$effective_price = ( $full_count * $current_price ) / $quantity;
-				$new_price       = max( 0, $effective_price );
-				
-				$dmfwc_public['products'][ $product_id ]['discounted_price'] = $new_price;
-				$cart_item['data']->set_price( $new_price );
-			}
-		} elseif( isset( $discount['actions']['product-tiered']['all'] ) || isset( $discount['actions']['product-tiered'][ $product_id ] ) ) {
-			// Product-tiered discount: find applicable tier based on quantity.
-			$tier_data = $discount['actions']['product-tiered']['all'] ?? $discount['actions']['product-tiered'][ $product_id ] ?? null;
-			
-			if( null !== $tier_data && !empty( $tier_data['tiers'] ) ) {
-				$applicable_tier = null;
-				
-				// Find the highest tier where min_qty <= current quantity.
-				// Tiers are sorted ascending by min_qty, so we iterate until we exceed the quantity.
-				foreach( $tier_data['tiers'] as $tier ) {
-					if( $quantity >= $tier['min_qty'] ) {
-						$applicable_tier = $tier;
-					} else {
-						break; // Tiers are sorted, so we can stop
-					}
-				}
-				
-				if( null !== $applicable_tier ) {
-					if( 'percentage' === $applicable_tier['type'] ) {
-						$discount_amount = $current_price * $applicable_tier['amount'] / 100;
-						$new_price       = max( 0, $current_price - $discount_amount );
-					} elseif( 'fixed' === $applicable_tier['type'] ) {
-						$new_price = max( 0, $current_price - $applicable_tier['amount'] );
-					} else {
-						$new_price = $current_price;
-					}
-					
-					$dmfwc_public['products'][ $product_id ]['discounted_price'] = $new_price;
-					$cart_item['data']->set_price( $new_price );
-				}
+
+				break;
 			}
 		}
-		
-		// Tag the cart-contents row when a discount branch fired so later hooks
-		// (get_item_data, checkout_create_order_line_item) can render / persist the label.
-		if( isset( $dmfwc_public['products'][ $product_id ]['discounted_price'] ) ) {
-			$label = DMFWC_Helper::get_discount_action_label( $discount, 'product' );
-			
-			if( '' !== $label && isset( $cart->cart_contents[ $cart_item_key ] ) ) {
-				if( !isset( $cart->cart_contents[ $cart_item_key ]['dmfwc_applied_discounts'] ) || !is_array( $cart->cart_contents[ $cart_item_key ]['dmfwc_applied_discounts'] ) ) {
-					$cart->cart_contents[ $cart_item_key ]['dmfwc_applied_discounts'] = [];
-				}
-				
-				$cart->cart_contents[ $cart_item_key ]['dmfwc_applied_discounts'][ $discount_id ] = $label;
+
+		$moved = false;
+
+		if( isset( $dmfwc_public['products'][ $cart_item_key ]['discounted_price'] ) && isset( $cart->cart_contents[ $cart_item_key ] ) ) {
+			$decimals = wc_get_price_decimals();
+			$moved    = ( wc_format_decimal( $dmfwc_public['products'][ $cart_item_key ]['discounted_price'], $decimals ) !== wc_format_decimal( $price_before, $decimals ) );
+
+			if( $moved ) {
+				$label = DMFWC_Helper::get_discount_action_label( $discount, 'product', (int) $quantity );
+
+				$cart->cart_contents[ $cart_item_key ]['dmfwc_applied_discounts'] = ( '' === $label ) ? [] : [ $discount_id => $label ];
 			}
 		}
+
+		return $moved;
 	}
 	
 	/**
-	 * Applies a discount to the cart subtotal based on fixed or percentage-based discount actions
-	 * defined in the provided discount data.
+	 * Records the cart-level actions of a qualifying discount for later pricing.
+	 * Amounts are deliberately not computed here. This runs on
+	 * woocommerce_before_calculate_totals, which fires before WC_Cart_Totals recalculates the
+	 * subtotal, so any figure derived now is one cycle out of date - and anything written onto
+	 * the cart here is overwritten moments later by WC_Cart_Totals anyway.
 	 *
-	 * @param array   $discount An associative array containing discount actions such as
-	 *                        'cart-fixed-subtotal' or 'cart-percentage-subtotal'.
-	 * @param WC_Cart $cart The WooCommerce cart object to which the discount is applied.
+	 * @param array $discount     A processed discount array.
+	 * @param int   $discount_id  The discount post ID, carried so the fee can be named after it.
+	 * @param array $dmfwc_public Session payload, by reference.
 	 *
-	 * @return void Adjusts the cart's subtotal and tracks the updated discount amount,
-	 *              updating session data accordingly.
+	 * @return bool True when the rule carried at least one cart-level amount and it was queued.
+	 *              False when the rule has no `cart-*` action, in which case nothing was recorded
+	 *              and the caller must not treat the rule as having discounted anything.
 	 */
-	public function apply_subtotal_discount( array $discount, WC_Cart $cart, array &$dmfwc_public ) {
-		$cart_subtotal = $cart->get_subtotal( 'edit' );
-		
-		if( empty( $cart_subtotal ) ) {
-			$cart_subtotal = 0;
-			
-			foreach( WC()->cart->get_cart() as $cart_item ) {
-				$cart_subtotal += $cart_item['data']->get_price() * $cart_item['quantity'];
-			}
-		}
-		
+	private function record_cart_discount( array $discount, int $discount_id, array &$dmfwc_public ): bool {
+		$pending = [];
+
 		if( isset( $discount['actions']['cart-fixed-subtotal'] ) ) {
-			$discount_amount                            = $discount['actions']['cart-fixed-subtotal'];
-			$new_cart_subtotal                          = $cart_subtotal - $discount_amount;
-			$dmfwc_public['cart_discounts']['subtotal'] += $discount_amount;
-			
-			$cart->set_subtotal( $new_cart_subtotal );
+			$pending[] = [
+				'scope'  => 'subtotal',
+				'type'   => 'fixed',
+				'amount' => (float) $discount['actions']['cart-fixed-subtotal'],
+			];
 		} elseif( isset( $discount['actions']['cart-percentage-subtotal'] ) ) {
-			$discount_percentage                        = $discount['actions']['cart-percentage-subtotal'];
-			$discount_amount                            = $cart_subtotal * $discount_percentage / 100;
-			$new_cart_subtotal                          = $cart_subtotal - $discount_amount;
-			$dmfwc_public['cart_discounts']['subtotal'] += $discount_amount;
-			
-			$cart->set_subtotal( $new_cart_subtotal );
+			$pending[] = [
+				'scope'  => 'subtotal',
+				'type'   => 'percentage',
+				'amount' => (float) $discount['actions']['cart-percentage-subtotal'],
+			];
 		}
+
+		if( isset( $discount['actions']['cart-fixed-total'] ) ) {
+			$pending[] = [
+				'scope'  => 'total',
+				'type'   => 'fixed',
+				'amount' => (float) $discount['actions']['cart-fixed-total'],
+			];
+		} elseif( isset( $discount['actions']['cart-percentage-total'] ) ) {
+			$pending[] = [
+				'scope'  => 'total',
+				'type'   => 'percentage',
+				'amount' => (float) $discount['actions']['cart-percentage-total'],
+			];
+		}
+
+		if( empty( $pending ) ) {
+			return false;
+		}
+
+		foreach( $pending as $entry ) {
+			$entry['discount_id'] = $discount_id;
+
+			$dmfwc_public['cart_discounts']['pending'][] = $entry;
+		}
+
+		$dmfwc_public['cart_discounts']['labels'][ $discount_id ] = [
+			'title'       => get_the_title( $discount_id ),
+			'description' => (string) get_post_field( 'post_content', $discount_id ),
+		];
+
+		return true;
 	}
-	
+
 	/**
-	 * Applies a total discount to the cart, either as a fixed discount or
-	 * based on a percentage of the cart total, and updates the cart total
-	 * and session data accordingly.
+	 * Prices the recorded cart-level discounts and applies one negative fee per rule, named
+	 * after the rule so the customer can see which offer discounted them.
+	 * Hooked to woocommerce_cart_calculate_fees, which WC_Cart_Totals fires once the item and
+	 * shipping totals are final but before the order total is summed, so the bases read here
+	 * are current rather than a cycle stale. WC_Cart::reset_totals() clears all fees at the
+	 * start of every calculation, so neither base can ever contain this plugin's own fee from
+	 * a previous cycle - which is what would otherwise make a percentage-of-total discount
+	 * shrink the cart a little further on every recalculation.
+	 * The two session figures this writes are deliberately in different units, because the two
+	 * scopes are quoted against different bases: cart_discounts.subtotal excludes tax, matching
+	 * the subtotal it came off, while cart_discounts.total includes it, matching the grand total
+	 * it came off. Both are the amount the rule advertises rather than the fee core charges.
+	 * cart_discounts.fee_ids records which rows of the totals table belong to this plugin, so the
+	 * display filters can annotate their own fees and leave another plugin's alone.
 	 *
-	 * @param array  $discount An associative array containing discount actions
-	 *                        with keys such as 'cart-fixed-total' for fixed
-	 *                        discounts or 'cart-percentage-total' for percentage
-	 *                        based discounts.
-	 * @param object $cart The cart object to which the discount will be applied,
-	 *                     allowing updates to cart total.
+	 * @param WC_Cart $cart The cart being calculated.
 	 *
-	 * @return void Modifies the cart total and session data directly, returning nothing.
+	 * @return void
 	 */
-	public function apply_total_discount( array $discount, object $cart, array &$dmfwc_public ) {
-		$cart_total = $cart->get_total( 'edit' );
-		
-		if( empty( $cart_total ) ) {
-			$cart_total = 0.0;
-			foreach( $cart->get_cart() as $cart_item ) {
-				$cart_total += (float) $cart_item['data']->get_price() * (int) $cart_item['quantity'];
+	public function cart_calculate_fees( WC_Cart $cart ): void {
+		if( is_admin() && !defined( 'DOING_AJAX' ) ) {
+			return;
+		}
+
+		$dmfwc_public = WC()->session->get( 'dmfwc_public' );
+
+		if( empty( $dmfwc_public['cart_discounts']['pending'] ) ) {
+			return;
+		}
+
+		$subtotal_base = (float) $cart->get_subtotal( 'edit' );
+		$total_base    = $subtotal_base + (float) $cart->get_subtotal_tax() + (float) $cart->get_shipping_total() + (float) $cart->get_shipping_tax();
+		$tax_ratio     = $this->get_cart_tax_ratio( $cart );
+
+		$subtotal_discount = 0.0;
+		$total_discount    = 0.0;
+		$fee_total         = 0.0;
+		$by_discount       = [];
+
+		foreach( $dmfwc_public['cart_discounts']['pending'] as $pending ) {
+			$is_subtotal = 'subtotal' === $pending['scope'];
+			$base        = $is_subtotal ? $subtotal_base : $total_base;
+
+			if( 'percentage' === $pending['type'] ) {
+				$discount_amount = $base * $pending['amount'] / 100;
+			} else {
+				$discount_amount = (float) $pending['amount'];
+			}
+
+			if( $discount_amount <= 0.0 ) {
+				continue;
+			}
+
+			$fee_amount = $is_subtotal ? $discount_amount : $discount_amount / ( 1 + $tax_ratio );
+
+			$discount_id = (int) ( $pending['discount_id'] ?? 0 );
+
+			if( !isset( $by_discount[ $discount_id ] ) ) {
+				$by_discount[ $discount_id ] = 0.0;
+			}
+
+			$by_discount[ $discount_id ] += $fee_amount;
+			$fee_total                   += $fee_amount;
+
+			if( $is_subtotal ) {
+				$subtotal_discount += $discount_amount;
+			} else {
+				$total_discount += $discount_amount;
 			}
 		}
-		
-		if( isset( $discount['actions']['cart-fixed-total'] ) ) {
-			$discount_amount                         = $discount['actions']['cart-fixed-total'];
-			$new_cart_total                          = $cart_total - $discount_amount;
-			$dmfwc_public['cart_discounts']['total'] += $discount_amount;
-			
-			$cart->set_total( $new_cart_total );
-		} elseif( isset( $discount['actions']['cart-percentage-total'] ) ) {
-			$discount_percentage                     = $discount['actions']['cart-percentage-total'];
-			$discount_amount                         = $cart->get_total( 'edit' ) * $discount_percentage / 100;
-			$new_cart_total                          = $cart_total - $discount_amount;
-			$dmfwc_public['cart_discounts']['total'] += $discount_amount;
-			
-			$cart->set_total( $new_cart_total );
+
+		if( $fee_total <= 0.0 ) {
+			return;
+		}
+
+		$max_discount = $subtotal_base + (float) $cart->get_shipping_total();
+
+		if( $fee_total > $max_discount ) {
+			$scale             = $max_discount / $fee_total;
+			$subtotal_discount *= $scale;
+			$total_discount    *= $scale;
+			$fee_total         = $max_discount;
+
+			foreach( $by_discount as $discount_id => $amount ) {
+				$by_discount[ $discount_id ] = $amount * $scale;
+			}
+		}
+
+		$dmfwc_public['cart_discounts']['subtotal']     = $subtotal_discount;
+		$dmfwc_public['cart_discounts']['total']        = $total_discount;
+		$dmfwc_public['cart_discounts']['descriptions'] = [];
+
+		$fees = [];
+
+		foreach( $by_discount as $discount_id => $amount ) {
+			$labels = $dmfwc_public['cart_discounts']['labels'][ $discount_id ] ?? [];
+			$name   = !empty( $labels['title'] ) ? $labels['title'] : __( 'Discount', 'discount-master-for-woocommerce' );
+
+			if( !isset( $fees[ $name ] ) ) {
+				$fees[ $name ] = 0.0;
+			}
+
+			$fees[ $name ] += $amount;
+
+			if( !empty( $labels['description'] ) ) {
+				$dmfwc_public['cart_discounts']['descriptions'][ sanitize_title( $name ) ] = $labels['description'];
+			}
+		}
+
+		$dmfwc_public['cart_discounts']['fee_ids'] = array_map( 'sanitize_title', array_keys( $fees ) );
+
+		WC()->session->set( 'dmfwc_public', $dmfwc_public );
+
+		$this->you_saved_cache = null;
+
+		foreach( $fees as $fee_name => $fee_amount ) {
+			$cart->add_fee( $fee_name, -$fee_amount, false );
 		}
 	}
+
+	/**
+	 * Returns the cart's effective item tax rate as a fraction, so a figure that excludes tax can
+	 * be converted to one that includes it and back again.
+	 * Derived from item costs and item tax rather than from a rate lookup, so a cart mixing tax
+	 * classes yields the cost-weighted average of those classes rather than whichever single rate
+	 * happened to be read.
+	 * Shipping is deliberately excluded from both sides of the ratio. A negative fee is taxed at
+	 * the rate applying to the cart's items, not at a blend of items and shipping, so including an
+	 * untaxed or differently-taxed shipping cost dilutes the divisor and makes the net fee larger
+	 * than the amount the rule advertises - by more the larger the shipping cost is relative to the
+	 * goods.
+	 * Returns 0 when tax is off, the customer is VAT exempt or the cart is empty, at which point
+	 * gross and net are the same figure.
+	 *
+	 * @param WC_Cart $cart The cart being calculated.
+	 *
+	 * @return float
+	 */
+	private function get_cart_tax_ratio( WC_Cart $cart ): float {
+		$costs = (float) $cart->get_cart_contents_total();
+
+		if( $costs <= 0.0 ) {
+			return 0.0;
+		}
+
+		$taxes = (float) $cart->get_cart_contents_tax();
+
+		return $taxes / $costs;
+	}
+
+	/**
+	 * Appends the discount's customer-facing description to its fee amount as a tooltip.
+	 * The fee's own label cell cannot carry it: both cart-totals.php and review-order.php print
+	 * the name through esc_html(), so markup only survives in the amount cell this filter owns.
+	 *
+	 * @param string $fee_html The formatted fee amount.
+	 * @param object $fee      The fee object, whose id is sanitize_title() of its name.
+	 *
+	 * @return string
+	 */
+	public function cart_totals_fee_html( string $fee_html, $fee ): string {
+		if( empty( $fee->id ) ) {
+			return $fee_html;
+		}
+
+		$dmfwc_public = WC()->session->get( 'dmfwc_public' );
+		$fee_ids      = $dmfwc_public['cart_discounts']['fee_ids'] ?? [];
+
+		if( !in_array( $fee->id, $fee_ids, true ) ) {
+			return $fee_html;
+		}
+
+		$fee_html   .= $this->get_fee_price_suffix( $fee );
+		$description = $dmfwc_public['cart_discounts']['descriptions'][ $fee->id ] ?? '';
+
+		if( '' === $description ) {
+			return $fee_html;
+		}
+
+		$allowed_html = DMFWC_Admin::get_allowed_description_html();
+
+		return $fee_html . '<span class="dmfwc-fee-info" tabindex="0" role="note" aria-label="' . esc_attr( wp_strip_all_tags( $description ) ) . '"><span class="dmfwc-fee-info-tip">' . wp_kses( $description, $allowed_html ) . '</span></span>';
+	}
+
+	/**
+	 * States the fee amount in both tax units, so the row agrees with the rule that produced it.
+	 * On a store displaying prices excluding tax a cart-total rule advertising 10 shows its net 8.47
+	 * in the fee row, with nothing to say the missing 1.53 arrives in the tax row below. This appends
+	 * "(-10.00 incl. VAT)" and closes that gap. On a tax-inclusive store the row already reads -10.00
+	 * and the net is the figure worth stating, so the default suffix flips to "(-8.47 excl. VAT)".
+	 * WooCommerce has a setting of this shape already - Price display suffix, under Settings > Tax -
+	 * and the same two placeholders are honoured here, but the value is read from this plugin's own
+	 * option: the core one applies store-wide to every product price, so a merchant enabling it for
+	 * the cart would be changing the shop as well.
+	 * The suffix is skipped when the fee bears no tax, where both units are the same figure, and when
+	 * a custom text carries neither placeholder - a bare "incl. VAT" appended to a net fee would state
+	 * the opposite of the truth.
+	 *
+	 * @param object $fee The fee object, carrying its net total and the tax on it.
+	 *
+	 * @return string
+	 */
+	private function get_fee_price_suffix( $fee ): string {
+		if( !wc_tax_enabled() ) {
+			return '';
+		}
+
+		if( empty( get_option( DMFWC::$DMFWC_PLUGIN_SLUG . '_fee_tax_suffix_activated', 0 ) ) ) {
+			return '';
+		}
+
+		$net = (float) $fee->total;
+		$tax = (float) $fee->tax;
+
+		if( 0.0 === round( $tax, wc_get_price_decimals() ) ) {
+			return '';
+		}
+
+		$suffix = (string) get_option( DMFWC::$DMFWC_PLUGIN_SLUG . '_fee_tax_suffix_custom_text', '' );
+
+		if( '' === $suffix ) {
+			$suffix = $this->get_default_fee_tax_suffix();
+		}
+
+		if( false === strpos( $suffix, '{price_including_tax}' ) && false === strpos( $suffix, '{price_excluding_tax}' ) ) {
+			return '';
+		}
+
+		$replacements = [
+			'{price_including_tax}' => wc_price( $net + $tax ),
+			'{price_excluding_tax}' => wc_price( $net ),
+		];
+
+		return str_replace( array_keys( $replacements ), array_values( $replacements ), ' <small class="woocommerce-price-suffix">' . wp_kses_post( $suffix ) . '</small>' );
+	}
+
+	/**
+	 * Builds the suffix template used when the merchant has not written one.
+	 * Always names the unit the row is not already showing, since repeating the figure beside itself
+	 * tells the customer nothing. The tax word comes from WooCommerce rather than a hardcoded "VAT",
+	 * so a store outside the VAT countries reads "Tax".
+	 *
+	 * @return string
+	 */
+	private function get_default_fee_tax_suffix(): string {
+		if( WC()->cart->display_prices_including_tax() ) {
+			/* translators: %s: the store's tax label, e.g. VAT. */
+			return '({price_excluding_tax} ' . sprintf( __( 'excl. %s', 'discount-master-for-woocommerce' ), WC()->countries->tax_or_vat() ) . ')';
+		}
+
+		/* translators: %s: the store's tax label, e.g. VAT. */
+		return '({price_including_tax} ' . sprintf( __( 'incl. %s', 'discount-master-for-woocommerce' ), WC()->countries->tax_or_vat() ) . ')';
+	}
+
 	
 	/**
 	 * Checks the visibility of a discount based on specified conditions
@@ -579,13 +853,13 @@ class DMFWC_Public {
 	
 	/**
 	 * Displays the "You Saved" information block on the cart totals section
-	 * after the order total, if the related feature is activated and savings
-	 * are calculated.
+	 * directly above the order total, if the related feature is activated and
+	 * savings are calculated.
 	 * @return void Returns nothing if the function is executed in the admin
 	 *              area or if the "You Saved" feature is deactivated or
 	 *              savings are empty.
 	 */
-	public function cart_totals_after_order_total() {
+	public function cart_totals_before_order_total() {
 		if( is_admin() ) {
 			return;
 		}
@@ -596,7 +870,7 @@ class DMFWC_Public {
 			return;
 		}
 		
-		$dmfwc_you_saved = $this->dmfwc_calculate_you_saved();
+		$dmfwc_you_saved = $this->calculate_gross_savings();
 		
 		if( empty( $dmfwc_you_saved ) ) {
 			return;
@@ -626,7 +900,7 @@ class DMFWC_Public {
 			return $order_total_html;
 		}
 		
-		if( empty( $this->active_discounts ) ) {
+		if( empty( $this->get_active_discounts() ) ) {
 			return $order_total_html;
 		}
 		
@@ -636,26 +910,26 @@ class DMFWC_Public {
 			return $order_total_html;
 		}
 		
-		$dmfwc_you_saved = $this->dmfwc_calculate_you_saved();
-		
-		if( $dmfwc_you_saved <= 0.0 ) {
+		$gross_savings = $this->calculate_gross_savings();
+
+		if( $gross_savings <= 0.0 ) {
 			return $order_total_html;
 		}
-		
+
 		$cart_total = WC()->cart->get_total( 'edit' );
-		
-		return wc_format_sale_price( $cart_total + $dmfwc_you_saved, $cart_total );
+
+		return wc_format_sale_price( $cart_total + $gross_savings, $cart_total );
 	}
 	
 	/**
 	 * Adds the "You Saved" information block to the review order section
-	 * after the order total, if the corresponding feature is enabled and
-	 * savings are successfully calculated.
+	 * directly above the order total, if the corresponding feature is enabled
+	 * and savings are successfully calculated.
 	 * @return void Does not return anything if executed in the admin area,
 	 *              the "You Saved" feature is disabled, or savings are not
 	 *              available.
 	 */
-	public function review_order_after_order_total() {
+	public function review_order_before_order_total() {
 		if( is_admin() ) {
 			return;
 		}
@@ -666,7 +940,7 @@ class DMFWC_Public {
 			return;
 		}
 		
-		$dmfwc_you_saved = $this->dmfwc_calculate_you_saved();
+		$dmfwc_you_saved = $this->calculate_gross_savings();
 		
 		if( empty( $dmfwc_you_saved ) ) {
 			return;
@@ -685,6 +959,106 @@ class DMFWC_Public {
 	 * @return float The calculated amount of money saved, potentially modified by
 	 *               custom filters.
 	 */
+	/**
+	 * Sums the savings that came from per-product price reductions only.
+	 * Kept separate from the cart-level figures because the two land in different places on
+	 * screen: product savings are already baked into the cart subtotal, while cart-level
+	 * discounts are a fee line of their own and leave the subtotal untouched.
+	 *
+	 * @return float
+	 */
+	private function calculate_product_savings(): float {
+		$dmfwc_public = WC()->session->get( 'dmfwc_public' );
+		$savings      = 0.0;
+
+		if( empty( $dmfwc_public['products'] ) ) {
+			return $savings;
+		}
+
+		foreach( $dmfwc_public['products'] as $product ) {
+			if( !empty( $product['discounted_price'] ) ) {
+				$price   = !empty( $product['sale_price'] ) ? $product['sale_price'] : $product['original_price'];
+				$savings += ( $price - $product['discounted_price'] ) * $product['quantity'];
+			}
+		}
+
+		return (float) $savings;
+	}
+
+	/**
+	 * Sums the savings in the same unit as the grand total, for the struck-through "was" price and
+	 * for the "You Saved" row, so the two figures sitting together on screen agree.
+	 * dmfwc_calculate_you_saved() answers a different question and cannot be reused here: it
+	 * reports each saving in the unit the customer was quoted, so a rule taking 10 off the
+	 * subtotal reports 10 even though the grand total falls by 10 plus the tax on it. Adding
+	 * that figure to the grand total produces a "was" price the cart never charged.
+	 * Product savings and subtotal-scope discounts both come off a base that excludes tax and so
+	 * are grossed up; total-scope discounts already include it and are added as they stand.
+	 *
+	 * @return float
+	 */
+	private function calculate_gross_savings(): float {
+		$dmfwc_public = WC()->session->get( 'dmfwc_public' );
+		$net          = $this->calculate_product_savings() + (float) ( $dmfwc_public['cart_discounts']['subtotal'] ?? 0.0 );
+		$gross        = (float) ( $dmfwc_public['cart_discounts']['total'] ?? 0.0 );
+
+		return ( $net * ( 1 + $this->get_cart_tax_ratio( WC()->cart ) ) ) + $gross;
+	}
+
+	/**
+	 * Sums the shipping cost a free-shipping rule waived on an order.
+	 *
+	 * Neither savings figure could see this before: both are built from the dmfwc_public session
+	 * record, which holds product prices and cart-level fee amounts, and free shipping is applied
+	 * on woocommerce_package_rates instead - so an order whose only discount was free shipping
+	 * stored a saving of zero however much the rate had cost.
+	 *
+	 * The figure is read off the order rather than the session because the session knows which
+	 * rules matched, not which rate the customer finally chose. apply_free_shipping() records the
+	 * original cost on the rate before zeroing it, and WooCommerce copies rate meta onto the
+	 * order's shipping line, so the order carries the only surviving record of what would have
+	 * been paid. Rates that were already free are absent from it, so nothing is invented.
+	 *
+	 * Pro's partial shipping actions keep their own accounting and are not read here.
+	 *
+	 * @param WC_Order $order    The order being written to.
+	 * @param bool     $with_tax Whether to include the tax waived along with the cost. True for the
+	 *                           grand-total figure, false for the before-tax revenue figure.
+	 *
+	 * @return float
+	 */
+	private function calculate_shipping_savings( WC_Order $order, bool $with_tax ): float {
+		$savings = 0.0;
+
+		foreach( $order->get_items( 'shipping' ) as $item ) {
+			$waived = (float) $item->get_meta( '_dmfwc_free_shipping' );
+
+			if( $waived <= 0.0 ) {
+				continue;
+			}
+
+			$savings += $waived;
+
+			if( $with_tax ) {
+				$savings += (float) $item->get_meta( '_dmfwc_free_shipping_tax' );
+			}
+		}
+
+		return $savings;
+	}
+
+	/**
+	 * Totals what the customer saved on the current cart, for the _dmfwc_you_saved order meta that
+	 * feeds the confirmation email, the admin order screen and the savings reports.
+	 *
+	 * Each saving is reported in the unit the customer was quoted, so a rule taking 10 off the
+	 * subtotal contributes 10 regardless of the tax that follows it - the revenue the merchant gave
+	 * up, before tax. calculate_gross_savings() answers the question the cart display asks instead,
+	 * and both the "You Saved" row and the struck-through "was" price use it. Memoized per request
+	 * and filterable via dmfwc_calculate_you_saved.
+	 *
+	 * @return float
+	 */
 	public function dmfwc_calculate_you_saved(): float {
 		if( null !== $this->you_saved_cache ) {
 			return $this->you_saved_cache;
@@ -697,15 +1071,8 @@ class DMFWC_Public {
 			return $dmfwc_you_saved;
 		}
 		
-		if( !empty( $dmfwc_public['products'] ) ) {
-			foreach( $dmfwc_public['products'] as $product ) {
-				if( !empty( $product['discounted_price'] ) ) {
-					$price           = !empty( $product['sale_price'] ) ? $product['sale_price'] : $product['original_price'];
-					$dmfwc_you_saved += ( $price - $product['discounted_price'] ) * $product['quantity'];
-				}
-			}
-		}
-		
+		$dmfwc_you_saved += $this->calculate_product_savings();
+
 		if( !empty( $dmfwc_public['cart_discounts']['subtotal'] ) ) {
 			$dmfwc_you_saved += $dmfwc_public['cart_discounts']['subtotal'];
 		}
@@ -743,7 +1110,7 @@ class DMFWC_Public {
 			return $cart_subtotal;
 		}
 		
-		if( empty( $this->active_discounts ) ) {
+		if( empty( $this->get_active_discounts() ) ) {
 			return $cart_subtotal;
 		}
 		
@@ -753,47 +1120,103 @@ class DMFWC_Public {
 			return $cart_subtotal;
 		}
 		
-		$dmfwc_calculate_you_saved = $this->dmfwc_calculate_you_saved();
-		
-		if( $dmfwc_calculate_you_saved <= 0.0 ) {
+		$product_savings = $this->calculate_product_savings();
+
+		if( $product_savings <= 0.0 ) {
 			return $cart_subtotal;
 		}
-		
+
 		$cart_subtotal = $cart->get_subtotal( 'edit' );
-		
-		return wc_format_sale_price( $cart_subtotal + $dmfwc_calculate_you_saved, $cart_subtotal );
+
+		return wc_format_sale_price( $cart_subtotal + $product_savings, $cart_subtotal );
 	}
 	
 	/**
-	 * Updates the order metadata with the "You Saved" amount during the checkout process,
-	 * if the related data is stored in the session.
+	 * Persists the "You Saved" total and the cart-level discount audit record onto the order.
+	 *
+	 * Shared by both checkout paths. Every write goes through the CRUD object rather than
+	 * update_post_meta(): with HPOS enabled the order lives in wc_orders / wc_orders_meta, so a
+	 * post-meta write would land in a table nothing reads back and every savings figure would come
+	 * out empty. The data store routes this to whichever schema is active.
+	 * Two figures are written because two audiences ask different questions. _dmfwc_you_saved holds
+	 * the revenue the merchant gave up, before tax, and is what the reports and the admin order
+	 * screen aggregate; _dmfwc_you_saved_gross holds the same savings in grand-total money, which is
+	 * what the customer was shown at checkout and therefore what the confirmation email repeats.
+	 *
+	 * @param WC_Order $order The order to write to.
+	 * @param bool     $save Whether to commit here. False when the caller saves the order itself
+	 *                       immediately afterwards, as the Store API does.
+	 *
+	 * @return void
+	 */
+	private function persist_order_savings( WC_Order $order, bool $save ): void {
+		if( !WC()->session ) {
+			return;
+		}
+
+		$dmfwc_public = WC()->session->get( 'dmfwc_public' );
+
+		if( empty( $dmfwc_public ) ) {
+			return;
+		}
+
+		$order->update_meta_data( '_dmfwc_you_saved', $this->dmfwc_calculate_you_saved() + $this->calculate_shipping_savings( $order, false ) );
+
+		if( WC()->cart instanceof WC_Cart ) {
+			$order->update_meta_data( '_dmfwc_you_saved_gross', $this->calculate_gross_savings() + $this->calculate_shipping_savings( $order, true ) );
+		}
+
+		if( !empty( $dmfwc_public['cart_applied_discounts'] ) && is_array( $dmfwc_public['cart_applied_discounts'] ) ) {
+			$order->update_meta_data( '_dmfwc_cart_applied_discounts', $dmfwc_public['cart_applied_discounts'] );
+		}
+
+		if( $save ) {
+			$order->save();
+		}
+	}
+
+	/**
+	 * Writes the savings meta during the classic (shortcode) checkout.
+	 * Hooked to woocommerce_checkout_update_order_meta, which fires only from WC_Checkout.
 	 *
 	 * @param int   $order_id The ID of the order being created or updated.
 	 * @param array $posted The posted data from the checkout process.
 	 *
-	 * @return void Returns nothing if executed in the admin area or if no related
-	 *              session data is available.
+	 * @return void Returns nothing if executed in the admin area, if no related session
+	 *              data is available, or if the order cannot be loaded.
 	 */
-	public function checkout_update_order_meta( int $order_id, array $posted ) {
+	public function checkout_update_order_meta( int $order_id, array $posted ): void {
 		if( is_admin() ) {
 			return;
 		}
-		
-		$dmfwc_public = WC()->session->get( 'dmfwc_public' );
-		
-		if( empty( $dmfwc_public ) ) {
+
+		$order = wc_get_order( $order_id );
+
+		if( !$order instanceof WC_Order ) {
 			return;
 		}
-		
-		$dmfwc_you_saved = $this->dmfwc_calculate_you_saved();
-		
-		update_post_meta( $order_id, '_dmfwc_you_saved', $dmfwc_you_saved );
-		
-		// Persist the admin-only audit record of which cart-level discounts applied.
-		// Customer-facing rendering is handled separately via woocommerce_get_order_item_totals.
-		if( !empty( $dmfwc_public['cart_applied_discounts'] ) && is_array( $dmfwc_public['cart_applied_discounts'] ) ) {
-			update_post_meta( $order_id, '_dmfwc_cart_applied_discounts', $dmfwc_public['cart_applied_discounts'] );
+
+		$this->persist_order_savings( $order, true );
+	}
+
+	/**
+	 * Writes the same savings meta during a Checkout-block / Store API checkout.
+	 *
+	 * woocommerce_checkout_update_order_meta has exactly one caller - WC_Checkout::create_order() -
+	 * so it never fires for the block checkout, which is the default on new WooCommerce stores.
+	 * Without this hook _dmfwc_you_saved is never written there and every savings figure reads zero.
+	 * No save() call: the Store API commits the order itself immediately after this action.
+	 *
+	 * @param WC_Order $order The order the Store API is building.
+	 *
+	 * @return void
+	 */
+	public function store_api_checkout_update_order_meta( $order ): void {
+		if( !$order instanceof WC_Order ) {
+			return;
 		}
+
+		$this->persist_order_savings( $order, false );
 	}
 	
 	/**
@@ -812,7 +1235,7 @@ class DMFWC_Public {
 			return $item_data;
 		}
 		
-		$active_discounts = $this->active_discounts;
+		$active_discounts = $this->get_active_discounts();
 		
 		foreach( $cart_item['dmfwc_applied_discounts'] as $discount_id => $label ) {
 			$discount_id = (int) $discount_id;
@@ -849,10 +1272,12 @@ class DMFWC_Public {
 	 * @return void
 	 */
 	public function checkout_create_order_line_item( $item, $cart_item_key, $values, $order ): void {
+		$this->persist_item_savings( $item, $values );
+
 		if( empty( $values['dmfwc_applied_discounts'] ) || !is_array( $values['dmfwc_applied_discounts'] ) ) {
 			return;
 		}
-		
+
 		$active_discounts = DMFWC_Helper::get_active_discounts();
 		
 		foreach( $values['dmfwc_applied_discounts'] as $discount_id => $label ) {
@@ -864,20 +1289,80 @@ class DMFWC_Public {
 			}
 			
 			$is_customer_visible = !empty( $active_discounts[ $discount_id ]['visibility']['action_as_cart_item_meta'] );
-			
+
+			$item->add_meta_data( '_dmfwc_applied_discount_' . $discount_id, $label );
+
 			if( $is_customer_visible ) {
-				// Non-underscore key: WooCommerce renders it to customer AND admin automatically.
 				$item->add_meta_data( __( 'Discount', 'discount-master-for-woocommerce' ), $label );
-			} else {
-				// Underscore key: hidden from customer; admin audit panel renders it separately.
-				$item->add_meta_data( '_dmfwc_applied_discount_' . $discount_id, $label );
 			}
 		}
 	}
-	
+
+	/**
+	 * Records how much this single line saved, on the line itself.
+	 *
+	 * Measured here rather than in apply_product_discount() because that method runs mid-pass: for a
+	 * Pro free gift the engine first prices the line from its regular price and only then does Pro's
+	 * dmfwc_product_discount_applied listener reset it to zero. Reading the product at order-creation
+	 * time reads whatever survived the whole pass, so gifts record their full value and a line that
+	 * several rules touched records the one reduction the customer actually got.
+	 *
+	 * Both tax bases are stored. wc_get_price_*_tax() resolve the store's "prices entered with tax"
+	 * setting and the customer's rates, so neither figure depends on how the store is configured and
+	 * the admin never has to guess which basis a stored number was written in.
+	 *
+	 * @param WC_Order_Item_Product $item The order line item being created.
+	 * @param array                 $values The cart-item array at the moment of order creation.
+	 *
+	 * @return void
+	 */
+	private function persist_item_savings( $item, array $values ): void {
+		if( empty( $values['dmfwc_applied_discounts'] ) && empty( $values['dmfwc_free_gift'] ) ) {
+			return;
+		}
+
+		if( empty( $values['data'] ) || !$values['data'] instanceof WC_Product ) {
+			return;
+		}
+
+		$product  = $values['data'];
+		$quantity = (int) ( $values['quantity'] ?? 0 );
+
+		if( $quantity < 1 ) {
+			return;
+		}
+
+		$sale_price     = $product->get_sale_price();
+		$original_price = ( '' === $sale_price || null === $sale_price ) ? $product->get_regular_price() : $sale_price;
+
+		if( '' === $original_price || null === $original_price ) {
+			return;
+		}
+
+		$original_price = (float) $original_price;
+		$final_price    = (float) $product->get_price();
+
+		if( $final_price >= $original_price ) {
+			return;
+		}
+
+		$saved_excluding_tax = wc_get_price_excluding_tax( $product, [ 'price' => $original_price, 'qty' => $quantity ] )
+			- wc_get_price_excluding_tax( $product, [ 'price' => $final_price, 'qty' => $quantity ] );
+
+		$saved_including_tax = wc_get_price_including_tax( $product, [ 'price' => $original_price, 'qty' => $quantity ] )
+			- wc_get_price_including_tax( $product, [ 'price' => $final_price, 'qty' => $quantity ] );
+
+		if( $saved_excluding_tax <= 0 ) {
+			return;
+		}
+
+		$item->add_meta_data( '_dmfwc_item_saved', wc_format_decimal( $saved_excluding_tax, wc_get_price_decimals() ) );
+		$item->add_meta_data( '_dmfwc_item_saved_incl_tax', wc_format_decimal( $saved_including_tax, wc_get_price_decimals() ) );
+	}
+
 	/**
 	 * Injects a "Discount: ..." row into the order totals table shown on the Thank You page,
-	 * in the My Account order detail view, and in order emails — one row per cart-level
+	 * in the My Account order detail view, and in order emails - one row per cart-level
 	 * discount whose per-rule `visibility.action_as_order_meta` toggle is ON.
 	 *
 	 * @param array    $total_rows Existing totals rows keyed by slug (cart_subtotal, order_total, etc.).
@@ -921,7 +1406,6 @@ class DMFWC_Public {
 			return $total_rows;
 		}
 		
-		// Insert extras just before order_total if present, otherwise append at the end.
 		if( isset( $total_rows['order_total'] ) ) {
 			$new_rows = [];
 			
@@ -963,14 +1447,12 @@ class DMFWC_Public {
 			return $price_html;
 		}
 		
-		$product_id = !empty( $cart_item['variation_id'] ) ? $cart_item['variation_id'] : $cart_item['product_id'];
-		
-		if( !empty( $dmfwc_public['products'][ $product_id ] ) ) {
-			$current_price    = !empty( $dmfwc_public['products'][ $product_id ]['sale_price'] ) ? $dmfwc_public['products'][ $product_id ]['sale_price'] : $dmfwc_public['products'][ $product_id ]['original_price'];
-			$discounted_price = $dmfwc_public['products'][ $product_id ]['discounted_price'] ?? '';
-			
+		if( !empty( $dmfwc_public['products'][ $cart_item_key ] ) ) {
+			$current_price    = !empty( $dmfwc_public['products'][ $cart_item_key ]['sale_price'] ) ? $dmfwc_public['products'][ $cart_item_key ]['sale_price'] : $dmfwc_public['products'][ $cart_item_key ]['original_price'];
+			$discounted_price = $dmfwc_public['products'][ $cart_item_key ]['discounted_price'] ?? '';
+
 			if( '' !== $discounted_price ) {
-				if( $dmfwc_public['products'][ $product_id ]['original_price'] !== $discounted_price ) {
+				if( $dmfwc_public['products'][ $cart_item_key ]['original_price'] !== $discounted_price ) {
 					$price_html = wc_format_sale_price( $current_price, $discounted_price );
 				} else {
 					$price_html = wc_price( $current_price );
@@ -1003,12 +1485,10 @@ class DMFWC_Public {
 			return $product_subtotal;
 		}
 		
-		$product_id = !empty( $cart_item['variation_id'] ) ? $cart_item['variation_id'] : $cart_item['product_id'];
-		
-		if( !empty( $dmfwc_public['products'][ $product_id ] ) ) {
-			$current_price    = !empty( $dmfwc_public['products'][ $product_id ]['sale_price'] ) ? $dmfwc_public['products'][ $product_id ]['sale_price'] : $dmfwc_public['products'][ $product_id ]['original_price'];
-			$discounted_price = $dmfwc_public['products'][ $product_id ]['discounted_price'] ?? '';
-			
+		if( !empty( $dmfwc_public['products'][ $cart_item_key ] ) ) {
+			$current_price    = !empty( $dmfwc_public['products'][ $cart_item_key ]['sale_price'] ) ? $dmfwc_public['products'][ $cart_item_key ]['sale_price'] : $dmfwc_public['products'][ $cart_item_key ]['original_price'];
+			$discounted_price = $dmfwc_public['products'][ $cart_item_key ]['discounted_price'] ?? '';
+
 			if( '' !== $discounted_price ) {
 				$product_subtotal = wc_format_sale_price( $current_price * $cart_item['quantity'], $discounted_price * $cart_item['quantity'] );
 			}
@@ -1021,6 +1501,11 @@ class DMFWC_Public {
 	 * Modifies the price HTML of a product based on any active discounts and their
 	 * respective conditions and actions.
 	 *
+	 * The base is the sale price when one is set, falling back to the regular price - the same
+	 * resolution apply_product_discount() uses, so the figure quoted here is the figure the cart
+	 * goes on to charge. Reading get_regular_price() instead had a 10% rule advertise 28.80 on a
+	 * 32/26 product while the cart charged 23.40.
+	 *
 	 * @param string     $price_html The original HTML representation of the product price.
 	 * @param WC_Product $product The product object whose price information is being processed.
 	 *
@@ -1032,15 +1517,16 @@ class DMFWC_Public {
 			return $price_html;
 		}
 		
-		$active_discounts = $this->active_discounts;
+		$active_discounts = $this->get_active_discounts();
 		
 		if( empty( $active_discounts ) ) {
 			return $price_html;
 		}
 		
 		$product_id     = $product->get_id();
-		$original_price = $product->get_regular_price();
-		
+		$sale_price     = $product->get_sale_price();
+		$original_price = !empty( $sale_price ) ? $sale_price : $product->get_regular_price();
+
 		if( '' === $original_price ) {
 			$original_price = preg_match( '/&nbsp;([0-9\.]+)/', $price_html, $matches ) ? $matches[1] : 0;
 			
@@ -1052,7 +1538,6 @@ class DMFWC_Public {
 		$final_product_price = 0;
 		
 		foreach( $active_discounts as $active_discount ) {
-			// Visibility belongs to the discount, not individual actions — check once per discount.
 			if( !$this->check_discount_visibility( $active_discount ) ) {
 				continue;
 			}
@@ -1075,7 +1560,7 @@ class DMFWC_Public {
 				} elseif( isset( $action[ $product_id ] ) && 'product-fixed' === $action_type ) {
 					$final_product_price += $action[ $product_id ]['amount'];
 				} elseif( isset( $action[ $product_id ] ) && 'product-percentage' === $action_type ) {
-					$final_product_price += $product->get_price() * $action[ $product_id ]['amount'] / 100;
+					$final_product_price += $original_price * $action[ $product_id ]['amount'] / 100;
 				}
 			}
 		}
@@ -1109,7 +1594,7 @@ class DMFWC_Public {
 	 * @return string Returns the updated CSS class string with "dmfwc" appended.
 	 */
 	public function item_class( string $cart_item_class, $cart_item, string $cart_item_key ): string {
-		if( !empty( $this->active_discounts ) ) {
+		if( !empty( $this->get_active_discounts() ) ) {
 			$cart_item_class .= ' dmfwc';
 		}
 		
@@ -1123,6 +1608,12 @@ class DMFWC_Public {
 	 * totals. It determines whether the item qualifies for the discount based on
 	 * the specified rules.
 	 *
+	 * The "products already on sale" policy is a hard gate ahead of the condition rows rather
+	 * than a row of its own, because under 'or' logic any single matching row would otherwise
+	 * re-admit an item the rule was told to skip. Every caller therefore honours it from one
+	 * place - before_calculate_totals() for the price charged, get_price_html() and
+	 * available_variation() for the price displayed, and build_bulk_tiers() for the bulk table.
+	 *
 	 * @param array $active_discount An associative array of the active discount
 	 *                                information, including conditions like
 	 *                                'products', 'categories', 'start_date',
@@ -1134,25 +1625,65 @@ class DMFWC_Public {
 	 *              otherwise, returns false.
 	 */
 	public function check_product_discount_conditions( array $active_discount, $cart_item_or_product, array $prebuilt_cart_product_ids = [], float $prebuilt_cart_subtotal = 0.0, float $prebuilt_cart_total = 0.0 ): bool {
-		if( is_array( $cart_item_or_product ) ) {
-			$product_id = !empty( $cart_item_or_product['variation_id'] ) ? $cart_item_or_product['variation_id'] : $cart_item_or_product['product_id'];
-		} else {
-			if( $cart_item_or_product->is_type( 'variation' ) ) {
-				$product_id = $cart_item_or_product->get_variation_id();
-			} else {
-				$product_id = $cart_item_or_product->get_id();
+		if( !WC()->cart instanceof WC_Cart ) {
+			return false;
+		}
+
+		if( !DMFWC_Helper::discount_includes_on_sale( $active_discount ) ) {
+			$on_sale_product = is_array( $cart_item_or_product ) ? ( $cart_item_or_product['data'] ?? null ) : $cart_item_or_product;
+
+			if( $on_sale_product instanceof WC_Product && $on_sale_product->is_on_sale() ) {
+				return false;
 			}
 		}
-		
-		if( empty( $active_discount['conditions'] ) ) {
+
+		if( is_array( $cart_item_or_product ) ) {
+			$product_id        = !empty( $cart_item_or_product['variation_id'] ) ? $cart_item_or_product['variation_id'] : $cart_item_or_product['product_id'];
+			$parent_product_id = $cart_item_or_product['product_id'] ?? $product_id;
+		} else {
+			if( $cart_item_or_product->is_type( 'variation' ) ) {
+				$product_id        = $cart_item_or_product->get_id();
+				$parent_product_id = $cart_item_or_product->get_parent_id();
+			} else {
+				$product_id        = $cart_item_or_product->get_id();
+				$parent_product_id = $product_id;
+			}
+		}
+
+		$condition_rows = DMFWC_Helper::get_condition_rows( $active_discount );
+
+		if( empty( $condition_rows ) ) {
 			return true;
 		}
-		
+
 		$conditions_logic = $active_discount['conditions_logic'] ?? 'and';
 		$filter_results   = [];
-		
-		foreach( $active_discount['conditions'] as $condition_name => $condition_values ) {
-			// Scheduling conditions always use AND (hard gate regardless of logic setting).
+
+		$context             = new DMFWC_Discount_Context(
+			DMFWC_Discount_Context::SCOPE_PRODUCT,
+			[
+				'product_id'        => $product_id,
+				'parent_product_id' => $parent_product_id,
+				'cart_product_ids'  => $prebuilt_cart_product_ids,
+				'cart_subtotal'     => $prebuilt_cart_subtotal,
+				'cart_total'        => $prebuilt_cart_total,
+				'conditions_logic'  => $conditions_logic,
+			]
+		);
+		$conditions_registry = DMFWC_Engine_Bootstrap::conditions();
+
+		foreach( $condition_rows as $condition_row ) {
+			$condition_name   = $condition_row['type'];
+			$condition_values = $condition_row['values'];
+
+			$handler = $conditions_registry->get( $condition_name );
+
+			if ( null !== $handler ) {
+				$filter_results[] = $handler->matches( $condition_values, $context );
+
+				continue;
+			}
+
 			if( 'start_date' === $condition_name ) {
 				if( current_time( 'timestamp' ) < strtotime( $condition_values ) ) {
 					return false;
@@ -1169,147 +1700,9 @@ class DMFWC_Public {
 				continue;
 			}
 			
-			$result = true;
-			
-			switch( $condition_name ) {
-				case 'products':
-				{
-					$product_ids        = array_keys( $condition_values );
-					$exclude_or_include = array_pop( $condition_values );
-					
-					if( !empty( $prebuilt_cart_product_ids ) ) {
-						$cart_product_ids = $prebuilt_cart_product_ids;
-					} else {
-						$cart_product_ids = [];
-						
-						foreach( WC()->cart->get_cart() as $ci ) {
-							$cart_product_ids[] = $ci['product_id'];
-							$cart_product_ids[] = $ci['variation_id'];
-						}
-					}
-					
-					if( 'include' === $exclude_or_include && empty( array_intersect( $product_ids, $cart_product_ids ) ) ) {
-						$result = false;
-					} elseif( 'exclude' === $exclude_or_include && !empty( array_intersect( $product_ids, $cart_product_ids ) ) ) {
-						$result = false;
-					}
-					
-					break;
-				}
-				case 'product-category':
-				{
-					foreach( $condition_values as $cat_id => $exclude_or_include ) {
-						$has_term = has_term( $cat_id, 'product_cat', $product_id );
-						
-						if( $has_term && 'exclude' === $exclude_or_include ) {
-							$result = false;
-						} elseif( !$has_term && 'include' === $exclude_or_include ) {
-							$result = false;
-						}
-					}
-					
-					break;
-				}
-				case 'product-tag':
-				{
-					foreach( $condition_values as $tag_id => $exclude_or_include ) {
-						$has_term = has_term( $tag_id, 'product_tag', $product_id );
-						
-						if( $has_term && 'exclude' === $exclude_or_include ) {
-							$result = false;
-						} elseif( !$has_term && 'include' === $exclude_or_include ) {
-							$result = false;
-						}
-					}
-					
-					break;
-				}
-				case 'cart-subtotal':
-				{
-					$value    = $condition_values['value'] ?? '';
-					$operator = $condition_values['operator'] ?? '';
-					
-					if( $prebuilt_cart_subtotal > 0 ) {
-						$cart_subtotal = $prebuilt_cart_subtotal;
-					} else {
-						$cart_subtotal = WC()->cart->get_subtotal();
-						
-						if( empty( $cart_subtotal ) ) {
-							$cart_subtotal = 0;
-							
-							foreach( WC()->cart->get_cart() as $ci ) {
-								$cart_subtotal += $ci['data']->get_price() * $ci['quantity'];
-							}
-						}
-					}
-					
-					$result = $this->compare_numeric( $cart_subtotal, $operator, (float) $value );
-					
-					break;
-				}
-				case 'cart-total':
-				{
-					$value    = $condition_values['value'] ?? '';
-					$operator = $condition_values['operator'] ?? '';
-					
-					if( $prebuilt_cart_total > 0 ) {
-						$cart_total = $prebuilt_cart_total;
-					} else {
-						$cart_total = WC()->cart->get_total( 'edit' );
-						
-						if( empty( $cart_total ) ) {
-							$cart_total = 0.0;
-							
-							foreach( WC()->cart->get_cart() as $ci ) {
-								$cart_total += (float) $ci['data']->get_price() * (int) $ci['quantity'];
-							}
-						}
-					}
-					
-					$result = $this->compare_numeric( $cart_total, $operator, (float) $value );
-					
-					break;
-				}
-				case 'user-logged-in':
-				{
-					$include_exclude = $condition_values;
-					$logged_in       = is_user_logged_in();
-					
-					if( 'include' === $include_exclude && !$logged_in ) {
-						$result = false;
-					} elseif( 'exclude' === $include_exclude && $logged_in ) {
-						$result = false;
-					}
-					
-					break;
-				}
-				case 'cart-quantity':
-				{
-					$value         = $condition_values['value'] ?? '';
-					$operator      = $condition_values['operator'] ?? '';
-					$cart_quantity = WC()->cart->get_cart_contents_count();
-					
-					$result = $this->compare_numeric( $cart_quantity, $operator, (float) $value );
-					
-					break;
-				}
-				case 'cart-distinct-items':
-				{
-					$value          = $condition_values['value'] ?? '';
-					$operator       = $condition_values['operator'] ?? '';
-					$distinct_count = count( array_unique( wp_list_pluck( WC()->cart->get_cart(), 'product_id' ) ) );
-					
-					$result = $this->compare_numeric( $distinct_count, $operator, (float) $value );
-					
-					break;
-				}
-				default:
-				{
-					break;
-				}
-			}
-			
-			$filter_results[] = $result;
+			$external_result = apply_filters( DMFWC::$DMFWC_PLUGIN_SLUG . '_evaluate_condition_row', null, $condition_name, $condition_values, $context, $active_discount );
+
+			$filter_results[] = ( null === $external_result ) ? false : (bool) $external_result;
 		}
 		
 		if( empty( $filter_results ) ) {
@@ -1337,15 +1730,41 @@ class DMFWC_Public {
 	 *              false otherwise.
 	 */
 	public function check_cart_discount_conditions( array $active_discount, float $prebuilt_cart_subtotal = 0.0, float $prebuilt_cart_total = 0.0 ): bool {
-		if( empty( $active_discount['conditions'] ) ) {
+		if( !WC()->cart instanceof WC_Cart ) {
+			return false;
+		}
+
+		$condition_rows = DMFWC_Helper::get_condition_rows( $active_discount );
+
+		if( empty( $condition_rows ) ) {
 			return true;
 		}
-		
+
 		$conditions_logic = $active_discount['conditions_logic'] ?? 'and';
 		$filter_results   = [];
-		
-		foreach( $active_discount['conditions'] as $condition_name => $condition_values ) {
-			// Scheduling conditions always use AND.
+
+		$context             = new DMFWC_Discount_Context(
+			DMFWC_Discount_Context::SCOPE_CART,
+			[
+				'cart_subtotal'    => $prebuilt_cart_subtotal,
+				'cart_total'       => $prebuilt_cart_total,
+				'conditions_logic' => $conditions_logic,
+			]
+		);
+		$conditions_registry = DMFWC_Engine_Bootstrap::conditions();
+
+		foreach( $condition_rows as $condition_row ) {
+			$condition_name   = $condition_row['type'];
+			$condition_values = $condition_row['values'];
+
+			$handler = $conditions_registry->get( $condition_name );
+
+			if ( null !== $handler ) {
+				$filter_results[] = $handler->matches( $condition_values, $context );
+
+				continue;
+			}
+
 			if( 'start_date' === $condition_name ) {
 				if( current_time( 'timestamp' ) < strtotime( $condition_values ) ) {
 					return false;
@@ -1362,181 +1781,9 @@ class DMFWC_Public {
 				continue;
 			}
 			
-			$result = true;
-			
-			switch( $condition_name ) {
-				case 'products':
-				{
-					$product_ids        = array_keys( $condition_values );
-					$exclude_or_include = array_pop( $condition_values );
-					
-					$cart_product_ids = [];
-					
-					foreach( WC()->cart->get_cart() as $ci ) {
-						$cart_product_ids[] = $ci['product_id'];
-						$cart_product_ids[] = $ci['variation_id'];
-					}
-					
-					if( 'include' === $exclude_or_include && empty( array_intersect( $product_ids, $cart_product_ids ) ) ) {
-						$result = false;
-					} elseif( 'exclude' === $exclude_or_include && !empty( array_intersect( $product_ids, $cart_product_ids ) ) ) {
-						$result = false;
-					}
-					
-					break;
-				}
-				case 'product-category':
-				{
-					foreach( $condition_values as $cat_id => $exclude_or_include ) {
-						if( 'exclude' === $exclude_or_include ) {
-							foreach( WC()->cart->get_cart() as $ci ) {
-								if( has_term( (int) $cat_id, 'product_cat', (int) $ci['product_id'] ) ) {
-									$result = false;
-									
-									break;
-								}
-							}
-						} elseif( 'include' === $exclude_or_include ) {
-							$found = false;
-							
-							foreach( WC()->cart->get_cart() as $ci ) {
-								if( has_term( (int) $cat_id, 'product_cat', (int) $ci['product_id'] ) ) {
-									$found = true;
-									
-									break;
-								}
-							}
-							
-							if( !$found ) {
-								$result = false;
-							}
-						}
-					}
-					
-					break;
-				}
-				case 'product-tag':
-				{
-					foreach( $condition_values as $tag_id => $exclude_or_include ) {
-						if( 'exclude' === $exclude_or_include ) {
-							foreach( WC()->cart->get_cart() as $ci ) {
-								if( has_term( (int) $tag_id, 'product_tag', (int) $ci['product_id'] ) ) {
-									$result = false;
-									
-									break;
-								}
-							}
-						} elseif( 'include' === $exclude_or_include ) {
-							$found = false;
-							
-							foreach( WC()->cart->get_cart() as $ci ) {
-								if( has_term( (int) $tag_id, 'product_tag', (int) $ci['product_id'] ) ) {
-									$found = true;
-									
-									break;
-								}
-							}
-							
-							if( !$found ) {
-								$result = false;
-							}
-						}
-					}
-					
-					break;
-				}
-				case 'cart-subtotal':
-				{
-					$value    = $condition_values['value'] ?? '';
-					$operator = $condition_values['operator'] ?? '';
-					
-					if( $prebuilt_cart_subtotal > 0 ) {
-						$cart_subtotal = $prebuilt_cart_subtotal;
-					} else {
-						$cart_subtotal = WC()->cart->get_subtotal();
-						
-						if( empty( $cart_subtotal ) ) {
-							$cart_subtotal = 0;
-							
-							foreach( WC()->cart->get_cart() as $ci ) {
-								$cart_subtotal += $ci['data']->get_price() * $ci['quantity'];
-							}
-						}
-					}
-					
-					$result = $this->compare_numeric( $cart_subtotal, $operator, (float) $value );
-					
-					break;
-				}
-				case 'cart-total':
-				{
-					$value    = $condition_values['value'] ?? '';
-					$operator = $condition_values['operator'] ?? '';
-					
-					if( $prebuilt_cart_total > 0 ) {
-						$cart_total = $prebuilt_cart_total;
-					} else {
-						$cart_total = WC()->cart->get_total( 'edit' );
-						
-						if( empty( $cart_total ) ) {
-							$cart_total = 0.0;
-							
-							foreach( WC()->cart->get_cart() as $ci ) {
-								$cart_total += (float) $ci['line_total'] + (float) $ci['line_tax'];
-							}
-						}
-						
-						$shipping_total = WC()->cart->get_shipping_total();
-						
-						if( $shipping_total > 0 ) {
-							$cart_total -= $shipping_total;
-						}
-					}
-					
-					$result = $this->compare_numeric( $cart_total, $operator, (float) $value );
-					
-					break;
-				}
-				case 'user-logged-in':
-				{
-					$include_exclude = $condition_values;
-					$logged_in       = is_user_logged_in();
-					
-					if( 'include' === $include_exclude && !$logged_in ) {
-						$result = false;
-					} elseif( 'exclude' === $include_exclude && $logged_in ) {
-						$result = false;
-					}
-					
-					break;
-				}
-				case 'cart-quantity':
-				{
-					$value         = $condition_values['value'] ?? '';
-					$operator      = $condition_values['operator'] ?? '';
-					$cart_quantity = WC()->cart->get_cart_contents_count();
-					
-					$result = $this->compare_numeric( $cart_quantity, $operator, (float) $value );
-					
-					break;
-				}
-				case 'cart-distinct-items':
-				{
-					$value          = $condition_values['value'] ?? '';
-					$operator       = $condition_values['operator'] ?? '';
-					$distinct_count = count( array_unique( wp_list_pluck( WC()->cart->get_cart(), 'product_id' ) ) );
-					
-					$result = $this->compare_numeric( $distinct_count, $operator, (float) $value );
-					
-					break;
-				}
-				default:
-				{
-					break;
-				}
-			}
-			
-			$filter_results[] = $result;
+			$external_result = apply_filters( DMFWC::$DMFWC_PLUGIN_SLUG . '_evaluate_condition_row', null, $condition_name, $condition_values, $context, $active_discount );
+
+			$filter_results[] = ( null === $external_result ) ? false : (bool) $external_result;
 		}
 		
 		if( empty( $filter_results ) ) {
@@ -1552,6 +1799,8 @@ class DMFWC_Public {
 	
 	/**
 	 * Evaluates a numeric comparison using an operator string.
+	 * Delegates to DMFWC_Numeric_Comparator, which owns the operator semantics - notably that
+	 * `equals` is a tolerance test rather than a float identity test.
 	 *
 	 * @param float  $actual The actual value (e.g. cart subtotal).
 	 * @param string $operator One of equal, not_equals, greater_than, greater_than_or_equal_to, less_than, less_than_or_equal_to.
@@ -1560,22 +1809,7 @@ class DMFWC_Public {
 	 * @return bool Result of the comparison.
 	 */
 	private function compare_numeric( float $actual, string $operator, float $expected ): bool {
-		switch( $operator ) {
-			case 'equals':
-				return $actual === $expected;
-			case 'not_equals':
-				return $actual !== $expected;
-			case 'greater_than':
-				return $actual > $expected;
-			case 'greater_than_or_equal_to':
-				return $actual >= $expected;
-			case 'less_than':
-				return $actual < $expected;
-			case 'less_than_or_equal_to':
-				return $actual <= $expected;
-			default:
-				return false;
-		}
+		return DMFWC_Numeric_Comparator::compare( $actual, $operator, $expected );
 	}
 	
 	/**
@@ -1583,6 +1817,15 @@ class DMFWC_Public {
 	 * When specific methods are selected, only those rates are zeroed.
 	 * When no specific methods are configured (or the old boolean `true` is stored), all rates are zeroed.
 	 * Hooked to woocommerce_package_rates.
+	 *
+	 * What the rate cost was, and which rule waived it, are recorded on the rate itself before it
+	 * is overwritten - shipping_method_full_label() has no other way back to either figure, and a
+	 * rate that was already free is indistinguishable from one this plugin made free once the cost
+	 * is gone. Rate meta rather than the session because WooCommerce caches calculated rates and
+	 * only re-runs this filter when the package changes, so a session copy would go stale while
+	 * the cached rate objects did not. The keys are underscore-prefixed so that
+	 * WC_Order_Item::get_formatted_meta_data() keeps them off the order screen, since rate meta is
+	 * copied onto the order's shipping line at checkout.
 	 *
 	 * @param array $rates Array of WC_Shipping_Rate objects keyed by rate ID.
 	 * @param array $package The shipping package.
@@ -1593,23 +1836,111 @@ class DMFWC_Public {
 		if( !WC()->session ) {
 			return $rates;
 		}
-		
+
 		$free_shipping = WC()->session->get( 'dmfwc_free_shipping' );
-		
+
 		if( false === $free_shipping || null === $free_shipping ) {
 			return $rates;
 		}
-		
+
 		foreach( $rates as $rate_id => $rate ) {
 			if( true === $free_shipping || $this->is_rate_in_free_shipping_methods( $rate_id, (array) $free_shipping ) ) {
+				$original_cost = (float) $rates[ $rate_id ]->cost;
+
+				if( $original_cost > 0.0 ) {
+					$rule_title = $this->get_free_shipping_rule_title( (string) $rate_id );
+
+					$rates[ $rate_id ]->add_meta_data( '_dmfwc_free_shipping', wc_format_decimal( $original_cost ) );
+					$rates[ $rate_id ]->add_meta_data( '_dmfwc_free_shipping_tax', wc_format_decimal( array_sum( (array) $rates[ $rate_id ]->taxes ) ) );
+
+					if( '' !== $rule_title ) {
+						$rates[ $rate_id ]->add_meta_data( '_dmfwc_free_shipping_rule', $rule_title );
+					}
+				}
+
 				$rates[ $rate_id ]->cost  = 0;
 				$rates[ $rate_id ]->taxes = [];
 			}
 		}
-		
+
 		return $rates;
 	}
-	
+
+	/**
+	 * Names the rule that waived a given shipping rate.
+	 * The first rule covering the rate wins - when several waive the same one the customer is
+	 * only told once, and there is no meaningful order to prefer between them.
+	 *
+	 * @param string $rate_id WooCommerce shipping rate ID.
+	 *
+	 * @return string The rule title, or an empty string when no rule claims the rate.
+	 */
+	private function get_free_shipping_rule_title( string $rate_id ): string {
+		$rules = WC()->session->get( 'dmfwc_free_shipping_rules' );
+
+		if( !is_array( $rules ) ) {
+			return '';
+		}
+
+		foreach( $rules as $rule ) {
+			$methods = $rule['methods'] ?? true;
+
+			if( true === $methods || $this->is_rate_in_free_shipping_methods( $rate_id, (array) $methods ) ) {
+				return (string) ( $rule['title'] ?? '' );
+			}
+		}
+
+		return '';
+	}
+
+	/**
+	 * Marks a shipping row the plugin made free, so the customer can see that an offer did it.
+	 * Hooked to woocommerce_cart_shipping_method_full_label, the filter core applies at the exact
+	 * point it would have appended the rate's cost (wc_cart_totals_shipping_method_label()) - and
+	 * appends nothing to a zero-cost rate, which is why an offered rate and a genuinely free one
+	 * render identically without this.
+	 * Only rates carrying the meta written by apply_free_shipping() are touched, so a Free
+	 * shipping or Local pickup method that always cost nothing is left alone, and so is a rate
+	 * Pro's partial shipping actions discounted - Pro renders those itself on this same filter and
+	 * bails on anything already down to zero, so the two never both claim a row.
+	 * The markup is deliberately the one Pro emits, down to rebuilding from get_label() rather
+	 * than appending to the label core passed in.
+	 *
+	 * @param string $label The label core built for this rate.
+	 * @param mixed  $rate  The rate being labelled.
+	 *
+	 * @return string
+	 */
+	public function shipping_method_full_label( string $label, $rate ): string {
+		if( !$rate instanceof WC_Shipping_Rate ) {
+			return $label;
+		}
+
+		$meta = $rate->get_meta_data();
+
+		if( empty( $meta['_dmfwc_free_shipping'] ) ) {
+			return $label;
+		}
+
+		$original_cost = (float) $meta['_dmfwc_free_shipping'];
+
+		if( $original_cost <= 0.0 ) {
+			return $label;
+		}
+
+		if( WC()->cart && WC()->cart->display_prices_including_tax() ) {
+			$original_cost += (float) ( $meta['_dmfwc_free_shipping_tax'] ?? 0 );
+		}
+
+		$label = $rate->get_label() . ': ' . wc_format_sale_price( $original_cost, 0 );
+
+		if( !empty( $meta['_dmfwc_free_shipping_rule'] ) ) {
+			$label .= ' <small class="dmfwc-shipping-rule">' . esc_html( (string) $meta['_dmfwc_free_shipping_rule'] ) . '</small>';
+		}
+
+		return $label;
+	}
+
 	/**
 	 * Checks whether a WooCommerce rate ID matches any stored free-shipping method ID.
 	 * Stored format: "zone_id:method_id:instance_id" (e.g. "3:flat_rate:11").
@@ -1622,7 +1953,7 @@ class DMFWC_Public {
 	 */
 	private function is_rate_in_free_shipping_methods( string $rate_id, array $methods ): bool {
 		if( empty( $methods ) ) {
-			return true; // Empty = apply to all.
+			return true;
 		}
 		
 		foreach( $methods as $method ) {
@@ -1639,8 +1970,15 @@ class DMFWC_Public {
 	
 	/**
 	 * Outputs a "You saved" line in WooCommerce order confirmation emails.
-	 * Reads the _dmfwc_you_saved order meta saved at checkout.
 	 * Hooked to woocommerce_email_order_meta.
+	 *
+	 * Reads _dmfwc_you_saved_gross first, so the email repeats the figure the customer was shown at
+	 * checkout rather than the ex-tax one the reports aggregate - on a store displaying prices
+	 * excluding tax the two differ by the tax on the savings, and a customer told 11.80 at checkout
+	 * should not be told 10.00 an hour later. Orders placed before that meta existed carry only
+	 * _dmfwc_you_saved, which is why the older key is still read as a fallback.
+	 * The rounding option and the label filter are applied here as well as in the cart partial, for
+	 * the same reason: a customization that changes one figure should change both.
 	 *
 	 * @param WC_Order $order The order object.
 	 * @param bool     $sent_to_admin Whether the email is for the admin.
@@ -1650,18 +1988,28 @@ class DMFWC_Public {
 	 * @return void
 	 */
 	public function email_order_meta( WC_Order $order, bool $sent_to_admin, bool $plain_text, WC_Email $email ): void {
-		$you_saved = (float) $order->get_meta( '_dmfwc_you_saved', true );
-		
+		$you_saved = (float) $order->get_meta( '_dmfwc_you_saved_gross', true );
+
+		if( $you_saved <= 0 ) {
+			$you_saved = (float) $order->get_meta( '_dmfwc_you_saved', true );
+		}
+
 		if( $you_saved <= 0 ) {
 			return;
 		}
-		
+
+		if( get_option( DMFWC::$DMFWC_PLUGIN_SLUG . '_you_saved_round', false ) ) {
+			$you_saved = round( $you_saved );
+		}
+
 		$label = get_option( DMFWC::$DMFWC_PLUGIN_SLUG . '_you_saved_custom_text', '' );
-		
+
 		if( empty( $label ) ) {
 			$label = __( 'You saved', 'discount-master-for-woocommerce' );
 		}
-		
+
+		$label = (string) apply_filters( 'dmfwc_you_saved_custom_text', $label );
+
 		if( $plain_text ) {
 			echo esc_html( $label ) . ': ' . esc_html( wp_strip_all_tags( wc_price( $you_saved ) ) ) . "\n";
 		} else {
@@ -1671,6 +2019,12 @@ class DMFWC_Public {
 	
 	/**
 	 * Modifies the available variations data by applying active discounts to the price.
+	 *
+	 * Each variation is scored against the rule's own conditions before its price is touched.
+	 * Only visibility was checked before, so a rule limited to one category quoted a discount
+	 * on every variation in the shop; the on-sale policy rides in on the same check, and asking
+	 * it per variation is what keeps a part-discounted variable product accurate here, where
+	 * get_price_html() only ever sees the parent.
 	 *
 	 * @param array $args An associative array containing variation data, including price
 	 *                    and variation ID, passed for price modification based on discounts.
@@ -1683,17 +2037,27 @@ class DMFWC_Public {
 			return $args;
 		}
 		
-		$active_discounts = $this->active_discounts;
-		
+		$active_discounts = $this->get_active_discounts();
+
 		if( empty( $active_discounts ) ) {
 			return $args;
 		}
-		
+
+		$variation = wc_get_product( $args['variation_id'] ?? 0 );
+
+		if( !$variation ) {
+			return $args;
+		}
+
 		foreach( $active_discounts as $active_discount ) {
 			if( !$this->check_discount_visibility( $active_discount ) ) {
 				continue;
 			}
-			
+
+			if( !$this->check_product_discount_conditions( $active_discount, $variation ) ) {
+				continue;
+			}
+
 			if( !empty( $active_discount['actions'] ) ) {
 				foreach( $active_discount['actions'] as $action => $products ) {
 					switch( $action ) {
@@ -1711,7 +2075,7 @@ class DMFWC_Public {
 										$args['price_html'] = wc_format_sale_price( $args['display_price'], $new_price );
 									} else {
 										if( (int) $args['variation_id'] === (int) $product_id ) {
-											$new_price = $product['product_price'] - $product['amount'];
+											$new_price = $args['display_price'] - $product['amount'];
 											
 											if( $new_price < 0 ) {
 												$new_price = 0;
@@ -1739,7 +2103,7 @@ class DMFWC_Public {
 										$args['price_html'] = wc_format_sale_price( $args['display_price'], $new_price );
 									} else {
 										if( (int) $args['variation_id'] === (int) $product_id ) {
-											$new_price = $product['product_price'] - ( $product['product_price'] * $product['amount'] / 100 );
+											$new_price = $args['display_price'] - ( $args['display_price'] * $product['amount'] / 100 );
 											
 											if( $new_price < 0 ) {
 												$new_price = 0;
@@ -1763,9 +2127,10 @@ class DMFWC_Public {
 	
 	/**
 	 * Renders a bulk discount pricing table on single product pages.
-	 * Builds tier rows from active product-tiered, bogo-percentage, and bogo-free actions
-	 * that target the current product and have the bulk_table visibility flag enabled.
-	 * Prioritizes product-tiered actions, then falls back to BOGO actions.
+	 * Simple products render one tier list. Variable products render one list per
+	 * purchasable variation, all but the default hidden, which dmfwc-public.js swaps
+	 * on found_variation - prices stay formatted server side so currency and tax
+	 * display need no counterpart in JS.
 	 * Hooked to woocommerce_single_product_summary at priority 25.
 	 *
 	 * @return void
@@ -1774,103 +2139,169 @@ class DMFWC_Public {
 		if( !is_product() ) {
 			return;
 		}
-		
+
 		$product = wc_get_product( get_the_ID() );
-		
-		if( !$product || $product->is_type( 'variable' ) ) {
+
+		if( !$product ) {
 			return;
 		}
-		
-		$product_id       = $product->get_id();
-		$product_price    = (float) $product->get_price();
+
+		$tier_sets            = [];
+		$default_variation_id = 0;
+		$default_price        = null;
+
+		if( $product->is_type( 'variable' ) ) {
+			foreach( $product->get_children() as $variation_id ) {
+				$variation = wc_get_product( $variation_id );
+
+				if( !$variation || !$variation->is_purchasable() ) {
+					continue;
+				}
+
+				$variation_price = (float) $variation->get_price();
+				$variation_tiers = $this->build_bulk_tiers( $variation_price, [ $variation_id, $product->get_id() ] );
+
+				if( empty( $variation_tiers ) ) {
+					continue;
+				}
+
+				$tier_sets[ $variation_id ] = $variation_tiers;
+
+				if( null === $default_price || $variation_price < $default_price ) {
+					$default_price        = $variation_price;
+					$default_variation_id = $variation_id;
+				}
+			}
+		} else {
+			$simple_tiers = $this->build_bulk_tiers( (float) $product->get_price(), [ $product->get_id() ] );
+
+			if( !empty( $simple_tiers ) ) {
+				$tier_sets[0] = $simple_tiers;
+			}
+		}
+
+		if( empty( $tier_sets ) ) {
+			return;
+		}
+
+		include DMFWC::$DMFWC_PLUGIN_DIR_PATH . 'public/partials/bulk-table.php';
+	}
+
+	/**
+	 * Resolves a discount action entry for the product a bulk table is being built for.
+	 * Ids are matched in the order given, so a variation carrying no targeting of its own
+	 * inherits the entry assigned to its parent product.
+	 *
+	 * @param array  $actions     Action set of a single discount.
+	 * @param string $action_type Action key to look up.
+	 * @param array  $target_ids  Product ids to match, most specific first.
+	 *
+	 * @return array|null Entry data, plus whether it matched an id rather than the "all" bucket.
+	 */
+	private function get_bulk_action_entry( array $actions, string $action_type, array $target_ids ): ?array {
+		if( empty( $actions[ $action_type ] ) ) {
+			return null;
+		}
+
+		if( isset( $actions[ $action_type ]['all'] ) ) {
+			return [
+				'data'  => $actions[ $action_type ]['all'],
+				'by_id' => false,
+			];
+		}
+
+		foreach( $target_ids as $target_id ) {
+			if( isset( $actions[ $action_type ][ $target_id ] ) ) {
+				return [
+					'data'  => $actions[ $action_type ][ $target_id ],
+					'by_id' => true,
+				];
+			}
+		}
+
+		return null;
+	}
+
+	/**
+	 * Builds one sorted bulk table tier list for a single price point.
+	 * Prioritizes product-tiered actions, then tiered BOGO, then single BOGO actions.
+	 * Each rule is scored against the product's own conditions first, so the table advertises
+	 * only tiers the cart would honour - and stops advertising them for a product the rule
+	 * excludes because it is already on sale. $target_ids is most-specific-first, so its head
+	 * is the variation on a variable product and the product itself on a simple one.
+	 *
+	 * @param float $product_price Price the tier prices are calculated from.
+	 * @param array $target_ids    Product ids to match discount targeting against, most specific first.
+	 *
+	 * @return array
+	 */
+	private function build_bulk_tiers( float $product_price, array $target_ids ): array {
 		$tiers            = [];
 		$has_tiered_tiers = false;
-		
-		foreach( $this->active_discounts as $discount ) {
+		$bulk_product     = wc_get_product( $target_ids[0] ?? 0 );
+
+		if( !$bulk_product ) {
+			return $tiers;
+		}
+
+		foreach( $this->get_active_discounts() as $discount ) {
 			if( empty( $discount['visibility']['bulk_table'] ) ) {
 				continue;
 			}
-			
-			// Priority 1: product-tiered action
-			if( !empty( $discount['actions']['product-tiered'] ) ) {
-				$tier_data = null;
-				
-				if( isset( $discount['actions']['product-tiered']['all'] ) ) {
-					$tier_data = $discount['actions']['product-tiered']['all'];
-				} elseif( isset( $discount['actions']['product-tiered'][ $product_id ] ) ) {
-					$tier_data = $discount['actions']['product-tiered'][ $product_id ];
-				}
-				
-				if( null !== $tier_data && !empty( $tier_data['tiers'] ) ) {
-					foreach( $tier_data['tiers'] as $tier ) {
-						$tier_price = $product_price;
-						
-						if( 'percentage' === $tier['type'] ) {
-							$discount_amount = $product_price * $tier['amount'] / 100;
-							$tier_price      = max( 0, $product_price - $discount_amount );
-							/* translators: %s: discount percentage amount */
-							$discount_label = sprintf( __( '%s%% off', 'discount-master-for-woocommerce' ), number_format_i18n( $tier['amount'] ) );
-						} elseif( 'fixed' === $tier['type'] ) {
-							$tier_price     = max( 0, $product_price - $tier['amount'] );
-							$discount_label = wc_price( $tier['amount'] ) . ' ' . __( 'off', 'discount-master-for-woocommerce' );
-						} else {
-							continue;
-						}
-						
-						$tiers[] = [
-							'min_qty'    => $tier['min_qty'],
-							'label'      => $discount_label,
-							'price_html' => wc_format_sale_price( $product_price, $tier_price ),
-						];
-						
-						$has_tiered_tiers = true;
-					}
-					
-					// Skip BOGO processing if product-tiered was found
-					continue;
-				}
+
+			if( !$this->check_product_discount_conditions( $discount, $bulk_product ) ) {
+				continue;
 			}
-			
-			// Fallback: BOGO actions
-			foreach( [ 'bogo-percentage', 'bogo-free' ] as $action_type ) {
-				if( empty( $discount['actions'][ $action_type ] ) ) {
-					continue;
-				}
-				
-				$actions_list      = null;
-				$use_product_price = false;
-				
-				if( isset( $discount['actions'][ $action_type ]['all'] ) ) {
-					$actions_list = $discount['actions'][ $action_type ]['all'];
-				} elseif( isset( $discount['actions'][ $action_type ][ $product_id ] ) ) {
-					$actions_list      = $discount['actions'][ $action_type ][ $product_id ];
-					$use_product_price = true;
-				}
-				
-				if( null === $actions_list ) {
-					continue;
-				}
-				
-				foreach( $actions_list as $action_data ) {
-					if( $use_product_price ) {
-						$action_item_price = (float) ( $action_data['product_price'] ?? 0 );
-						$base_price        = $action_item_price > 0 ? $action_item_price : $product_price;
+
+			$actions = $discount['actions'] ?? [];
+
+			$tiered_entry = $this->get_bulk_action_entry( $actions, 'product-tiered', $target_ids );
+
+			if( null !== $tiered_entry && !empty( $tiered_entry['data']['tiers'] ) ) {
+				foreach( $tiered_entry['data']['tiers'] as $tier ) {
+					$tier_price = $product_price;
+
+					if( 'percentage' === $tier['type'] ) {
+						$discount_amount = $product_price * $tier['amount'] / 100;
+						$tier_price      = max( 0, $product_price - $discount_amount );
+						/* translators: %s: discount percentage amount */
+						$discount_label = sprintf( __( '%s%% off', 'discount-master-for-woocommerce' ), number_format_i18n( $tier['amount'] ) );
+					} elseif( 'fixed' === $tier['type'] ) {
+						$tier_price     = max( 0, $product_price - $tier['amount'] );
+						$discount_label = wc_price( $tier['amount'] ) . ' ' . __( 'off', 'discount-master-for-woocommerce' );
 					} else {
-						$base_price = $product_price;
+						continue;
 					}
-					
-					$bogo_qty = max( 1, (int) $action_data['bogo_quantity'] );
-					$amount   = (float) $action_data['amount'];
-					
-					if( 'bogo-free' === $action_type ) {
-						$bundle_original   = $bogo_qty * $base_price;
-						$bundle_discounted = max( 0.0, ( $bogo_qty - 1 ) * $base_price );
+
+					$tiers[] = [
+						'min_qty'    => $tier['min_qty'],
+						'label'      => $discount_label,
+						'price_html' => wc_format_sale_price( $product_price, $tier_price ),
+					];
+
+					$has_tiered_tiers = true;
+				}
+
+				continue;
+			}
+
+			$bogo_tiered_entry = $this->get_bulk_action_entry( $actions, 'bogo-tiered', $target_ids );
+
+			if( null !== $bogo_tiered_entry && !empty( $bogo_tiered_entry['data']['tiers'] ) ) {
+				$bogo_tier_list  = $bogo_tiered_entry['data']['tiers'];
+				$bogo_last_index = count( $bogo_tier_list ) - 1;
+
+				foreach( $bogo_tier_list as $bogo_index => $bogo_tier ) {
+					$bogo_qty = max( 1, (int) $bogo_tier['bogo_quantity'] );
+					$amount   = (float) $bogo_tier['amount'];
+
+					$bundle_original   = ( $bogo_qty + 1 ) * $product_price;
+					$bundle_discounted = $bogo_qty * $product_price + $product_price * ( 1.0 - $amount / 100.0 );
+
+					if( 100.0 === $amount ) {
 						/* translators: %d: minimum buy quantity to trigger the free item */
 						$discount_label = sprintf( __( 'Buy %d, get 1 free', 'discount-master-for-woocommerce' ), $bogo_qty );
 					} else {
-						$bundle_original   = ( $bogo_qty + 1 ) * $base_price;
-						$bundle_discounted = $bogo_qty * $base_price + $base_price * ( 1.0 - $amount / 100.0 );
-						
 						$discount_label = sprintf(
 						/* translators: 1: buy quantity, 2: discount percentage amount */
 							__( 'Buy %1$d get 1 at %2$s%% off', 'discount-master-for-woocommerce' ),
@@ -1878,9 +2309,56 @@ class DMFWC_Public {
 							number_format_i18n( $amount )
 						);
 					}
-					
+
 					$tiers[] = [
-						'min_qty'    => $bogo_qty,
+						'min_qty'    => $bogo_qty + 1,
+						'label'      => $discount_label,
+						'price_html' => wc_format_sale_price( $bundle_original, $bundle_discounted ),
+						'bogo'       => $bogo_index !== $bogo_last_index,
+					];
+				}
+
+				continue;
+			}
+
+			foreach( [ 'bogo-percentage', 'bogo-free' ] as $action_type ) {
+				$bogo_entry = $this->get_bulk_action_entry( $actions, $action_type, $target_ids );
+
+				if( null === $bogo_entry ) {
+					continue;
+				}
+
+				$actions_list      = $bogo_entry['data'];
+				$use_product_price = $bogo_entry['by_id'];
+
+				foreach( $actions_list as $action_data ) {
+					if( $use_product_price ) {
+						$action_item_price = (float) ( $action_data['product_price'] ?? 0 );
+						$base_price        = $action_item_price > 0 ? $action_item_price : $product_price;
+					} else {
+						$base_price = $product_price;
+					}
+
+					$bogo_qty = max( 1, (int) $action_data['bogo_quantity'] );
+					$amount   = 'bogo-free' === $action_type ? 100.0 : (float) $action_data['amount'];
+
+					$bundle_original   = ( $bogo_qty + 1 ) * $base_price;
+					$bundle_discounted = $bogo_qty * $base_price + $base_price * ( 1.0 - $amount / 100.0 );
+
+					if( 'bogo-free' === $action_type ) {
+						/* translators: %d: minimum buy quantity to trigger the free item */
+						$discount_label = sprintf( __( 'Buy %d, get 1 free', 'discount-master-for-woocommerce' ), $bogo_qty );
+					} else {
+						$discount_label = sprintf(
+						/* translators: 1: buy quantity, 2: discount percentage amount */
+							__( 'Buy %1$d get 1 at %2$s%% off', 'discount-master-for-woocommerce' ),
+							$bogo_qty,
+							number_format_i18n( $amount )
+						);
+					}
+
+					$tiers[] = [
+						'min_qty'    => $bogo_qty + 1,
 						'label'      => $discount_label,
 						'price_html' => wc_format_sale_price( $bundle_original, $bundle_discounted ),
 						'bogo'       => true,
@@ -1888,23 +2366,24 @@ class DMFWC_Public {
 				}
 			}
 		}
-		
+
 		if( empty( $tiers ) ) {
-			return;
+			return [];
 		}
-		
+
 		usort( $tiers, static function( array $a, array $b ): int {
 			return $a['min_qty'] <=> $b['min_qty'];
 		} );
-		
-		if( $has_tiered_tiers ) {
+
+		if( $has_tiered_tiers && 1 < (int) $tiers[0]['min_qty'] ) {
 			array_unshift( $tiers, [
 				'min_qty'    => 1,
 				'label'      => __( 'Regular price', 'discount-master-for-woocommerce' ),
 				'price_html' => wc_price( $product_price ),
+				'base'       => true,
 			] );
 		}
-		
-		include DMFWC::$DMFWC_PLUGIN_DIR_PATH . 'public/partials/bulk-table.php';
+
+		return $tiers;
 	}
 }
