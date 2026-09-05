@@ -2,8 +2,9 @@
 /**
  * Base class for condition handlers.
  *
- * Supplies sensible defaults so parse-only condition types (those evaluated by
- * the PRO add-on via filter) only need to implement slug() and parse().
+ * Supplies sensible defaults so a parse-only condition type - one that reads the admin
+ * form but leaves the scoring to a handler registered elsewhere - only needs to implement
+ * slug() and parse().
  *
  * @package    DMFWC
  * @subpackage DMFWC/includes/engine
@@ -14,22 +15,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Abstract condition handler with hard-gate and matches() defaults.
+ * Abstract condition handler with a matches() default.
  */
 abstract class DMFWC_Abstract_Condition implements DMFWC_Condition_Type {
 
 	/**
-	 * Most conditions are not hard gates.
-	 *
-	 * @return bool
-	 */
-	public function is_hard_gate(): bool {
-		return false;
-	}
-
-	/**
-	 * Default: pass. Parse-only conditions defer real evaluation to PRO via the
-	 * dmfwc_check_*_conditions filters, exactly as the legacy `default: true` did.
+	 * Default: pass. Kept so a parse-only condition type stays harmless if its scoring handler
+	 * is not registered, exactly as the legacy `default: true` did.
 	 *
 	 * @param mixed                  $condition_values Unused in the default handler.
 	 * @param DMFWC_Discount_Context $context          Unused in the default handler.

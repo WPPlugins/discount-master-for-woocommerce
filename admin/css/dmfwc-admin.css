@@ -630,6 +630,17 @@
     margin-block: 0;
 }
 
+/* Setting body lists */
+.dmfwc-admin-page .dmfwc-setting .pwp-form-card-body > .row > [class*="col-"] > ul {
+    padding-left: 18px;
+    list-style: disc;
+}
+
+.dmfwc-admin-page .dmfwc-setting .pwp-form-card-body > .row > [class*="col-"] > ol {
+    padding-left: 18px;
+    list-style: decimal;
+}
+
 /* Setting section headings */
 .dmfwc-admin-page .dmfwc-setting .pwp-form-card-body > .row > [class*="col-"] > hr {
     height: 0;
@@ -1733,6 +1744,11 @@
     border: none;
     font-size: 13px;
 }
+
+.pwp-app .pwp-modal.is-open {
+    display: block;
+}
+
 
 .pwp-app .flatpickr-time .numInputWrapper:hover,
 .pwp-app .flatpickr-time .numInputWrapper:active,

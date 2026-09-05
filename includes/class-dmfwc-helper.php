@@ -1757,13 +1757,9 @@ class DMFWC_Helper {
 					case 'shipping-zones':
 					{
 						$zones = $form_data[ $slug . '_discount_conditions_shipping_zones' ][ $k ] ?? '';
-
-						if ( empty( $zones ) ) {
-							break;
-						}
-
 						$zones = is_array( $zones ) ? $zones : explode( ',', (string) $zones );
-						$zones = array_filter( array_map( 'absint', $zones ) );
+						$zones = array_filter( array_map( 'trim', array_map( 'strval', $zones ) ), 'is_numeric' );
+						$zones = array_map( 'absint', $zones );
 
 						if ( empty( $zones ) ) {
 							break;

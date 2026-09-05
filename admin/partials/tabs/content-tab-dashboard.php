@@ -206,7 +206,7 @@ $feature_tables = [
 
 						<?php if( !$is_pro_active ) { ?>
                             <div class="dmfwc-dashboard-upgrade">
-                                <a href="https://precisionwp.net/product/dmfwc-pro" target="_blank" class="pwp-btn pwp-btn-primary"><?php esc_html_e( 'Upgrade to Pro →', 'discount-master-for-woocommerce' ); ?></a>
+                                <a href="https://precisionwp.net/product/discount-master-for-woocommerce/" target="_blank" class="pwp-btn pwp-btn-primary"><?php esc_html_e( 'Upgrade to Pro →', 'discount-master-for-woocommerce' ); ?></a>
                             </div>
 						<?php } ?>
                     </div>

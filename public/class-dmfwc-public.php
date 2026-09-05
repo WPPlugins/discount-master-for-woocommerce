@@ -119,7 +119,7 @@ class DMFWC_Public {
 	 * @param string $relative_path Asset path relative to this directory, e.g. 'js/dmfwc-public.js'.
 	 * @return string The asset's modification time, or the plugin version when it cannot be read.
 	 */
-	private function asset_version( string $relative_path ): string {
+	public function asset_version( string $relative_path ): string {
 		$path = plugin_dir_path( __FILE__ ) . $relative_path;
 
 		if( !is_readable( $path ) ) {
@@ -1130,7 +1130,142 @@ class DMFWC_Public {
 
 		return wc_format_sale_price( $cart_subtotal + $product_savings, $cart_subtotal );
 	}
-	
+
+	/**
+	 * Boots the Cart and Checkout block integration.
+	 *
+	 * The three display features above are bound to classic template hooks that the blocks never
+	 * fire, so a store running the block-based cart or checkout saw none of them. The integration
+	 * republishes the same figures through the Store API and draws them with the blocks' own
+	 * totals components.
+	 *
+	 * The class is required here rather than in DMFWC::load_dependencies() because it implements
+	 * IntegrationInterface, which only exists once WooCommerce Blocks has booted - declaring a
+	 * class against a missing interface is a fatal error. Nothing is loaded at all when all three
+	 * features are off, since there would be no row to draw.
+	 * @return void
+	 */
+	public function register_blocks_integration(): void {
+		$display_settings = $this->get_display_settings();
+
+		if( empty( $display_settings['you_saved_activated'] ) && empty( $display_settings['cross_total_activated'] ) && empty( $display_settings['cross_subtotal_activated'] ) ) {
+			return;
+		}
+
+		require_once DMFWC::$DMFWC_PLUGIN_DIR_PATH . 'includes/class-' . DMFWC::$DMFWC_PLUGIN_SLUG . '-blocks-integration.php';
+
+		DMFWC_Blocks_Integration::register();
+	}
+
+	/**
+	 * Reports the savings figures the Cart and Checkout blocks draw their rows from.
+	 *
+	 * The three amounts mirror what the classic templates print, and each one repeats the guards
+	 * its classic counterpart applies so the two checkouts agree: cart_totals_before_order_total()
+	 * asks only whether the feature is on and something was saved, while
+	 * cart_totals_order_total_html() and cart_subtotal() additionally require a rule to have
+	 * actually fired on this cart.
+	 *
+	 * Amounts leave in the currency's minor unit, matching the rest of the Store API totals, so the
+	 * block can pass them straight to its own price components. The subtotal figure follows the
+	 * store's cart tax display setting, because the block prints its subtotal row in whichever unit
+	 * that setting names and a struck-through "was" price in the other unit would contradict it.
+	 *
+	 * product_saved carries the same figure as you_saved with the cart-level discounts left out, for
+	 * the Mini Cart. That block shows a subtotal and nothing else, and cart-level discounts are
+	 * applied as fees, which no subtotal includes - quoting the gross figure there would name a
+	 * saving the only number on screen cannot account for.
+	 * @return array{you_saved: int, product_saved: int, regular_subtotal: int, regular_total: int, label: string}
+	 */
+	public function get_blocks_savings_data(): array {
+		$data = [
+			'you_saved'        => 0,
+			'product_saved'    => 0,
+			'regular_subtotal' => 0,
+			'regular_total'    => 0,
+			'label'            => '',
+		];
+
+		if( is_admin() || empty( WC()->cart ) || empty( WC()->session ) ) {
+			return $data;
+		}
+
+		$display_settings = $this->get_display_settings();
+		$gross_savings    = $this->calculate_gross_savings();
+		$product_savings  = $this->calculate_product_savings();
+		$round_savings    = (bool) get_option( DMFWC::$DMFWC_PLUGIN_SLUG . '_you_saved_round', false );
+		$display_incl_tax = 'incl' === get_option( 'woocommerce_tax_display_cart' );
+
+		if( $display_settings['you_saved_activated'] ) {
+			$label = get_option( DMFWC::$DMFWC_PLUGIN_SLUG . '_you_saved_custom_text', '' );
+
+			if( empty( $label ) ) {
+				$label = __( 'You saved', 'discount-master-for-woocommerce' );
+			}
+
+			$data['label'] = (string) apply_filters( 'dmfwc_you_saved_custom_text', $label );
+
+			if( $gross_savings > 0.0 ) {
+				$displayed_savings = $gross_savings;
+
+				if( $round_savings ) {
+					$displayed_savings = round( $gross_savings );
+				}
+
+				$data['you_saved'] = $this->to_minor_units( $displayed_savings );
+			}
+
+			if( $product_savings > 0.0 ) {
+				$displayed_product_savings = $product_savings;
+
+				if( $display_incl_tax ) {
+					$displayed_product_savings *= 1 + $this->get_cart_tax_ratio( WC()->cart );
+				}
+
+				if( $round_savings ) {
+					$displayed_product_savings = round( $displayed_product_savings );
+				}
+
+				$data['product_saved'] = $this->to_minor_units( $displayed_product_savings );
+			}
+		}
+
+		$dmfwc_public = WC()->session->get( 'dmfwc_public' );
+
+		if( empty( $this->get_active_discounts() ) || empty( $dmfwc_public['applied'] ) ) {
+			return $data;
+		}
+
+		if( $display_settings['cross_total_activated'] && $gross_savings > 0.0 ) {
+			$data['regular_total'] = $this->to_minor_units( (float) WC()->cart->get_total( 'edit' ) + $gross_savings );
+		}
+
+		if( $display_settings['cross_subtotal_activated'] && $product_savings > 0.0 ) {
+			$subtotal                 = (float) WC()->cart->get_subtotal();
+			$subtotal_product_savings = $product_savings;
+
+			if( $display_incl_tax ) {
+				$subtotal                 += (float) WC()->cart->get_subtotal_tax();
+				$subtotal_product_savings *= 1 + $this->get_cart_tax_ratio( WC()->cart );
+			}
+
+			$data['regular_subtotal'] = $this->to_minor_units( $subtotal + $subtotal_product_savings );
+		}
+
+		return $data;
+	}
+
+	/**
+	 * Converts a money amount into the currency's minor unit, the form Store API totals take.
+	 *
+	 * @param float $amount The amount in the store currency.
+	 *
+	 * @return int The amount in the currency's minor unit.
+	 */
+	private function to_minor_units( float $amount ): int {
+		return (int) round( $amount * ( 10 ** wc_get_price_decimals() ) );
+	}
+
 	/**
 	 * Persists the "You Saved" total and the cart-level discount audit record onto the order.
 	 *
@@ -1614,6 +1749,11 @@ class DMFWC_Public {
 	 * place - before_calculate_totals() for the price charged, get_price_html() and
 	 * available_variation() for the price displayed, and build_bulk_tiers() for the bulk table.
 	 *
+	 * A cart is normally required, because most condition types are answered from one. The
+	 * `dmfwc_allow_cartless_conditions` filter lifts that requirement for callers that price a
+	 * product outside a request with a cart, such as product feed generation. A caller lifting it
+	 * takes on the job of only asking about rules whose conditions can be answered without one.
+	 *
 	 * @param array $active_discount An associative array of the active discount
 	 *                                information, including conditions like
 	 *                                'products', 'categories', 'start_date',
@@ -1625,7 +1765,7 @@ class DMFWC_Public {
 	 *              otherwise, returns false.
 	 */
 	public function check_product_discount_conditions( array $active_discount, $cart_item_or_product, array $prebuilt_cart_product_ids = [], float $prebuilt_cart_subtotal = 0.0, float $prebuilt_cart_total = 0.0 ): bool {
-		if( !WC()->cart instanceof WC_Cart ) {
+		if( !WC()->cart instanceof WC_Cart && !apply_filters( DMFWC::$DMFWC_PLUGIN_SLUG . '_allow_cartless_conditions', false, $active_discount ) ) {
 			return false;
 		}
 
@@ -1656,10 +1796,7 @@ class DMFWC_Public {
 			return true;
 		}
 
-		$conditions_logic = $active_discount['conditions_logic'] ?? 'and';
-		$filter_results   = [];
-
-		$context             = new DMFWC_Discount_Context(
+		$context = new DMFWC_Discount_Context(
 			DMFWC_Discount_Context::SCOPE_PRODUCT,
 			[
 				'product_id'        => $product_id,
@@ -1667,10 +1804,44 @@ class DMFWC_Public {
 				'cart_product_ids'  => $prebuilt_cart_product_ids,
 				'cart_subtotal'     => $prebuilt_cart_subtotal,
 				'cart_total'        => $prebuilt_cart_total,
-				'conditions_logic'  => $conditions_logic,
+				'conditions_logic'  => $active_discount['conditions_logic'] ?? 'and',
 			]
 		);
+
+		$passed = $this->evaluate_condition_rows( $condition_rows, $context, $active_discount );
+
+		if( null === $passed ) {
+			return false;
+		}
+
+		return apply_filters( DMFWC::$DMFWC_PLUGIN_SLUG . '_check_product_discount_conditions', $passed, $cart_item_or_product, $active_discount );
+	}
+
+	/**
+	 * Scores a rule's condition rows and combines them with the rule's and/or logic.
+	 *
+	 * The single place any scope decides whether a rule's conditions are met. Each row is
+	 * offered to the registered handler for its type, then to the
+	 * `dmfwc_evaluate_condition_row` filter, which is the seam a third-party add-on uses to
+	 * score a type it owns inside the same and/or pass rather than ANDing a separate verdict
+	 * on afterwards. The PRO add-on registers handlers instead. A row nobody claims scores
+	 * false, so a rule that names a condition this build cannot answer stops applying instead
+	 * of applying to everyone.
+	 *
+	 * Start and end dates are gates rather than rows: they are not offered to handlers, they
+	 * never join the and/or tally, and a rule outside its window is refused outright. Under
+	 * 'or' logic a row scoring true would otherwise revive an expired rule.
+	 *
+	 * @param array                  $condition_rows  Rows from DMFWC_Helper::get_condition_rows().
+	 * @param DMFWC_Discount_Context $context         What the rows are being scored against.
+	 * @param array                  $active_discount The rule being evaluated, passed to the row filter.
+	 *
+	 * @return bool|null True or false for the combined rows, null when a date gate refused the rule.
+	 *                   Callers must treat null as false, and must not run their result filter on it.
+	 */
+	public function evaluate_condition_rows( array $condition_rows, DMFWC_Discount_Context $context, array $active_discount ): ?bool {
 		$conditions_registry = DMFWC_Engine_Bootstrap::conditions();
+		$filter_results      = [];
 
 		foreach( $condition_rows as $condition_row ) {
 			$condition_name   = $condition_row['type'];
@@ -1678,7 +1849,7 @@ class DMFWC_Public {
 
 			$handler = $conditions_registry->get( $condition_name );
 
-			if ( null !== $handler ) {
+			if( null !== $handler ) {
 				$filter_results[] = $handler->matches( $condition_values, $context );
 
 				continue;
@@ -1686,34 +1857,34 @@ class DMFWC_Public {
 
 			if( 'start_date' === $condition_name ) {
 				if( current_time( 'timestamp' ) < strtotime( $condition_values ) ) {
-					return false;
+					return null;
 				}
-				
+
 				continue;
 			}
-			
+
 			if( 'end_date' === $condition_name ) {
 				if( current_time( 'timestamp' ) > strtotime( $condition_values ) ) {
-					return false;
+					return null;
 				}
-				
+
 				continue;
 			}
-			
+
 			$external_result = apply_filters( DMFWC::$DMFWC_PLUGIN_SLUG . '_evaluate_condition_row', null, $condition_name, $condition_values, $context, $active_discount );
 
 			$filter_results[] = ( null === $external_result ) ? false : (bool) $external_result;
 		}
-		
+
 		if( empty( $filter_results ) ) {
-			$passed = true;
-		} elseif( 'or' === $conditions_logic ) {
-			$passed = in_array( true, $filter_results, true );
-		} else {
-			$passed = !in_array( false, $filter_results, true );
+			return true;
 		}
-		
-		return apply_filters( DMFWC::$DMFWC_PLUGIN_SLUG . '_check_product_discount_conditions', $passed, $cart_item_or_product, $active_discount );
+
+		if( 'or' === $context->conditions_logic ) {
+			return in_array( true, $filter_results, true );
+		}
+
+		return !in_array( false, $filter_results, true );
 	}
 	
 	/**
@@ -1740,60 +1911,21 @@ class DMFWC_Public {
 			return true;
 		}
 
-		$conditions_logic = $active_discount['conditions_logic'] ?? 'and';
-		$filter_results   = [];
-
-		$context             = new DMFWC_Discount_Context(
+		$context = new DMFWC_Discount_Context(
 			DMFWC_Discount_Context::SCOPE_CART,
 			[
 				'cart_subtotal'    => $prebuilt_cart_subtotal,
 				'cart_total'       => $prebuilt_cart_total,
-				'conditions_logic' => $conditions_logic,
+				'conditions_logic' => $active_discount['conditions_logic'] ?? 'and',
 			]
 		);
-		$conditions_registry = DMFWC_Engine_Bootstrap::conditions();
 
-		foreach( $condition_rows as $condition_row ) {
-			$condition_name   = $condition_row['type'];
-			$condition_values = $condition_row['values'];
+		$passed = $this->evaluate_condition_rows( $condition_rows, $context, $active_discount );
 
-			$handler = $conditions_registry->get( $condition_name );
-
-			if ( null !== $handler ) {
-				$filter_results[] = $handler->matches( $condition_values, $context );
-
-				continue;
-			}
-
-			if( 'start_date' === $condition_name ) {
-				if( current_time( 'timestamp' ) < strtotime( $condition_values ) ) {
-					return false;
-				}
-				
-				continue;
-			}
-			
-			if( 'end_date' === $condition_name ) {
-				if( current_time( 'timestamp' ) > strtotime( $condition_values ) ) {
-					return false;
-				}
-				
-				continue;
-			}
-			
-			$external_result = apply_filters( DMFWC::$DMFWC_PLUGIN_SLUG . '_evaluate_condition_row', null, $condition_name, $condition_values, $context, $active_discount );
-
-			$filter_results[] = ( null === $external_result ) ? false : (bool) $external_result;
+		if( null === $passed ) {
+			return false;
 		}
-		
-		if( empty( $filter_results ) ) {
-			$passed = true;
-		} elseif( 'or' === $conditions_logic ) {
-			$passed = in_array( true, $filter_results, true );
-		} else {
-			$passed = !in_array( false, $filter_results, true );
-		}
-		
+
 		return apply_filters( DMFWC::$DMFWC_PLUGIN_SLUG . '_check_cart_discount_conditions', $passed, $active_discount );
 	}
 	

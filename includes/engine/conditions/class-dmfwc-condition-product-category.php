@@ -71,7 +71,7 @@ final class DMFWC_Condition_Product_Category extends DMFWC_Abstract_Condition {
 
 		foreach ( $condition_values as $cat_id => $exclude_or_include ) {
 			if ( 'exclude' === $exclude_or_include ) {
-				foreach ( DMFWC_Discount_Context::purchased_cart_items( $context->cart ) as $ci ) {
+				foreach ( $context->scoped_cart_items() as $ci ) {
 					if ( has_term( (int) $cat_id, 'product_cat', (int) $ci['product_id'] ) ) {
 						$result = false;
 
@@ -81,7 +81,7 @@ final class DMFWC_Condition_Product_Category extends DMFWC_Abstract_Condition {
 			} elseif ( 'include' === $exclude_or_include ) {
 				$found = false;
 
-				foreach ( DMFWC_Discount_Context::purchased_cart_items( $context->cart ) as $ci ) {
+				foreach ( $context->scoped_cart_items() as $ci ) {
 					if ( has_term( (int) $cat_id, 'product_cat', (int) $ci['product_id'] ) ) {
 						$found = true;
 

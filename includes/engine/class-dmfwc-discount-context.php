@@ -2,9 +2,9 @@
 /**
  * Evaluation context passed to condition handlers.
  *
- * Carries the scope (product vs cart) and pre-computed cart data so a single
- * condition handler can reproduce both the product-level and cart-level
- * evaluation paths without re-querying WC()->cart on every call.
+ * Carries the scope (product, cart or shipping) and pre-computed cart data so a single
+ * condition handler can reproduce all three evaluation paths without re-querying
+ * WC()->cart on every call.
  *
  * @package    DMFWC
  * @subpackage DMFWC/includes/engine
@@ -19,15 +19,42 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class DMFWC_Discount_Context {
 
-	const SCOPE_PRODUCT = 'product';
-	const SCOPE_CART    = 'cart';
+	const SCOPE_PRODUCT  = 'product';
+	const SCOPE_CART     = 'cart';
+	const SCOPE_SHIPPING = 'shipping';
 
 	/**
-	 * Evaluation scope: SCOPE_PRODUCT or SCOPE_CART.
+	 * Evaluation scope: SCOPE_PRODUCT, SCOPE_CART or SCOPE_SHIPPING.
 	 *
 	 * @var string
 	 */
 	public string $scope;
+
+	/**
+	 * The shipping package being rated (shipping scope). Empty at the other scopes.
+	 *
+	 * @var array
+	 */
+	public array $package;
+
+	/**
+	 * The shipping zone the package matched (shipping scope). Null at the other scopes.
+	 *
+	 * Zone 0 is a real zone - "Locations not covered by your other zones" - so this is null
+	 * rather than 0 when there is no zone, and callers must test with is_numeric() rather
+	 * than empty().
+	 *
+	 * @var int|string|null
+	 */
+	public $selected_zone_id;
+
+	/**
+	 * The customer's chosen shipping methods, as WooCommerce rate IDs. Null until WooCommerce
+	 * has calculated shipping, which is after cart conditions are scored.
+	 *
+	 * @var array|null
+	 */
+	public ?array $chosen_shipping_methods;
 
 	/**
 	 * The product ID under evaluation (product scope). 0 for cart scope.
@@ -83,17 +110,20 @@ final class DMFWC_Discount_Context {
 
 	/**
 	 * @param string $scope One of the SCOPE_* constants.
-	 * @param array  $args  Optional: product_id, parent_product_id, cart_product_ids, cart_subtotal, cart_total, conditions_logic, cart.
+	 * @param array  $args  Optional: product_id, parent_product_id, cart_product_ids, cart_subtotal, cart_total, conditions_logic, cart, package, selected_zone_id, chosen_shipping_methods.
 	 */
 	public function __construct( string $scope, array $args = [] ) {
-		$this->scope             = $scope;
-		$this->product_id        = (int) ( $args['product_id'] ?? 0 );
-		$this->parent_product_id = (int) ( $args['parent_product_id'] ?? $this->product_id );
-		$this->cart_product_ids  = (array) ( $args['cart_product_ids'] ?? [] );
-		$this->cart_subtotal     = (float) ( $args['cart_subtotal'] ?? 0.0 );
-		$this->cart_total        = (float) ( $args['cart_total'] ?? 0.0 );
-		$this->conditions_logic  = ( 'or' === ( $args['conditions_logic'] ?? 'and' ) ) ? 'or' : 'and';
-		$this->cart              = $args['cart'] ?? null;
+		$this->scope                   = $scope;
+		$this->product_id              = (int) ( $args['product_id'] ?? 0 );
+		$this->parent_product_id       = (int) ( $args['parent_product_id'] ?? $this->product_id );
+		$this->cart_product_ids        = (array) ( $args['cart_product_ids'] ?? [] );
+		$this->cart_subtotal           = (float) ( $args['cart_subtotal'] ?? 0.0 );
+		$this->cart_total              = (float) ( $args['cart_total'] ?? 0.0 );
+		$this->conditions_logic        = ( 'or' === ( $args['conditions_logic'] ?? 'and' ) ) ? 'or' : 'and';
+		$this->cart                    = $args['cart'] ?? null;
+		$this->package                 = (array) ( $args['package'] ?? [] );
+		$this->selected_zone_id        = $args['selected_zone_id'] ?? null;
+		$this->chosen_shipping_methods = isset( $args['chosen_shipping_methods'] ) ? (array) $args['chosen_shipping_methods'] : null;
 	}
 
 	/**
@@ -141,5 +171,40 @@ final class DMFWC_Discount_Context {
 	 */
 	public function is_cart_scope(): bool {
 		return self::SCOPE_CART === $this->scope;
+	}
+
+	/**
+	 * @return bool Whether this is a shipping-scope evaluation.
+	 */
+	public function is_shipping_scope(): bool {
+		return self::SCOPE_SHIPPING === $this->scope;
+	}
+
+	/**
+	 * Returns the cart lines this evaluation should judge itself against.
+	 *
+	 * At shipping scope that is the package being rated rather than the whole cart, because a
+	 * store can split one cart into several packages and a rule about the goods being shipped
+	 * has to answer for the package in hand. Everywhere else it is the whole cart. Free gift
+	 * lines are removed either way, for the reasons given on purchased_cart_items().
+	 *
+	 * @return array Cart contents keyed by cart item key, gift lines removed.
+	 */
+	public function scoped_cart_items(): array {
+		if ( ! $this->is_shipping_scope() ) {
+			return self::purchased_cart_items( $this->cart );
+		}
+
+		$items = [];
+
+		foreach ( (array) ( $this->package['contents'] ?? [] ) as $cart_item_key => $cart_item ) {
+			if ( ! empty( $cart_item['dmfwc_free_gift'] ) ) {
+				continue;
+			}
+
+			$items[ $cart_item_key ] = $cart_item;
+		}
+
+		return $items;
 	}
 }

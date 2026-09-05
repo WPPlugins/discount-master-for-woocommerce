@@ -24,14 +24,6 @@ interface DMFWC_Condition_Type {
 	public function slug(): string;
 
 	/**
-	 * Whether this condition is a hard gate (e.g. start/end date) that short-circuits
-	 * evaluation and bypasses the AND/OR reduction.
-	 *
-	 * @return bool
-	 */
-	public function is_hard_gate(): bool;
-
-	/**
 	 * Parses submitted admin form data for this condition into the processed
 	 * conditions array. Mutates $conditions in place; a no-op skips the row.
 	 *
@@ -45,8 +37,7 @@ interface DMFWC_Condition_Type {
 	public function parse( $key, array $form_data, string $slug, array &$conditions ): void;
 
 	/**
-	 * Evaluates whether the given context satisfies this condition. Returning true
-	 * by default defers evaluation to PRO (via filter) for parse-only condition types.
+	 * Evaluates whether the given context satisfies this condition.
 	 *
 	 * @param mixed                  $condition_values The stored config for this condition.
 	 * @param DMFWC_Discount_Context $context          The evaluation context.

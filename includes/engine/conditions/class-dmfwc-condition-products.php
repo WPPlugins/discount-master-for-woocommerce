@@ -82,7 +82,7 @@ final class DMFWC_Condition_Products extends DMFWC_Abstract_Condition {
 		} else {
 			$cart_product_ids = [];
 
-			foreach ( DMFWC_Discount_Context::purchased_cart_items( $context->cart ) as $ci ) {
+			foreach ( $context->scoped_cart_items() as $ci ) {
 				$cart_product_ids[] = $ci['product_id'];
 				$cart_product_ids[] = $ci['variation_id'];
 			}

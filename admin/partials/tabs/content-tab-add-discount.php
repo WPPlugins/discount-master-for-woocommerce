@@ -67,4 +67,6 @@ if( !current_user_can( 'edit_posts' ) ) {
 			</div>
 		</div>
 	</div>
+
+	<?php include( DMFWC::$DMFWC_PLUGIN_DIR_PATH . 'admin/partials/content-dmfwc-inactive-modal.php' ) ?>
 </div>

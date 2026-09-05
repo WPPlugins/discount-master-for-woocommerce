@@ -6,7 +6,7 @@
  * registers the activation and deactivation functions, and defines a function
  * that starts the plugin.
  * @package           Discount Master for WooCommerce
- * @version           2.0.0
+ * @version           2.1.0
  * @author            PrecisionWP
  * @copyright         PrecisionWP
  * @license           GPL-2.0-or-later
@@ -15,7 +15,7 @@
  * Requires Plugins: woocommerce
  * Plugin URI: https://precisionwp.net/product/discount-master-for-woocommerce/
  * Description: WooCommerce dynamic pricing and discounts: bulk, tiered, BOGO, role-based, and scheduled - all in one plugin.
- * Version: 2.0.0
+ * Version: 2.1.0
  * Requires at least: 5.3
  * Requires PHP: 7.4
  * Author: PrecisionWP
@@ -64,8 +64,11 @@ register_deactivation_hook( __FILE__, 'dmfwc_deactivate_plugin' );
  *
  * cart_checkout_blocks: the savings meta is written on both checkout paths -
  * woocommerce_checkout_update_order_meta for the classic shortcode and
- * woocommerce_store_api_checkout_update_order_meta for the block. Without this declaration
- * WooCommerce renders an incompatibility warning inside the Checkout block editor.
+ * woocommerce_store_api_checkout_update_order_meta for the block - and the "You Saved",
+ * crossed-total and crossed-subtotal displays are rendered on the Cart, Checkout and Mini Cart
+ * blocks by DMFWC_Blocks_Integration, which publishes the figures on the Store API cart response.
+ * Without this declaration WooCommerce renders an incompatibility warning inside the Checkout block
+ * editor.
  *
  * Registered at file scope on purpose: WooCommerce fires before_woocommerce_init while the
  * plugins are still being loaded, which is earlier than plugins_loaded.

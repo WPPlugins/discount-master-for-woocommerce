@@ -27,7 +27,7 @@ class DMFWC {
 	 * @return void
 	 */
 	public function __construct() {
-		self::$DMFWC_PLUGIN_VERSION   = '2.0.0';
+		self::$DMFWC_PLUGIN_VERSION   = '2.1.0';
 		self::$DMFWC_PLUGIN_NAME      = 'Discounts Master for Woocommerce';
 		self::$DMFWC_PLUGIN_SLUG      = 'dmfwc';
 		self::$DMFWC_PLUGIN_SLUG_LONG = 'discount-master-for-woocommerce';
@@ -38,6 +38,7 @@ class DMFWC {
 		$this->load_dependencies();
 		$this->define_admin_hooks();
 		$this->define_public_hooks();
+		$this->define_integration_hooks();
 	}
 	
 	/**
@@ -67,6 +68,9 @@ class DMFWC {
 		require_once DMFWC::$DMFWC_PLUGIN_DIR_PATH . 'admin/class-' . DMFWC::$DMFWC_PLUGIN_SLUG . '-admin.php';
 		require_once DMFWC::$DMFWC_PLUGIN_DIR_PATH . 'public/class-' . DMFWC::$DMFWC_PLUGIN_SLUG . '-public.php';
 		require_once DMFWC::$DMFWC_PLUGIN_DIR_PATH . 'includes/class-' . DMFWC::$DMFWC_PLUGIN_SLUG . '-review-request.php';
+		require_once DMFWC::$DMFWC_PLUGIN_DIR_PATH . 'includes/class-' . DMFWC::$DMFWC_PLUGIN_SLUG . '-catalog-price.php';
+		require_once DMFWC::$DMFWC_PLUGIN_DIR_PATH . 'includes/class-' . DMFWC::$DMFWC_PLUGIN_SLUG . '-product-feed-integration.php';
+		require_once DMFWC::$DMFWC_PLUGIN_DIR_PATH . 'includes/class-' . DMFWC::$DMFWC_PLUGIN_SLUG . '-product-feed-manager-integration.php';
 
 		$this->loader = new DMFWC_Loader();
 	}
@@ -97,6 +101,10 @@ class DMFWC {
 		$this->loader->add_action( 'dmfwc_settings_tab_content_performance', $DMFWC_Admin, 'settings_tab_content_performance' );
 		$this->loader->add_action( 'dmfwc_settings_tab_content_attribution', $DMFWC_Admin, 'settings_tab_content_attribution' );
 		$this->loader->add_action( 'dmfwc_settings_tab_content_advanced', $DMFWC_Admin, 'settings_tab_content_advanced' );
+		$this->loader->add_action( 'admin_notices', $DMFWC_Admin, 'product_catalog_feed_notice' );
+		$this->loader->add_action( 'admin_notices', $DMFWC_Admin, 'product_catalog_feed_conflict_notice' );
+		$this->loader->add_action( 'admin_notices', $DMFWC_Admin, 'product_feed_manager_notice' );
+		$this->loader->add_action( 'admin_notices', $DMFWC_Admin, 'product_feed_manager_attribute_notice' );
 		
 		$this->loader->add_filter( 'admin_body_class', $DMFWC_Admin, 'admin_body_class' );
 		$this->loader->add_filter( 'posts_where', $DMFWC_Admin, 'title_filter', 10, 2 );
@@ -133,6 +141,7 @@ class DMFWC {
 		$this->loader->add_action( 'woocommerce_review_order_before_order_total', $DMFWC_Public, 'review_order_before_order_total' );
 		$this->loader->add_action( 'woocommerce_checkout_update_order_meta', $DMFWC_Public, 'checkout_update_order_meta', 10, 2 );
 		$this->loader->add_action( 'woocommerce_store_api_checkout_update_order_meta', $DMFWC_Public, 'store_api_checkout_update_order_meta' );
+		$this->loader->add_action( 'woocommerce_blocks_loaded', $DMFWC_Public, 'register_blocks_integration' );
 		$this->loader->add_action( 'woocommerce_checkout_create_order_line_item', $DMFWC_Public, 'checkout_create_order_line_item', 10, 4 );
 		$this->loader->add_action( 'woocommerce_email_order_meta', $DMFWC_Public, 'email_order_meta', 10, 4 );
 
@@ -149,6 +158,32 @@ class DMFWC {
 		$this->loader->add_filter( 'woocommerce_get_order_item_totals', $DMFWC_Public, 'get_order_item_totals', 10, 2 );
 	}
 	
+	/**
+	 * Register the hooks for integrations with other plugins.
+	 *
+	 * Each integration is opt-in and off until the merchant turns it on, because these change
+	 * what other plugins publish outside the site. The target plugin is deliberately not detected
+	 * here: plugins are loaded alphabetically, so a plugin sorting after this one has not been
+	 * included yet and cannot be found. Detection is left to the hook itself, which only ever
+	 * fires when the target plugin is present and running.
+	 * @return void
+	 */
+	private function define_integration_hooks() {
+		if( !empty( get_option( self::$DMFWC_PLUGIN_SLUG . '_product_catalog_feed_activated', 0 ) ) ) {
+			$DMFWC_Product_Feed_Integration = new DMFWC_Product_Feed_Integration();
+
+			$this->loader->add_filter( 'wpwoof_store_info', $DMFWC_Product_Feed_Integration, 'start_feed_context', 5 );
+		}
+
+		if( !empty( get_option( self::$DMFWC_PLUGIN_SLUG . '_product_feed_manager_activated', 0 ) ) ) {
+			$DMFWC_Product_Feed_Manager_Integration = new DMFWC_Product_Feed_Manager_Integration();
+
+			$this->loader->add_filter( 'rex_feed_product_price_before_formatting', $DMFWC_Product_Feed_Manager_Integration, 'product_price', 5, 3 );
+			$this->loader->add_filter( 'rex_wpfm_attributes', $DMFWC_Product_Feed_Manager_Integration, 'feed_attributes' );
+			$this->loader->add_filter( 'rexfeed_product_attribute_raw_value', $DMFWC_Product_Feed_Manager_Integration, 'feed_attribute_value', 10, 3 );
+		}
+	}
+
 	/**
 	 * Executes the run method of the loader component.
 	 * @return void

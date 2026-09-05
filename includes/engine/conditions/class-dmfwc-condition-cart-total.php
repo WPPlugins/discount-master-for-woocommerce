@@ -16,7 +16,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  * The fall-back computation (used only when no pre-computed total is supplied)
  * differs by scope, reproducing the original DMFWC_Public behaviour exactly:
  * product scope sums price × quantity; cart scope sums line_total + line_tax and
- * then subtracts shipping.
+ * then subtracts shipping. Shipping scope takes the cart branch, because a rule
+ * comparing the cart total must not count the shipping charge it is about to
+ * discount.
  */
 final class DMFWC_Condition_Cart_Total extends DMFWC_Abstract_Condition {
 
@@ -53,7 +55,7 @@ final class DMFWC_Condition_Cart_Total extends DMFWC_Abstract_Condition {
 
 		if ( $context->cart_total > 0 ) {
 			$cart_total = $context->cart_total;
-		} elseif ( $context->is_cart_scope() ) {
+		} elseif ( ! $context->is_product_scope() ) {
 			$cart_total = WC()->cart->get_total( 'edit' );
 
 			if ( empty( $cart_total ) ) {

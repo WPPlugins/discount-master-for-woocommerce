@@ -1661,6 +1661,10 @@ class DMFWC_Admin {
 	/**
 	 * Saves the provided settings by updating the corresponding WordPress options.
 	 *
+	 * Saving the Product Feed Manager toggle also clears that plugin's cached attribute dropdown.
+	 * It stores the dropdown as rendered HTML in a transient for three hours, so the Discount Master
+	 * price attributes would otherwise not appear until the cache happened to expire.
+	 *
 	 * @param array $form_data A URL-encoded string containing key-value pairs of settings to be saved.
 	 *                           Each key represents an option name, and its value is the corresponding setting value.
 	 *
@@ -1715,12 +1719,17 @@ class DMFWC_Admin {
 			DMFWC::$DMFWC_PLUGIN_SLUG . '_tooltips_background_color',
 			DMFWC::$DMFWC_PLUGIN_SLUG . '_tooltips_color',
 			DMFWC::$DMFWC_PLUGIN_SLUG . '_delete_data_on_uninstall',
+			DMFWC::$DMFWC_PLUGIN_SLUG . '_product_catalog_feed_activated',
+			DMFWC::$DMFWC_PLUGIN_SLUG . '_product_catalog_feed_price_field',
+			DMFWC::$DMFWC_PLUGIN_SLUG . '_product_feed_manager_activated',
 		];
 
 		$savings_cache_duration_key = DMFWC::$DMFWC_PLUGIN_SLUG . '_savings_cache_duration';
 		$on_sale_products_key       = DMFWC::$DMFWC_PLUGIN_SLUG . '_on_sale_products';
 		$attribution_model_key      = DMFWC::$DMFWC_PLUGIN_SLUG . '_attribution_model';
 		$attribution_window_key     = DMFWC::$DMFWC_PLUGIN_SLUG . '_attribution_window';
+		$product_catalog_feed_key   = DMFWC::$DMFWC_PLUGIN_SLUG . '_product_catalog_feed_price_field';
+		$product_feed_manager_key   = DMFWC::$DMFWC_PLUGIN_SLUG . '_product_feed_manager_activated';
 
 		foreach( $form_data as $key => $value ) {
 			$key = sanitize_key( $key );
@@ -1755,6 +1764,16 @@ class DMFWC_Admin {
 				if( !array_key_exists( $value, DMFWC_Attribution::get_window_options() ) ) {
 					continue;
 				}
+			} elseif( $product_catalog_feed_key === $key ) {
+				$value = sanitize_key( $value );
+
+				if( !array_key_exists( $value, DMFWC_Product_Feed_Integration::get_price_field_options() ) ) {
+					continue;
+				}
+			} elseif( $product_feed_manager_key === $key ) {
+				$value = sanitize_text_field( $value );
+
+				delete_transient( '_wpfm_cache_product_attributes_dropdown' );
 			} else {
 				$value = sanitize_text_field( $value );
 			}
@@ -2148,6 +2167,8 @@ class DMFWC_Admin {
 	 */
 	public function settings_tab_content_pricing() {
 		include_once DMFWC::$DMFWC_PLUGIN_DIR_PATH . 'admin/partials/panels/on-sale-products.php';
+		include_once DMFWC::$DMFWC_PLUGIN_DIR_PATH . 'admin/partials/panels/product-catalog-feed.php';
+		include_once DMFWC::$DMFWC_PLUGIN_DIR_PATH . 'admin/partials/panels/product-feed-manager.php';
 	}
 
 	/**
@@ -2172,6 +2193,130 @@ class DMFWC_Admin {
 	 */
 	public function settings_tab_content_advanced() {
 		include_once DMFWC::$DMFWC_PLUGIN_DIR_PATH . 'admin/partials/panels/delete-data-on-uninstall.php';
+	}
+
+	/**
+	 * Names this plugin as the source of feed prices, on the feed plugin's own screens.
+	 *
+	 * Product Catalog Feed offers no seam for labelling where a mapped value came from, so the
+	 * disclosure is printed beside its settings instead. Without it a discounted price in a feed
+	 * reads as a fault in the feed rather than as a setting in this plugin.
+	 * @return void
+	 */
+	public function product_catalog_feed_notice() {
+		if( empty( get_option( DMFWC::$DMFWC_PLUGIN_SLUG . '_product_catalog_feed_activated', 0 ) ) ) {
+			return;
+		}
+
+		$screen = get_current_screen();
+
+		if( !$screen instanceof WP_Screen || false === strpos( $screen->id, 'wpwoof' ) ) {
+			return;
+		}
+
+		if( 'price' === get_option( DMFWC::$DMFWC_PLUGIN_SLUG . '_product_catalog_feed_price_field', 'sale_price' ) ) {
+			$message = __( 'Discount Master is sending its own discounted price as the price in these feeds, so they carry no sale price at all.', 'discount-master-for-woocommerce' );
+		} else {
+			$message = __( 'Discount Master is replacing the sale price in these feeds with its own discounted price. The regular price is left as it is.', 'discount-master-for-woocommerce' );
+		}
+
+		printf(
+			'<div class="notice notice-info"><p>%1$s <a href="%2$s">%3$s</a></p></div>',
+			esc_html( $message ),
+			esc_url( admin_url( 'admin.php?page=' . DMFWC::$DMFWC_PLUGIN_SLUG . '-settings' ) ),
+			esc_html__( 'Change this setting', 'discount-master-for-woocommerce' )
+		);
+	}
+
+	/**
+	 * Warns that another plugin is pricing the Product Catalog Feed feeds instead.
+	 *
+	 * Product Catalog Feed prices each product through WooCommerce Dynamic Pricing & Discounts when
+	 * that plugin is installed, after the price getters DMFWC filters have already run, and it seeds
+	 * that calculation from whatever those getters returned. Both plugins in play would publish a
+	 * price discounted twice over, so DMFWC supplies nothing for those runs. Without this notice the
+	 * setting simply looks as though it stopped working.
+	 * @return void
+	 */
+	public function product_catalog_feed_conflict_notice() {
+		if( empty( get_option( DMFWC::$DMFWC_PLUGIN_SLUG . '_product_catalog_feed_conflict', 0 ) ) ) {
+			return;
+		}
+
+		if( empty( get_option( DMFWC::$DMFWC_PLUGIN_SLUG . '_product_catalog_feed_activated', 0 ) ) ) {
+			return;
+		}
+
+		$screen = get_current_screen();
+
+		if( !$screen instanceof WP_Screen || false === strpos( $screen->id, DMFWC::$DMFWC_PLUGIN_SLUG ) ) {
+			return;
+		}
+
+		printf(
+			'<div class="notice notice-warning"><p>%1$s</p></div>',
+			esc_html__( 'Product Catalog Feed prices its feeds through WooCommerce Dynamic Pricing & Discounts, which is active on this site, so Discount Master sent no prices to the last feed it generated. Using both would put a price in your feeds that is discounted twice over and that no shopper is ever charged. Deactivate one of the two plugins to decide which one prices your feeds. This notice clears itself the next time a feed is generated without it.', 'discount-master-for-woocommerce' )
+		);
+	}
+
+	/**
+	 * Names this plugin as the source of feed prices, on Product Feed Manager's own screens.
+	 *
+	 * Its price seam carries no way to label where a rewritten value came from - the multi-currency
+	 * integrations that share the seam do not label theirs either - so the disclosure is printed
+	 * beside its feeds instead. Without it a discounted price in a feed reads as a fault in the feed
+	 * rather than as a setting in this plugin.
+	 * @return void
+	 */
+	public function product_feed_manager_notice() {
+		if( empty( get_option( DMFWC::$DMFWC_PLUGIN_SLUG . '_product_feed_manager_activated', 0 ) ) ) {
+			return;
+		}
+
+		$screen = get_current_screen();
+
+		if( !$screen instanceof WP_Screen || false === strpos( $screen->id, 'product-feed' ) ) {
+			return;
+		}
+
+		printf(
+			'<div class="notice notice-info"><p>%1$s <a href="%2$s">%3$s</a></p></div>',
+			esc_html__( 'Discount Master is replacing the sale price and the current price in these feeds with its own discounted price. The regular price is left as it is, so a feed that does not map a Sale Price attribute will not change.', 'discount-master-for-woocommerce' ),
+			esc_url( admin_url( 'admin.php?page=' . DMFWC::$DMFWC_PLUGIN_SLUG . '-settings' ) ),
+			esc_html__( 'Change this setting', 'discount-master-for-woocommerce' )
+		);
+	}
+
+	/**
+	 * Warns that the Discount Master price attributes have stopped resolving.
+	 *
+	 * DMFWC_Product_Feed_Manager_Integration reads the product being exported off Product Feed
+	 * Manager's data retriever through a bound closure, because its filter does not pass one. That
+	 * is the only part of the integration not resting on a public seam, so when it stops reading -
+	 * a renamed property, a rewritten retriever - the attributes quietly fall back to the feed's own
+	 * price. Without this notice that shows up as feeds slowly going undiscounted with nothing to
+	 * explain why.
+	 * @return void
+	 */
+	public function product_feed_manager_attribute_notice() {
+		if( empty( get_option( DMFWC::$DMFWC_PLUGIN_SLUG . '_product_feed_manager_attribute_broken', 0 ) ) ) {
+			return;
+		}
+
+		if( empty( get_option( DMFWC::$DMFWC_PLUGIN_SLUG . '_product_feed_manager_activated', 0 ) ) ) {
+			return;
+		}
+
+		$screen = get_current_screen();
+
+		if( !$screen instanceof WP_Screen || false === strpos( $screen->id, DMFWC::$DMFWC_PLUGIN_SLUG ) ) {
+			return;
+		}
+
+		printf(
+			'<div class="notice notice-warning"><p>%1$s</p></div>',
+			esc_html__( 'The Discount Master price attributes could not read the product being exported the last time a feed was generated, so they fell back to the price the feed had already worked out. Product Feed Manager has most likely changed, and this plugin needs an update to follow it. Any feed using a Sale Price attribute is unaffected. This notice clears itself the next time the attributes resolve.', 'discount-master-for-woocommerce' )
+		);
 	}
 
 	/**

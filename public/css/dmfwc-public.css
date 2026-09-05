@@ -241,3 +241,18 @@
     font-size: 0.85em;
     font-style: italic;
 }
+
+
+/* Cart and Checkout blocks savings rows */
+.wc-block-components-totals-item.dmfwc-blocks-regular-subtotal .wc-block-components-totals-item__value,
+.wc-block-components-totals-item.dmfwc-blocks-regular-total .wc-block-components-totals-item__value {
+    opacity: 0.75;
+}
+
+.dmfwc-blocks-regular-price {
+    text-decoration: line-through;
+}
+
+.wc-block-mini-cart__footer .dmfwc-blocks-mini-cart-saved {
+    margin-top: 0;
+}

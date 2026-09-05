@@ -889,6 +889,8 @@ jQuery( document ).ready( function( $ ) {
 			elDMFWC.on( 'change', '.pwp-field-group [name="dmfwc_discount_conditions[]"]', DMFWCFields.Events.discountConditionsChanged );
 			elDMFWC.on( 'click', '#save-discount-submit', DMFWCFields.Events.saveDiscountSubmitClick );
 			elDMFWC.on( 'click', '#save-and-activate-discount-submit', DMFWCFields.Events.saveDiscountSubmitClick );
+			elDMFWC.on( 'click', '#dmfwc-inactive-modal [data-dmfwc_modal_action]', DMFWCFields.Events.inactiveModalActionClick );
+			elDMFWC.on( 'keydown', '#dmfwc-inactive-modal', DMFWCFields.Events.inactiveModalKeydown );
 			elDMFWC.on( 'click', '.btn-actions[data-action="delete"]', DMFWCFields.Events.discountsDeleteButtonClick );
 			elDMFWC.on( 'click', '.btn-actions[data-action="duplicate"]', DMFWCFields.Events.discountsDuplicateButtonClick );
 			elDMFWC.on( 'change', '#discount-per-page', DMFWCFields.Events.discountsPerPageChanged );
@@ -915,7 +917,7 @@ jQuery( document ).ready( function( $ ) {
 				let responseData = response[ 'data' ];
 				
 				if( 'undefined' !== typeof responseData[ 0 ] && '' !== responseData[ 0 ][ 'message' ] ) {
-					alert( responseData[ 0 ][ 'message' ] );
+					dmfwcShowToast( 'error', responseData[ 0 ][ 'message' ] );
 					
 					return;
 				}
@@ -1252,6 +1254,82 @@ jQuery( document ).ready( function( $ ) {
 			}
 
 			$( '.pwp-settings-nav-btn[data-settings-panel="' + panel + '"]' ).trigger( 'click' );
+		},
+		/**
+		 * Posts the discount form. Split out of saveDiscountSubmitClick so the
+		 * inactive-discount modal can run the same save after confirmation.
+		 */
+		saveDiscount: function( el ) {
+			let elForm = el.closest( 'form' );
+			let elErrors = elForm.find( '.errors' );
+
+			el.addClass( 'loading' ).attr( 'disabled', 'disabled' );
+			elErrors.empty();
+
+			elForm.find( '[name="dmfwc_discount_actions[]"]' ).each( function( index ) {
+				let elActionRow = $( this ).closest( '.row' );
+
+				elActionRow.find( '.dmfwc-tier-min-qty' ).attr( 'name', 'dmfwc_discount_actions_tier_min_qty[' + index + '][]' );
+				elActionRow.find( '.dmfwc-tier-type' ).attr( 'name', 'dmfwc_discount_actions_tier_type[' + index + '][]' );
+				elActionRow.find( '.dmfwc-tier-amount' ).attr( 'name', 'dmfwc_discount_actions_tier_amount[' + index + '][]' );
+				elActionRow.find( '.dmfwc-bogo-tier-qty' ).attr( 'name', 'dmfwc_discount_actions_bogo_tier_qty[' + index + '][]' );
+				elActionRow.find( '.dmfwc-bogo-tier-amount' ).attr( 'name', 'dmfwc_discount_actions_bogo_tier_amount[' + index + '][]' );
+			} );
+
+			let data = {
+				action: DMFWCAdmin[ 'ajaxEndpoint' ],
+				security: $( '#save-discount-security' ).val(),
+				callback: 'save_discount',
+				data: {
+					postId: elForm.attr( 'data-post_id' ),
+					formData: elForm.serialize(),
+				},
+			}
+
+			$.post( DMFWCAdmin[ 'ajaxObj' ][ 'ajaxUrl' ], data, function( response ) {
+				el.removeClass( 'loading' ).removeAttr( 'disabled' );
+
+				if( response[ 'success' ] ) {
+					elForm.attr( 'data-post_id', response[ 'data' ][ 'postId' ] );
+
+					dmfwcShowToast( 'success', response[ 'data' ][ 'message' ] );
+
+					setTimeout(
+						function() {
+							if( window.location.href.indexOf( 'tab=add-discount' ) > -1 ) {
+								window.location.href = window.location.href.replace( 'tab=add-discount', '' );
+							}
+						},
+						1500,
+					);
+				}
+				else {
+					dmfwcShowToast( 'error', response[ 'data' ][ 0 ][ 'message' ] );
+				}
+			} );
+		},
+		/**
+		 * Opens the inactive-discount confirmation modal, remembering the button
+		 * that triggered it so the save can be resumed against the same element.
+		 */
+		openInactiveModal: function( elTrigger ) {
+			let elModal = $( '#dmfwc-inactive-modal' );
+
+			elModal.data( 'dmfwcTrigger', elTrigger );
+			elModal.addClass( 'is-open' ).attr( 'aria-hidden', 'false' );
+			$( 'body' ).addClass( 'pwp-modal-open' );
+			elModal.find( '[data-dmfwc_modal_action="activate"]' ).trigger( 'focus' );
+		},
+		/**
+		 * Closes the inactive-discount modal and returns the button that opened it.
+		 */
+		closeInactiveModal: function() {
+			let elModal = $( '#dmfwc-inactive-modal' );
+
+			elModal.removeClass( 'is-open' ).attr( 'aria-hidden', 'true' );
+			$( 'body' ).removeClass( 'pwp-modal-open' );
+
+			return elModal.data( 'dmfwcTrigger' );
 		},
 	};
 
@@ -1849,55 +1927,62 @@ jQuery( document ).ready( function( $ ) {
 		},
 		saveDiscountSubmitClick: function( e ) {
 			e.preventDefault();
-			
+
 			let el = $( e.target );
-			let elForm = el.closest( 'form' );
-			let elErrors = elForm.find( '.errors' );
-			
-			el.addClass( 'loading' ).attr( 'disabled', 'disabled' );
-			elErrors.empty();
+			let elActivate = $( '#dmfwc_discount_activated' );
 
-			elForm.find( '[name="dmfwc_discount_actions[]"]' ).each( function( index ) {
-				let elActionRow = $( this ).closest( '.row' );
+			if( 'add-discount' === el.closest( 'form' ).attr( 'id' ) && elActivate.length && ! elActivate.is( ':checked' ) ) {
+				DMFWCFields.openInactiveModal( el );
 
-				elActionRow.find( '.dmfwc-tier-min-qty' ).attr( 'name', 'dmfwc_discount_actions_tier_min_qty[' + index + '][]' );
-				elActionRow.find( '.dmfwc-tier-type' ).attr( 'name', 'dmfwc_discount_actions_tier_type[' + index + '][]' );
-				elActionRow.find( '.dmfwc-tier-amount' ).attr( 'name', 'dmfwc_discount_actions_tier_amount[' + index + '][]' );
-				elActionRow.find( '.dmfwc-bogo-tier-qty' ).attr( 'name', 'dmfwc_discount_actions_bogo_tier_qty[' + index + '][]' );
-				elActionRow.find( '.dmfwc-bogo-tier-amount' ).attr( 'name', 'dmfwc_discount_actions_bogo_tier_amount[' + index + '][]' );
-			} );
-
-			let data = {
-				action: DMFWCAdmin[ 'ajaxEndpoint' ],
-				security: $( '#save-discount-security' ).val(),
-				callback: 'save_discount',
-				data: {
-					postId: elForm.attr( 'data-post_id' ),
-					formData: elForm.serialize(),
-				},
+				return;
 			}
-			
-			$.post( DMFWCAdmin[ 'ajaxObj' ][ 'ajaxUrl' ], data, function( response ) {
-				el.removeClass( 'loading' ).removeAttr( 'disabled' );
-				
-				if( response[ 'success' ] ) {
-					elForm.attr( 'data-post_id', response[ 'data' ][ 'postId' ] );
-					
-					dmfwcShowToast( 'success', response[ 'data' ][ 'message' ] );
-					
-					setTimeout(
-						function() {
-							if( window.location.href.indexOf( 'tab=add-discount' ) > -1 ) {
-								window.location.href = window.location.href.replace( 'tab=add-discount', '' );
-							}
-						},
-						1500,
-					);
+
+			DMFWCFields.saveDiscount( el );
+		},
+		inactiveModalActionClick: function( e ) {
+			e.preventDefault();
+
+			let action = $( e.currentTarget ).attr( 'data-dmfwc_modal_action' );
+			let elTrigger = DMFWCFields.closeInactiveModal();
+
+			if( 'cancel' === action ) {
+				elTrigger.trigger( 'focus' );
+
+				return;
+			}
+
+			if( 'activate' === action ) {
+				let elActivate = $( '#dmfwc_discount_activated' );
+
+				/*
+				 * A native click, not .prop() and not jQuery's .trigger( 'click' ).
+				 *
+				 * The switch carries its submitted value in a sibling hidden input that
+				 * only DMFWCFields.Events.checkboxChanged() keeps in sync, and that
+				 * handler is bound to 'click', so .prop() alone would flip the switch
+				 * visually and still serialize a 0.
+				 *
+				 * .trigger( 'click' ) fails the same way for a subtler reason: jQuery
+				 * bubbles a synthetic event to the delegated handler BEFORE calling the
+				 * element's native click(), so checkboxChanged() would read the state as
+				 * it was before the toggle - and jQuery.event.triggered then suppresses
+				 * the handler on the real event that follows. The element's own click()
+				 * toggles first and dispatches a real event, so the handler sees the
+				 * state it is meant to persist.
+				 */
+				if( elActivate.length && ! elActivate.is( ':checked' ) ) {
+					elActivate[ 0 ].click();
 				}
-				else {
-					dmfwcShowToast( 'error', response[ 'data' ][ 0 ][ 'message' ] );
-				}
-			} );
+			}
+
+			DMFWCFields.saveDiscount( elTrigger );
+		},
+		inactiveModalKeydown: function( e ) {
+			if( 'Escape' !== e.key ) {
+				return;
+			}
+
+			DMFWCFields.closeInactiveModal().trigger( 'focus' );
 		},
 		discountsDeleteButtonClick: function( e ) {
 			e.preventDefault();

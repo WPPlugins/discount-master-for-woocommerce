@@ -2,9 +2,9 @@
 /**
  * Pure numeric comparison used by the numeric cart conditions.
  *
- * Extracted from DMFWC_Public::compare_numeric(), which now delegates here, as does PRO's
- * DMFWC_Pro_Public::compare_numeric_condition() - one set of operator semantics rather than
- * three copies that could disagree about what "equals" means.
+ * Extracted from DMFWC_Public::compare_numeric(), which now delegates here, as do PRO's
+ * numeric condition handlers - one set of operator semantics rather than three copies that
+ * could disagree about what "equals" means.
  *
  * @package    DMFWC
  * @subpackage DMFWC/includes/engine
