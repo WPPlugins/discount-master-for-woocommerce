@@ -126,6 +126,7 @@ class DMFWC_Catalog_Price {
 
 			$item_context = new DMFWC_Item_Context(
 				[
+					'discount_id'   => (int) ( $discount['id'] ?? 0 ),
 					'product_id'    => $product_id,
 					'current_price' => $base_price,
 					'quantity'      => 1,

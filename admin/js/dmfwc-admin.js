@@ -933,9 +933,13 @@ jQuery( document ).ready( function( $ ) {
 							case 'dmfwc_discount_display_on_single_product_pages':
 							case 'dmfwc_discount_display_on_product_archives':
 							case 'dmfwc_discount_display_on_cart':
-							case 'dmfwc_discount_display_on_checkout': {
+							case 'dmfwc_discount_display_on_checkout':
+							case 'dmfwc_discount_display_bulk_table':
+							case 'dmfwc_discount_display_action_as_cart_item_meta':
+							case 'dmfwc_discount_display_action_as_order_meta':
+							case 'dmfwc_discount_display_meta_show_label': {
 								let val = parseInt( value );
-								
+
 								if( 1 === val ) {
 									$( '[name="' + key + '"]' ).val( val );
 									$( '[id="' + key + '"]' ).val( val ).attr( 'checked', 'checked' );
@@ -944,12 +948,19 @@ jQuery( document ).ready( function( $ ) {
 									$( '[name="' + key + '"]' ).val( 0 );
 									$( '[id="' + key + '"]' ).val( 0 ).removeAttr( 'checked' );
 								}
-								
+
+								break;
+							}
+							case 'dmfwc_discount_display_meta_label':
+							case 'dmfwc_discount_display_meta_source':
+							case 'dmfwc_discount_display_meta_custom_text': {
+								$( '[name="' + key + '"]' ).val( value );
+
 								break;
 							}
 							case 'post_title': {
 								$( '[name="dmfwc_' + key + '"]' ).val( value );
-								
+
 								break;
 							}
 							case 'post_content': {
@@ -2329,7 +2340,7 @@ jQuery( document ).ready( function( $ ) {
 		}
 	} );
 
-	const DMFWC_PRODUCT_SCOPE_ACTIONS = [ 'product-percentage', 'product-fixed', 'product-tiered', 'bogo-percentage', 'bogo-tiered', 'bogo-free' ];
+	const DMFWC_PRODUCT_SCOPE_ACTIONS = [ 'product-percentage', 'product-fixed', 'product-tiered', 'bogo-percentage', 'bogo-tiered', 'bogo-free', 'bogo-cross-percentage' ];
 	const DMFWC_CART_SCOPE_ACTIONS    = [ 'cart-percentage-subtotal', 'cart-fixed-subtotal', 'cart-percentage-total', 'cart-fixed-total' ];
 
 	function dmfwcRefreshDisplayScopes() {
@@ -2345,7 +2356,7 @@ jQuery( document ).ready( function( $ ) {
 			return DMFWC_CART_SCOPE_ACTIONS.indexOf( v ) !== -1;
 		} );
 
-		const hasBogo = selected.indexOf( 'bogo-percentage' ) !== -1 || selected.indexOf( 'bogo-tiered' ) !== -1;
+		const hasBogo = selected.indexOf( 'bogo-percentage' ) !== -1 || selected.indexOf( 'bogo-tiered' ) !== -1 || selected.indexOf( 'bogo-cross-percentage' ) !== -1;
 
 		$( '.dmfwc-display-scope-product' ).toggle( hasProduct );
 		$( '.dmfwc-display-scope-cart' ).toggle( hasCart );
@@ -2354,4 +2365,21 @@ jQuery( document ).ready( function( $ ) {
 
 	$( 'body' ).on( 'dmfwc_discount_actions_changed', dmfwcRefreshDisplayScopes );
 	dmfwcRefreshDisplayScopes();
+
+	/**
+	 * Hides the two dependent meta fields on the Display tab: the label wording is
+	 * meaningless while the label is switched off, and the custom text is only read
+	 * when the source select actually names it.
+	 */
+	function dmfwcRefreshMetaLabelFields() {
+		const showLabel = $( '#dmfwc_discount_display_meta_show_label' ).is( ':checked' );
+		const source    = $( '[name="dmfwc_discount_display_meta_source"]' ).val();
+
+		$( '.dmfwc-meta-label-field' ).toggle( showLabel );
+		$( '.dmfwc-meta-custom-text-field' ).toggle( 'custom' === source );
+	}
+
+	$( document ).on( 'change', '#dmfwc_discount_display_meta_show_label, [name="dmfwc_discount_display_meta_source"]', dmfwcRefreshMetaLabelFields );
+	$( 'body' ).on( 'dmfwc_populate_fields_done', dmfwcRefreshMetaLabelFields );
+	dmfwcRefreshMetaLabelFields();
 } );

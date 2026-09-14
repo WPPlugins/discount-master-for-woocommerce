@@ -34,3 +34,17 @@
     margin-left: 0;
     margin-right: 5px;
 }
+
+.rtl .dmfwc-admin-page #content .pwp-field-group:has(> input[type="search"].loading)::after {
+    right: auto;
+    left: 20px;
+}
+
+.rtl .dmfwc-admin-page #content .pwp-field-group .selected-values .selected-value {
+    padding: 3px 10px 3px 26px;
+}
+
+.rtl .dmfwc-admin-page #content .pwp-field-group .selected-values .selected-value .item-remove {
+    right: auto;
+    left: 6px;
+}

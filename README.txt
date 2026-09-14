@@ -1,10 +1,10 @@
-=== Discount Master for WooCommerce ===
+=== Discount Master - Dynamic Pricing & Discount Rules for WooCommerce ===
 Contributors: precisionwp
 Tags: woocommerce, discount, coupons, pricing, dynamic pricing
 Tested up to: 7.1
 Requires at least: 5.3
 Requires PHP: 7.4
-Stable tag: 2.1.0
+Stable tag: 2.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Text Domain: discount-master-for-woocommerce
@@ -27,10 +27,11 @@ Discount Master runs automatic, rule-based discounts and dynamic pricing, no cou
 * **Cart-Based Discounts**: Provide discounts based on cart total, item quantity, or specific products in the cart.
 * **Product-Specific Discounts**: Assign unique discounts to individual products or variations.
 * **Category Discounts**: Apply discounts to entire product categories to promote specific collections.
-* **BOGO Deals**: Create "Buy X, Get 1" offers with flexible quantity thresholds, not just strict one-for-one. Tiered BOGO deals are available in [Discount Master for WooCommerce Pro](https://precisionwp.net/product/discount-master-for-woocommerce/).
+* **BOGO Deals**: Create "Buy X, Get 1" offers with flexible quantity thresholds, not just strict one-for-one. Tiered BOGO deals, and deals that run across two different products such as "buy 2 shirts, get a pair of jeans at 10% off", are available in [Discount Master for WooCommerce Pro](https://precisionwp.net/product/discount-master-for-woocommerce/).
 * **User Role-Based Discounts**: Customize pricing for different user roles, such as wholesale customers or subscribers. Pro unlocks more targeting, including specific users, purchase history, and coupon usage.
 * **Scheduled Discounts**: Plan promotions in advance by setting start and end dates for discounts.
 * **Exclusion Rules**: Exclude specific products or categories from discount rules as needed.
+* **Your Wording in the Cart**: Decide what the discount line under a product says, rule by rule. Hide the "Discount" label or replace it with wording of your own, and take the text beside it from the discount, the rule's title, its description, or anything you type.
 * **Product Feed Integration**: Optionally publish your discounted prices to your Google, Facebook, Bing, Pinterest, and TikTok product feeds, so the price in the ad matches the price on your site.
 
 **Highlighted Discount Types**
@@ -206,6 +207,17 @@ Unlock all Pro features with Discount Master for WooCommerce Pro.
 4. Tools
 
 == Changelog ==
+
+= 2.2.0 =
+
+* Added: You can now decide what the "Discount: 10% off" line under a product in the cart actually says, and each rule carries its own wording. On the rule's Display tab you can switch the "Discount" label off and show only the text beside it, or keep the label and replace the word "Discount" with something of your own, such as "Offer" or "You save". You can also choose where that text comes from: the discount itself as before, the rule's title, its description, or any wording you type in. If the source you pick has been left empty, the discount is used instead, so the line is never blank. The same settings follow the line everywhere it already appears: the cart, the checkout, the order confirmation page, your order emails, and the customer's account area. They also cover the discount line in the order totals, so a shopper looking at one email no longer sees two different wordings for the same promotion. Rules you already have are untouched and read exactly as they did before.
+* Added: A new "Buy X of one product, get Y of another at % off" deal appears in the discount actions list, for offers like "buy 2 shirts, get a pair of jeans at 10% off". It runs in [Discount Master for WooCommerce Pro](https://precisionwp.net/product/discount-master-for-woocommerce/).
+* Fixed: On Windows servers, importing a discounts file always failed with "Specified file failed upload test", whatever file you picked. The plugin was mishandling the location the server had put your uploaded file in, so it went looking for a file that was not there. Import now works on Windows as it does everywhere else.
+* Fixed: On some servers, exporting your discounts produced a download link that answered "Forbidden" instead of giving you the file. The export was named after your site's date and time settings, which on a default setup puts a colon and a comma into the file name, and some servers refuse to serve a file named that way. Export files now get a plain, safe name. Two exports made in the same minute also used to overwrite each other, so the second one replaced the first. They are now kept separately.
+* Fixed: Importing a discounts file brought the rules back in a mangled state. Switches you had turned off came back on, the notes box read "Array" instead of what you wrote, and the quantity rows of a bulk or tiered rule, along with the rules of a buy one get one deal, were lost entirely. Exported files now record each setting exactly as the rule holds it, so an import gives you back the rule you exported. Files you exported with an earlier version still import, but they were written without those quantity and buy one get one rows in them, so export again from this version if you want a file you can rely on.
+* Fixed: Three switches on a discount's Display tab always came back switched on when you reopened the rule, no matter what you had saved: "Show Bulk Discount Table", "Show discount action as cart item meta" and "Show discount action as order meta". Saving the rule from that screen then turned them back on for real, so a switch you had deliberately turned off could not be made to stay off. They now reopen the way you left them. Worth looking over any rule where you had turned one of these off, because it may have been switched back on since without you knowing.
+* Updated: Clearer plugin name. Same plugin, same settings, nothing to do.
+* Updated: Translations template.
 
 = 2.1.0 =
 

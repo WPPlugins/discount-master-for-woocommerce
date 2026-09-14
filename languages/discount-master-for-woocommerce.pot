@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Discount Master for WooCommerce\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-09-05 09:54+0000\n"
+"POT-Creation-Date: 2026-09-13 17:49+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: \n"
@@ -21,26 +21,26 @@ msgstr ""
 msgid "\"You saved\" row in cart and checkout totals"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:2104
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:2104
+#: admin/class-dmfwc-admin.php:2226
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:2120
 msgid "# Results"
 msgstr ""
 
 #. %d: ID of an entity that no longer exists.
-#: admin/class-dmfwc-admin.php:3221
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3221
+#: admin/class-dmfwc-admin.php:3343
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3237
 msgid "#%d (deleted)"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:235
-#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:235
+#: admin/partials/tabs/content-tab-actions.php:239
+#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:239
 msgid "%"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:284
-#: admin/partials/tabs/content-tab-actions.php:290
-#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:284
-#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:290
+#: admin/partials/tabs/content-tab-actions.php:288
+#: admin/partials/tabs/content-tab-actions.php:294
+#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:288
+#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:294
 msgid "% off"
 msgstr ""
 
@@ -52,15 +52,15 @@ msgid "%s (copy)"
 msgstr ""
 
 #. %s: formatted money amount.
-#: includes/class-dmfwc-helper.php:2311
-#: build/discount-master-for-woocommerce/includes/class-dmfwc-helper.php:2311
+#: includes/class-dmfwc-helper.php:2377
+#: build/discount-master-for-woocommerce/includes/class-dmfwc-helper.php:2339
 #, php-format
 msgid "%s off subtotal"
 msgstr ""
 
 #. %s: formatted money amount.
-#: includes/class-dmfwc-helper.php:2317
-#: build/discount-master-for-woocommerce/includes/class-dmfwc-helper.php:2317
+#: includes/class-dmfwc-helper.php:2383
+#: build/discount-master-for-woocommerce/includes/class-dmfwc-helper.php:2345
 #, php-format
 msgid "%s off total"
 msgstr ""
@@ -74,31 +74,31 @@ msgstr ""
 
 #. %s: percentage amount.
 #. %s: discount percentage amount
-#: includes/class-dmfwc-helper.php:2234 public/class-dmfwc-public.php:2408
-#: build/discount-master-for-woocommerce/includes/class-dmfwc-helper.php:2234
-#: build/discount-master-for-woocommerce/public/class-dmfwc-public.php:2408
+#: includes/class-dmfwc-helper.php:2300 public/class-dmfwc-public.php:2506
+#: build/discount-master-for-woocommerce/includes/class-dmfwc-helper.php:2262
+#: build/discount-master-for-woocommerce/public/class-dmfwc-public.php:2437
 #, php-format
 msgid "%s%% off"
 msgstr ""
 
 #. %s: percentage amount.
-#: includes/class-dmfwc-helper.php:2308
-#: build/discount-master-for-woocommerce/includes/class-dmfwc-helper.php:2308
+#: includes/class-dmfwc-helper.php:2374
+#: build/discount-master-for-woocommerce/includes/class-dmfwc-helper.php:2336
 #, php-format
 msgid "%s%% off subtotal"
 msgstr ""
 
 #. %s: percentage amount.
-#: includes/class-dmfwc-helper.php:2314
-#: build/discount-master-for-woocommerce/includes/class-dmfwc-helper.php:2314
+#: includes/class-dmfwc-helper.php:2380
+#: build/discount-master-for-woocommerce/includes/class-dmfwc-helper.php:2342
 #, php-format
 msgid "%s%% off total"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:256
-#: admin/partials/tabs/content-tab-actions.php:302
-#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:256
-#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:302
+#: admin/partials/tabs/content-tab-actions.php:260
+#: admin/partials/tabs/content-tab-actions.php:306
+#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:260
+#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:306
 msgid "+ Add Tier"
 msgstr ""
 
@@ -112,7 +112,7 @@ msgstr ""
 msgid "1 day"
 msgstr ""
 
-#: includes/class-dmfwc-helper.php:392
+#: includes/class-dmfwc-helper.php:404
 #: build/discount-master-for-woocommerce/includes/class-dmfwc-helper.php:392
 msgid "1 hour"
 msgstr ""
@@ -122,7 +122,7 @@ msgstr ""
 msgid "1 year"
 msgstr ""
 
-#: includes/class-dmfwc-helper.php:395
+#: includes/class-dmfwc-helper.php:407
 #: build/discount-master-for-woocommerce/includes/class-dmfwc-helper.php:395
 msgid "12 hours"
 msgstr ""
@@ -132,7 +132,7 @@ msgstr ""
 msgid "14 days"
 msgstr ""
 
-#: includes/class-dmfwc-helper.php:390
+#: includes/class-dmfwc-helper.php:402
 #: build/discount-master-for-woocommerce/includes/class-dmfwc-helper.php:390
 msgid "15 minutes"
 msgstr ""
@@ -142,7 +142,7 @@ msgstr ""
 msgid "180 days"
 msgstr ""
 
-#: includes/class-dmfwc-helper.php:396
+#: includes/class-dmfwc-helper.php:408
 #: build/discount-master-for-woocommerce/includes/class-dmfwc-helper.php:396
 msgid "24 hours"
 msgstr ""
@@ -152,7 +152,7 @@ msgstr ""
 msgid "3 days"
 msgstr ""
 
-#: includes/class-dmfwc-helper.php:393
+#: includes/class-dmfwc-helper.php:405
 #: build/discount-master-for-woocommerce/includes/class-dmfwc-helper.php:393
 msgid "3 hours"
 msgstr ""
@@ -162,12 +162,12 @@ msgstr ""
 msgid "30 days"
 msgstr ""
 
-#: includes/class-dmfwc-helper.php:391
+#: includes/class-dmfwc-helper.php:403
 #: build/discount-master-for-woocommerce/includes/class-dmfwc-helper.php:391
 msgid "30 minutes"
 msgstr ""
 
-#: includes/class-dmfwc-helper.php:394
+#: includes/class-dmfwc-helper.php:406
 #: build/discount-master-for-woocommerce/includes/class-dmfwc-helper.php:394
 msgid "6 hours"
 msgstr ""
@@ -196,7 +196,7 @@ msgid ""
 msgstr ""
 
 #: admin/partials/panels/order-discounts-metabox.php:110
-#: admin/partials/tabs/content-tab-discounts-rows.php:145
+#: admin/partials/tabs/content-tab-discounts-rows.php:209
 #: admin/partials/tabs/content-tab-discounts-content.php:274
 #: admin/partials/tabs/content-tab-actions.php:11
 #: admin/partials/tabs/content-tab-edit-discount.php:47
@@ -227,7 +227,7 @@ msgstr ""
 
 #: admin/class-dmfwc-admin.php:1644
 #: admin/partials/panels/order-discounts-metabox.php:20
-#: admin/partials/tabs/content-tab-discounts-rows.php:134
+#: admin/partials/tabs/content-tab-discounts-rows.php:198
 #: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:1644
 #: build/discount-master-for-woocommerce/admin/partials/panels/order-discounts-metabox.php:20
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-discounts-rows.php:134
@@ -259,16 +259,16 @@ msgstr ""
 msgid "Add Discount"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:266
-#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:266
+#: admin/partials/tabs/content-tab-actions.php:270
+#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:270
 msgid ""
 "Add escalating tiers, e.g. Buy 2 get 1 at 10% off, Buy 3 get 1 at 20% off. "
 "The highest tier the cart qualifies for is applied, and the top tier acts as "
 "\"or more\"."
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:210
-#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:210
+#: admin/partials/tabs/content-tab-actions.php:214
+#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:214
 msgid ""
 "Add multiple quantity breakpoints. Each tier applies when the quantity meets "
 "the minimum. Example: Tier 1: Min Qty 1, 10% off | Tier 2: Min Qty 5, 20% "
@@ -318,14 +318,14 @@ msgstr ""
 msgid "Advanced settings"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:133 admin/class-dmfwc-admin.php:3215
+#: admin/class-dmfwc-admin.php:133 admin/class-dmfwc-admin.php:3337
 #: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:133
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3215
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3231
 msgid "All"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:2777
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:2777
+#: admin/class-dmfwc-admin.php:2899
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:2793
 msgid "All conditions must match"
 msgstr ""
 
@@ -339,8 +339,8 @@ msgstr ""
 msgid "All Discounts"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:2912
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:2912
+#: admin/class-dmfwc-admin.php:3034
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:2928
 msgid "All shipping methods"
 msgstr ""
 
@@ -349,10 +349,10 @@ msgstr ""
 msgid "always"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:217
-#: admin/partials/tabs/content-tab-actions.php:240
-#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:217
-#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:240
+#: admin/partials/tabs/content-tab-actions.php:221
+#: admin/partials/tabs/content-tab-actions.php:244
+#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:221
+#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:244
 msgid "Amount"
 msgstr ""
 
@@ -371,8 +371,8 @@ msgstr ""
 msgid "An error occurred while searching"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:2776
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:2776
+#: admin/class-dmfwc-admin.php:2898
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:2792
 msgid "Any condition may match"
 msgstr ""
 
@@ -391,8 +391,8 @@ msgstr ""
 msgid "Apply"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:114
-#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:114
+#: admin/partials/tabs/content-tab-actions.php:118
+#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:118
 msgid "Apply coupon(s)"
 msgstr ""
 
@@ -401,13 +401,13 @@ msgstr ""
 msgid "Apply coupon(s) automatically"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:197
-#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:197
+#: admin/partials/tabs/content-tab-actions.php:201
+#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:201
 msgid "Apply discount to any of the selected products."
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:179
-#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:179
+#: admin/partials/tabs/content-tab-actions.php:183
+#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:183
 msgid "Apply discount to any of the selected shipping methods."
 msgstr ""
 
@@ -464,8 +464,8 @@ msgstr ""
 msgid "Basic HTML is allowed for styling: %s."
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:263
-#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:263
+#: admin/partials/tabs/content-tab-actions.php:267
+#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:267
 msgid "BOGO Tiers"
 msgstr ""
 
@@ -484,43 +484,45 @@ msgstr ""
 msgid "Bulk discount table on the product page"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:274
-#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:274
+#: admin/partials/tabs/content-tab-actions.php:278
+#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:278
 msgid "Buy"
 msgstr ""
 
 #. 1: buy quantity, 2: discount percentage amount
-#: public/class-dmfwc-public.php:2447 public/class-dmfwc-public.php:2494
-#: build/discount-master-for-woocommerce/public/class-dmfwc-public.php:2447
-#: build/discount-master-for-woocommerce/public/class-dmfwc-public.php:2494
+#: public/class-dmfwc-public.php:2545 public/class-dmfwc-public.php:2592
+#: build/discount-master-for-woocommerce/public/class-dmfwc-public.php:2476
+#: build/discount-master-for-woocommerce/public/class-dmfwc-public.php:2523
 #, php-format
 msgid "Buy %1$d get 1 at %2$s%% off"
 msgstr ""
 
 #. 1: trigger quantity, 2: percentage amount.
-#: includes/class-dmfwc-helper.php:2273 includes/class-dmfwc-helper.php:2291
-#: build/discount-master-for-woocommerce/includes/class-dmfwc-helper.php:2273
-#: build/discount-master-for-woocommerce/includes/class-dmfwc-helper.php:2291
+#: includes/class-dmfwc-helper.php:2339 includes/class-dmfwc-helper.php:2357
+#: build/discount-master-for-woocommerce/includes/class-dmfwc-helper.php:2301
+#: build/discount-master-for-woocommerce/includes/class-dmfwc-helper.php:2319
 #, php-format
 msgid "Buy %1$d, get 1 at %2$s%% off"
 msgstr ""
 
 #. %d: trigger quantity.
 #. %d: minimum buy quantity to trigger the free item
-#: includes/class-dmfwc-helper.php:2270 includes/class-dmfwc-helper.php:2288
-#: includes/class-dmfwc-helper.php:2303 public/class-dmfwc-public.php:2443
-#: public/class-dmfwc-public.php:2490
-#: build/discount-master-for-woocommerce/includes/class-dmfwc-helper.php:2270
-#: build/discount-master-for-woocommerce/includes/class-dmfwc-helper.php:2288
-#: build/discount-master-for-woocommerce/includes/class-dmfwc-helper.php:2303
-#: build/discount-master-for-woocommerce/public/class-dmfwc-public.php:2443
-#: build/discount-master-for-woocommerce/public/class-dmfwc-public.php:2490
+#: includes/class-dmfwc-helper.php:2336 includes/class-dmfwc-helper.php:2354
+#: includes/class-dmfwc-helper.php:2369 public/class-dmfwc-public.php:2541
+#: public/class-dmfwc-public.php:2588
+#: build/discount-master-for-woocommerce/includes/class-dmfwc-helper.php:2298
+#: build/discount-master-for-woocommerce/includes/class-dmfwc-helper.php:2316
+#: build/discount-master-for-woocommerce/includes/class-dmfwc-helper.php:2331
+#: build/discount-master-for-woocommerce/public/class-dmfwc-public.php:2472
+#: build/discount-master-for-woocommerce/public/class-dmfwc-public.php:2519
 msgid "Buy %d, get 1 free"
 msgstr ""
 
 #. %s: number of items that must be bought.
-#: admin/class-dmfwc-admin.php:2859
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:2859
+#. %s: number of items the customer must buy.
+#: admin/class-dmfwc-admin.php:2981
+#: admin/partials/tabs/content-tab-discounts-rows.php:113
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:2875
 #, php-format
 msgid "Buy %s, get 1 free"
 msgstr ""
@@ -534,38 +536,46 @@ msgid ""
 "apply at a quantity of one."
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:154
-#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:154
+#: admin/partials/tabs/content-tab-actions.php:158
+#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:158
 msgid "Buy quantity"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:79
-#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:79
-msgid "Buy X Get 1"
-msgstr ""
-
-#: admin/class-dmfwc-admin.php:3282
-#: admin/partials/tabs/content-tab-discounts-rows.php:98
+#: admin/class-dmfwc-admin.php:3404
+#: admin/partials/tabs/content-tab-discounts-rows.php:107
 #: admin/partials/tabs/content-tab-actions.php:82
 #: admin/partials/tabs/content-tab-dashboard.php:20
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3282
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3298
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-discounts-rows.php:98
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:82
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-dashboard.php:20
 msgid "Buy X get 1 at % off (BOGO)"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:3284
+#: admin/class-dmfwc-admin.php:3406
+#: admin/partials/tabs/content-tab-discounts-rows.php:111
 #: admin/partials/tabs/content-tab-actions.php:89
 #: admin/partials/tabs/content-tab-dashboard.php:24
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3284
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3300
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:89
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-dashboard.php:24
 msgid "Buy X get 1 free (BOGO)"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:3305
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3305
+#: admin/partials/tabs/content-tab-actions.php:79
+#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:79
+msgid "Buy X Get Y"
+msgstr ""
+
+#: admin/class-dmfwc-admin.php:3407
+#: admin/partials/tabs/content-tab-actions.php:93
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3301
+#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:93
+msgid "Buy X get Y at % off (mix and match)"
+msgstr ""
+
+#: admin/class-dmfwc-admin.php:3428
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3322
 msgid "Campaign parameter"
 msgstr ""
 
@@ -588,9 +598,9 @@ msgstr ""
 msgid "Cart"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:3303
+#: admin/class-dmfwc-admin.php:3426
 #: admin/partials/tabs/content-tab-conditions.php:97
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3303
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3320
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-conditions.php:97
 msgid "Cart item quantity"
 msgstr ""
@@ -600,9 +610,9 @@ msgstr ""
 msgid "Cart level"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:3301
+#: admin/class-dmfwc-admin.php:3424
 #: admin/partials/tabs/content-tab-conditions.php:91
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3301
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3318
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-conditions.php:91
 msgid "Cart subtotal"
 msgstr ""
@@ -622,9 +632,9 @@ msgstr ""
 msgid "Cart subtotal, total and item quantity"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:3302
+#: admin/class-dmfwc-admin.php:3425
 #: admin/partials/tabs/content-tab-conditions.php:94
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3302
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3319
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-conditions.php:94
 msgid "Cart total"
 msgstr ""
@@ -639,9 +649,9 @@ msgstr ""
 msgid "Cart total value"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:2227 admin/class-dmfwc-admin.php:2286
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:2227
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:2286
+#: admin/class-dmfwc-admin.php:2349 admin/class-dmfwc-admin.php:2408
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:2243
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:2302
 msgid "Change this setting"
 msgstr ""
 
@@ -707,8 +717,8 @@ msgstr ""
 msgid "Conditions logic"
 msgstr ""
 
-#: includes/class-dmfwc-helper.php:880
-#: build/discount-master-for-woocommerce/includes/class-dmfwc-helper.php:880
+#: includes/class-dmfwc-helper.php:911
+#: build/discount-master-for-woocommerce/includes/class-dmfwc-helper.php:899
 msgid "Contains"
 msgstr ""
 
@@ -724,23 +734,23 @@ msgstr ""
 msgid "Coupon applied / not applied in cart"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:3316
+#: admin/class-dmfwc-admin.php:3439
 #: admin/partials/tabs/content-tab-conditions.php:178
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3316
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3333
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-conditions.php:178
 msgid "Coupon applied in cart"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:3317
+#: admin/class-dmfwc-admin.php:3440
 #: admin/partials/tabs/content-tab-conditions.php:182
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3317
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3334
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-conditions.php:182
 msgid "Coupon not applied in cart"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:111
+#: admin/partials/tabs/content-tab-actions.php:115
 #: admin/partials/tabs/content-tab-conditions.php:175
-#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:111
+#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:115
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-conditions.php:175
 msgid "Coupons"
 msgstr ""
@@ -773,10 +783,14 @@ msgstr ""
 msgid "Custom sales flash badge"
 msgstr ""
 
+#: includes/class-dmfwc-helper.php:442
 #: admin/partials/panels/fee-tax-suffix.php:48
 #: admin/partials/panels/you-saved.php:42
+#: admin/partials/tabs/content-tab-display.php:151
+#: build/discount-master-for-woocommerce/includes/class-dmfwc-helper.php:430
 #: build/discount-master-for-woocommerce/admin/partials/panels/fee-tax-suffix.php:48
 #: build/discount-master-for-woocommerce/admin/partials/panels/you-saved.php:42
+#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-display.php:151
 msgid "Custom text"
 msgstr ""
 
@@ -820,7 +834,7 @@ msgstr ""
 msgid "Default text: You saved"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-discounts-rows.php:151
+#: admin/partials/tabs/content-tab-discounts-rows.php:215
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-discounts-rows.php:151
 msgid "Delete"
 msgstr ""
@@ -840,22 +854,27 @@ msgstr ""
 msgid "Deleting the plugin will then remove:"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:2463 public/class-dmfwc-public.php:649
-#: public/class-dmfwc-public.php:1387 public/class-dmfwc-public.php:1431
-#: public/partials/bulk-table.php:13
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:2463
-#: build/discount-master-for-woocommerce/public/class-dmfwc-public.php:649
-#: build/discount-master-for-woocommerce/public/class-dmfwc-public.php:1387
-#: build/discount-master-for-woocommerce/public/class-dmfwc-public.php:1431
+#: includes/class-dmfwc-helper.php:2419 admin/class-dmfwc-admin.php:2585
+#: public/class-dmfwc-public.php:661 public/partials/bulk-table.php:13
+#: admin/partials/tabs/content-tab-display.php:127
+#: build/discount-master-for-woocommerce/includes/class-dmfwc-helper.php:2381
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:2479
+#: build/discount-master-for-woocommerce/public/class-dmfwc-public.php:650
 #: build/discount-master-for-woocommerce/public/partials/bulk-table.php:13
+#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-display.php:127
 msgid "Discount"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-discounts-rows.php:63
+#: admin/partials/tabs/content-tab-discounts-rows.php:72
 #: admin/partials/tabs/content-tab-actions.php:44
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-discounts-rows.php:63
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:44
 msgid "Discount action"
+msgstr ""
+
+#: includes/class-dmfwc-helper.php:439
+#: build/discount-master-for-woocommerce/includes/class-dmfwc-helper.php:427
+msgid "Discount action, e.g. \"10% off\""
 msgstr ""
 
 #: admin/partials/tabs/content-tab-dashboard.php:14
@@ -868,8 +887,8 @@ msgstr ""
 msgid "Discount actions"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:139
-#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:139
+#: admin/partials/tabs/content-tab-actions.php:143
+#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:143
 msgid "Discount amount"
 msgstr ""
 
@@ -888,7 +907,9 @@ msgstr ""
 msgid "Discount attribution reporting"
 msgstr ""
 
+#: includes/class-dmfwc-helper.php:441
 #: admin/partials/tabs/content-tab-general.php:77
+#: build/discount-master-for-woocommerce/includes/class-dmfwc-helper.php:429
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-general.php:77
 msgid "Discount description"
 msgstr ""
@@ -914,9 +935,13 @@ msgstr ""
 msgid "Discount Master"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:2533
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:2533
+#: admin/class-dmfwc-admin.php:2655
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:2549
 msgid "Discount Master - applied discounts"
+msgstr ""
+
+#. Name of the plugin
+msgid "Discount Master - Dynamic Pricing & Discount Rules for WooCommerce"
 msgstr ""
 
 #: includes/class-dmfwc-product-feed-manager-integration.php:143
@@ -949,32 +974,28 @@ msgid ""
 "the feed is built for."
 msgstr ""
 
-#. Name of the plugin
-msgid "Discount Master for WooCommerce"
-msgstr ""
-
 #: admin/partials/content-dmfwc-header.php:70
 #: build/discount-master-for-woocommerce/admin/partials/content-dmfwc-header.php:70
 msgid "Discount Master for Woocommerce logo"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:2284
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:2284
+#: admin/class-dmfwc-admin.php:2406
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:2300
 msgid ""
 "Discount Master is replacing the sale price and the current price in these "
 "feeds with its own discounted price. The regular price is left as it is, so "
 "a feed that does not map a Sale Price attribute will not change."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:2220
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:2220
+#: admin/class-dmfwc-admin.php:2342
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:2236
 msgid ""
 "Discount Master is replacing the sale price in these feeds with its own "
 "discounted price. The regular price is left as it is."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:2218
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:2218
+#: admin/class-dmfwc-admin.php:2340
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:2234
 msgid ""
 "Discount Master is sending its own discounted price as the price in these "
 "feeds, so they carry no sale price at all."
@@ -1002,7 +1023,14 @@ msgstr ""
 msgid "Discount steps"
 msgstr ""
 
+#: admin/partials/tabs/content-tab-display.php:138
+#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-display.php:138
+msgid "Discount text"
+msgstr ""
+
+#: includes/class-dmfwc-helper.php:440
 #: admin/partials/tabs/content-tab-general.php:51
+#: build/discount-master-for-woocommerce/includes/class-dmfwc-helper.php:428
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-general.php:51
 msgid "Discount title"
 msgstr ""
@@ -1012,9 +1040,8 @@ msgstr ""
 msgid "Discount tooltips"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:2484 public/class-dmfwc-public.php:1535
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:2484
-#: build/discount-master-for-woocommerce/public/class-dmfwc-public.php:1535
+#: admin/class-dmfwc-admin.php:2606
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:2500
 msgid "Discount:"
 msgstr ""
 
@@ -1067,13 +1094,13 @@ msgstr ""
 msgid "Discounts deleted successfully."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:1900
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:1900
+#: admin/class-dmfwc-admin.php:1917
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:1904
 msgid "Discounts exported successfully."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:2020
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:2020
+#: admin/class-dmfwc-admin.php:2142
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:2036
 msgid "Discounts imported successfully."
 msgstr ""
 
@@ -1094,8 +1121,8 @@ msgstr ""
 msgid "Discounts Master for Woocommerce post type."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:2081
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:2081
+#: admin/class-dmfwc-admin.php:2203
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:2097
 msgid "Discounts menu order updated successfully."
 msgstr ""
 
@@ -1152,13 +1179,13 @@ msgstr ""
 msgid "Documentation"
 msgstr ""
 
-#: includes/class-dmfwc-helper.php:881
-#: build/discount-master-for-woocommerce/includes/class-dmfwc-helper.php:881
+#: includes/class-dmfwc-helper.php:912
+#: build/discount-master-for-woocommerce/includes/class-dmfwc-helper.php:900
 msgid "Does not contain"
 msgstr ""
 
-#: includes/class-dmfwc-helper.php:889
-#: build/discount-master-for-woocommerce/includes/class-dmfwc-helper.php:889
+#: includes/class-dmfwc-helper.php:920
+#: build/discount-master-for-woocommerce/includes/class-dmfwc-helper.php:908
 msgid "Does not match regex"
 msgstr ""
 
@@ -1174,7 +1201,7 @@ msgid ""
 "to help. We've got your back! 🤝"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-discounts-rows.php:159
+#: admin/partials/tabs/content-tab-discounts-rows.php:223
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-discounts-rows.php:159
 msgid "Duplicate"
 msgstr ""
@@ -1184,7 +1211,12 @@ msgstr ""
 msgid "Duplicate this discount rule?"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-discounts-rows.php:147
+#: admin/partials/tabs/content-tab-display.php:152
+#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-display.php:152
+msgid "e.g. Summer Sale"
+msgstr ""
+
+#: admin/partials/tabs/content-tab-discounts-rows.php:211
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-discounts-rows.php:147
 msgid "Edit"
 msgstr ""
@@ -1228,7 +1260,7 @@ msgstr ""
 msgid "Empty search query."
 msgstr ""
 
-#: admin/partials/tabs/content-tab-discounts-rows.php:49
+#: admin/partials/tabs/content-tab-discounts-rows.php:58
 #: admin/partials/tabs/content-tab-discounts-content.php:271
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-discounts-rows.php:49
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-discounts-content.php:271
@@ -1241,8 +1273,8 @@ msgctxt "end of a discount schedule window"
 msgid "To"
 msgstr ""
 
-#: includes/class-dmfwc-helper.php:885
-#: build/discount-master-for-woocommerce/includes/class-dmfwc-helper.php:885
+#: includes/class-dmfwc-helper.php:916
+#: build/discount-master-for-woocommerce/includes/class-dmfwc-helper.php:904
 msgid "Ends with"
 msgstr ""
 
@@ -1256,8 +1288,8 @@ msgstr ""
 msgid "Enter discount title"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:144
-#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:144
+#: admin/partials/tabs/content-tab-actions.php:148
+#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:148
 msgid "Enter the discount amount"
 msgstr ""
 
@@ -1267,13 +1299,13 @@ msgstr ""
 msgid "Error occurred."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:1955
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:1955
+#: admin/class-dmfwc-admin.php:2062
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:1967
 msgid "Error reading file contents."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:1884
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:1884
+#: admin/class-dmfwc-admin.php:1901
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:1888
 msgid "Error writing file."
 msgstr ""
 
@@ -1289,32 +1321,32 @@ msgid "Every setting on this screen, and the cached dashboard figures."
 msgstr ""
 
 #. %s: the store's tax label, e.g. VAT.
-#: public/class-dmfwc-public.php:800
-#: build/discount-master-for-woocommerce/public/class-dmfwc-public.php:800
+#: public/class-dmfwc-public.php:812
+#: build/discount-master-for-woocommerce/public/class-dmfwc-public.php:801
 #, php-format
 msgid "excl. %s"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:3184
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3184
+#: admin/class-dmfwc-admin.php:3306
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3200
 msgid "excl. tax"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:3070
+#: admin/class-dmfwc-admin.php:3192
 #: admin/partials/tabs/content-tab-conditions.php:227
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3070
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3086
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-conditions.php:227
 msgid "Exclude"
 msgstr ""
 
-#: includes/class-dmfwc-helper.php:411
+#: includes/class-dmfwc-helper.php:423
 #: build/discount-master-for-woocommerce/includes/class-dmfwc-helper.php:411
 msgid "Exclude products already on sale"
 msgstr ""
 
 #: admin/class-dmfwc-admin.php:1646
 #: admin/partials/panels/order-discounts-metabox.php:22
-#: admin/partials/tabs/content-tab-discounts-rows.php:126
+#: admin/partials/tabs/content-tab-discounts-rows.php:190
 #: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:1646
 #: build/discount-master-for-woocommerce/admin/partials/panels/order-discounts-metabox.php:22
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-discounts-rows.php:126
@@ -1370,9 +1402,9 @@ msgid ""
 "turning this on, then check your merchant account for price warnings."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:1860 admin/class-dmfwc-admin.php:1943
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:1860
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:1943
+#: admin/class-dmfwc-admin.php:1876 admin/class-dmfwc-admin.php:2050
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:1864
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:1955
 msgid "Filesystem access denied."
 msgstr ""
 
@@ -1381,10 +1413,10 @@ msgstr ""
 msgid "Filter Discounts list"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:3314
+#: admin/class-dmfwc-admin.php:3437
 #: admin/partials/tabs/content-tab-dashboard.php:44
 #: admin/partials/tabs/content-tab-conditions.php:157
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3314
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3331
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-dashboard.php:44
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-conditions.php:157
 msgid "First purchase"
@@ -1402,46 +1434,46 @@ msgid ""
 "Last touch credits the most recent one."
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:236
-#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:236
+#: admin/partials/tabs/content-tab-actions.php:240
+#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:240
 msgid "Fixed"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:3279
-#: admin/partials/tabs/content-tab-discounts-rows.php:82
+#: admin/class-dmfwc-admin.php:3401
+#: admin/partials/tabs/content-tab-discounts-rows.php:91
 #: admin/partials/tabs/content-tab-actions.php:68
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3279
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3295
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-discounts-rows.php:82
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:68
 msgid "Fixed amount off cart subtotal"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:3281
-#: admin/partials/tabs/content-tab-discounts-rows.php:86
+#: admin/class-dmfwc-admin.php:3403
+#: admin/partials/tabs/content-tab-discounts-rows.php:95
 #: admin/partials/tabs/content-tab-actions.php:74
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3281
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3297
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-discounts-rows.php:86
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:74
 msgid "Fixed amount off cart total"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:3276
-#: admin/partials/tabs/content-tab-discounts-rows.php:78
+#: admin/class-dmfwc-admin.php:3398
+#: admin/partials/tabs/content-tab-discounts-rows.php:87
 #: admin/partials/tabs/content-tab-actions.php:53
 #: admin/partials/tabs/content-tab-dashboard.php:17
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3276
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3292
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-discounts-rows.php:78
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:53
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-dashboard.php:17
 msgid "Fixed amount off product price"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:3287
-#: admin/partials/tabs/content-tab-discounts-rows.php:90
-#: admin/partials/tabs/content-tab-actions.php:105
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3287
+#: admin/class-dmfwc-admin.php:3410
+#: admin/partials/tabs/content-tab-discounts-rows.php:99
+#: admin/partials/tabs/content-tab-actions.php:109
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3304
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-discounts-rows.php:90
-#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:105
+#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:109
 msgid "Fixed amount off shipping cost"
 msgstr ""
 
@@ -1457,19 +1489,19 @@ msgstr ""
 msgid "free gift"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:120
-#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:120
+#: admin/partials/tabs/content-tab-actions.php:124
+#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:124
 msgid "Free gift(s)"
 msgstr ""
 
-#: includes/class-dmfwc-helper.php:2319 admin/class-dmfwc-admin.php:3285
-#: admin/partials/tabs/content-tab-discounts-rows.php:94
-#: admin/partials/tabs/content-tab-actions.php:98
+#: includes/class-dmfwc-helper.php:2385 admin/class-dmfwc-admin.php:3408
+#: admin/partials/tabs/content-tab-discounts-rows.php:103
+#: admin/partials/tabs/content-tab-actions.php:102
 #: admin/partials/tabs/content-tab-dashboard.php:21
-#: build/discount-master-for-woocommerce/includes/class-dmfwc-helper.php:2319
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3285
+#: build/discount-master-for-woocommerce/includes/class-dmfwc-helper.php:2347
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3302
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-discounts-rows.php:94
-#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:98
+#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:102
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-dashboard.php:21
 msgid "Free shipping"
 msgstr ""
@@ -1488,20 +1520,20 @@ msgstr ""
 msgid "General error occurred."
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:281
-#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:281
+#: admin/partials/tabs/content-tab-actions.php:285
+#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:285
 msgid "get 1 at"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:123
+#: admin/partials/tabs/content-tab-actions.php:127
 #: admin/partials/tabs/content-tab-dashboard.php:27
-#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:123
+#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:127
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-dashboard.php:27
 msgid "Give free gift(s)"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:2137
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:2137
+#: admin/class-dmfwc-admin.php:2259
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:2153
 msgid "Go to page"
 msgstr ""
 
@@ -1519,20 +1551,20 @@ msgid ""
 "the feed."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:3002
+#: admin/class-dmfwc-admin.php:3124
 #: admin/partials/tabs/content-tab-conditions.php:241
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3002
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3018
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-conditions.php:241
 msgid "Guest (logged out)"
 msgstr ""
 
-#: includes/class-dmfwc-helper.php:890
-#: build/discount-master-for-woocommerce/includes/class-dmfwc-helper.php:890
+#: includes/class-dmfwc-helper.php:921
+#: build/discount-master-for-woocommerce/includes/class-dmfwc-helper.php:909
 msgid "Has any value"
 msgstr ""
 
-#: includes/class-dmfwc-helper.php:891
-#: build/discount-master-for-woocommerce/includes/class-dmfwc-helper.php:891
+#: includes/class-dmfwc-helper.php:922
+#: build/discount-master-for-woocommerce/includes/class-dmfwc-helper.php:910
 msgid "Has no value"
 msgstr ""
 
@@ -1561,7 +1593,7 @@ msgstr ""
 msgid "https://www.google.com/"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-discounts-rows.php:21
+#: admin/partials/tabs/content-tab-discounts-rows.php:30
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-discounts-rows.php:21
 msgid "ID"
 msgstr ""
@@ -1588,7 +1620,7 @@ msgstr ""
 
 #: admin/class-dmfwc-admin.php:1647
 #: admin/partials/panels/order-discounts-metabox.php:23
-#: admin/partials/tabs/content-tab-discounts-rows.php:139
+#: admin/partials/tabs/content-tab-discounts-rows.php:203
 #: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:1647
 #: build/discount-master-for-woocommerce/admin/partials/panels/order-discounts-metabox.php:23
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-discounts-rows.php:139
@@ -1596,20 +1628,20 @@ msgid "Inactive"
 msgstr ""
 
 #. %s: the store's tax label, e.g. VAT.
-#: public/class-dmfwc-public.php:804
-#: build/discount-master-for-woocommerce/public/class-dmfwc-public.php:804
+#: public/class-dmfwc-public.php:816
+#: build/discount-master-for-woocommerce/public/class-dmfwc-public.php:805
 #, php-format
 msgid "incl. %s"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:3185
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3185
+#: admin/class-dmfwc-admin.php:3307
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3201
 msgid "incl. tax"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:3071
+#: admin/class-dmfwc-admin.php:3193
 #: admin/partials/tabs/content-tab-conditions.php:226
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3071
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3087
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-conditions.php:226
 msgid "Include"
 msgstr ""
@@ -1619,7 +1651,7 @@ msgstr ""
 msgid "Include or exclude"
 msgstr ""
 
-#: includes/class-dmfwc-helper.php:410
+#: includes/class-dmfwc-helper.php:422
 #: build/discount-master-for-woocommerce/includes/class-dmfwc-helper.php:410
 msgid "Include products already on sale"
 msgstr ""
@@ -1655,9 +1687,9 @@ msgstr ""
 msgid "Invalid callback."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:2034 admin/class-dmfwc-admin.php:2040
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:2034
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:2040
+#: admin/class-dmfwc-admin.php:2156 admin/class-dmfwc-admin.php:2162
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:2050
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:2056
 msgid "Invalid discount ID."
 msgstr ""
 
@@ -1715,23 +1747,23 @@ msgstr ""
 msgid "Invalid theme."
 msgstr ""
 
-#: includes/class-dmfwc-helper.php:882
-#: build/discount-master-for-woocommerce/includes/class-dmfwc-helper.php:882
+#: includes/class-dmfwc-helper.php:913
+#: build/discount-master-for-woocommerce/includes/class-dmfwc-helper.php:901
 msgid "Is exactly"
 msgstr ""
 
-#: includes/class-dmfwc-helper.php:887
-#: build/discount-master-for-woocommerce/includes/class-dmfwc-helper.php:887
+#: includes/class-dmfwc-helper.php:918
+#: build/discount-master-for-woocommerce/includes/class-dmfwc-helper.php:906
 msgid "Is none of (comma separated)"
 msgstr ""
 
-#: includes/class-dmfwc-helper.php:883
-#: build/discount-master-for-woocommerce/includes/class-dmfwc-helper.php:883
+#: includes/class-dmfwc-helper.php:914
+#: build/discount-master-for-woocommerce/includes/class-dmfwc-helper.php:902
 msgid "Is not"
 msgstr ""
 
-#: includes/class-dmfwc-helper.php:886
-#: build/discount-master-for-woocommerce/includes/class-dmfwc-helper.php:886
+#: includes/class-dmfwc-helper.php:917
+#: build/discount-master-for-woocommerce/includes/class-dmfwc-helper.php:905
 msgid "Is one of (comma separated)"
 msgstr ""
 
@@ -1740,14 +1772,19 @@ msgstr ""
 msgid "Items discounted"
 msgstr ""
 
+#: admin/partials/tabs/content-tab-display.php:126
+#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-display.php:126
+msgid "Label"
+msgstr ""
+
 #: includes/class-dmfwc-blocks-integration.php:116
 #: build/discount-master-for-woocommerce/includes/class-dmfwc-blocks-integration.php:116
 msgid "Label shown against the savings amount."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:3306
+#: admin/class-dmfwc-admin.php:3429
 #: admin/partials/tabs/content-tab-conditions.php:111
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3306
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3323
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-conditions.php:111
 msgid "Landing page URL"
 msgstr ""
@@ -1789,9 +1826,14 @@ msgid ""
 "with the amount."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:3003
+#: admin/partials/tabs/content-tab-display.php:128
+#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-display.php:128
+msgid "Leave empty to use the default \"Discount\" wording."
+msgstr ""
+
+#: admin/class-dmfwc-admin.php:3125
 #: admin/partials/tabs/content-tab-conditions.php:240
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3003
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3019
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-conditions.php:240
 msgid "Logged in"
 msgstr ""
@@ -1807,8 +1849,8 @@ msgid ""
 "Lower values keep the numbers fresher but query the orders table more often."
 msgstr ""
 
-#: includes/class-dmfwc-helper.php:888
-#: build/discount-master-for-woocommerce/includes/class-dmfwc-helper.php:888
+#: includes/class-dmfwc-helper.php:919
+#: build/discount-master-for-woocommerce/includes/class-dmfwc-helper.php:907
 msgid "Matches regex"
 msgstr ""
 
@@ -1826,14 +1868,14 @@ msgid ""
 "the negative operators also match visitors with no recorded visit at all."
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:215
-#: admin/partials/tabs/content-tab-actions.php:228
-#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:215
-#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:228
+#: admin/partials/tabs/content-tab-actions.php:219
+#: admin/partials/tabs/content-tab-actions.php:232
+#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:219
+#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:232
 msgid "Min Qty"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-discounts-rows.php:155
+#: admin/partials/tabs/content-tab-discounts-rows.php:219
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-discounts-rows.php:155
 msgid "Move"
 msgstr ""
@@ -1848,10 +1890,10 @@ msgstr ""
 msgid "New Discount"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:345
+#: admin/partials/tabs/content-tab-actions.php:349
 #: admin/partials/tabs/content-tab-general.php:167
 #: admin/partials/tabs/content-tab-conditions.php:458
-#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:345
+#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:349
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-general.php:167
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-conditions.php:458
 msgid "Next"
@@ -1862,12 +1904,12 @@ msgstr ""
 msgid "Next Change"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-discounts-rows.php:108
+#: admin/partials/tabs/content-tab-discounts-rows.php:172
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-discounts-rows.php:108
 msgid "No actions"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-discounts-rows.php:170
+#: admin/partials/tabs/content-tab-discounts-rows.php:234
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-discounts-rows.php:170
 msgid "No discounts found."
 msgstr ""
@@ -1932,17 +1974,17 @@ msgstr ""
 msgid "Nothing running"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:3304
+#: admin/class-dmfwc-admin.php:3427
 #: admin/partials/tabs/content-tab-dashboard.php:36
 #: admin/partials/tabs/content-tab-conditions.php:100
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3304
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3321
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-dashboard.php:36
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-conditions.php:100
 msgid "Number of distinct products in cart"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:158
-#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:158
+#: admin/partials/tabs/content-tab-actions.php:162
+#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:162
 msgid "Number of items the customer must buy to trigger the BOGO discount."
 msgstr ""
 
@@ -1963,9 +2005,9 @@ msgstr ""
 msgid "of %1$s total · %2$s inactive"
 msgstr ""
 
-#: includes/class-dmfwc-helper.php:2241 public/class-dmfwc-public.php:2411
-#: build/discount-master-for-woocommerce/includes/class-dmfwc-helper.php:2241
-#: build/discount-master-for-woocommerce/public/class-dmfwc-public.php:2411
+#: includes/class-dmfwc-helper.php:2307 public/class-dmfwc-public.php:2509
+#: build/discount-master-for-woocommerce/includes/class-dmfwc-helper.php:2269
+#: build/discount-master-for-woocommerce/public/class-dmfwc-public.php:2440
 msgid "off"
 msgstr ""
 
@@ -2017,10 +2059,10 @@ msgstr ""
 msgid "Parent Discount:"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:3318
+#: admin/class-dmfwc-admin.php:3441
 #: admin/partials/tabs/content-tab-dashboard.php:49
 #: admin/partials/tabs/content-tab-conditions.php:191
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3318
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3335
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-dashboard.php:49
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-conditions.php:191
 msgid "Payment gateway(s) selected"
@@ -2051,41 +2093,41 @@ msgstr ""
 msgid "Percentage / fixed amount off shipping cost"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:3278
-#: admin/partials/tabs/content-tab-discounts-rows.php:84
+#: admin/class-dmfwc-admin.php:3400
+#: admin/partials/tabs/content-tab-discounts-rows.php:93
 #: admin/partials/tabs/content-tab-actions.php:65
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3278
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3294
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-discounts-rows.php:84
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:65
 msgid "Percentage off cart subtotal"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:3280
-#: admin/partials/tabs/content-tab-discounts-rows.php:88
+#: admin/class-dmfwc-admin.php:3402
+#: admin/partials/tabs/content-tab-discounts-rows.php:97
 #: admin/partials/tabs/content-tab-actions.php:71
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3280
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3296
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-discounts-rows.php:88
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:71
 msgid "Percentage off cart total"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:3275
-#: admin/partials/tabs/content-tab-discounts-rows.php:80
+#: admin/class-dmfwc-admin.php:3397
+#: admin/partials/tabs/content-tab-discounts-rows.php:89
 #: admin/partials/tabs/content-tab-actions.php:50
 #: admin/partials/tabs/content-tab-dashboard.php:16
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3275
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3291
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-discounts-rows.php:80
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:50
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-dashboard.php:16
 msgid "Percentage off product price"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:3286
-#: admin/partials/tabs/content-tab-discounts-rows.php:92
-#: admin/partials/tabs/content-tab-actions.php:101
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3286
+#: admin/class-dmfwc-admin.php:3409
+#: admin/partials/tabs/content-tab-discounts-rows.php:101
+#: admin/partials/tabs/content-tab-actions.php:105
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3303
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-discounts-rows.php:92
-#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:101
+#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:105
 msgid "Percentage off shipping cost"
 msgstr ""
 
@@ -2152,8 +2194,8 @@ msgstr ""
 msgid "Please enter settings."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:1931
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:1931
+#: admin/class-dmfwc-admin.php:2038
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:1943
 msgid "Please select a file to import."
 msgstr ""
 
@@ -2182,8 +2224,8 @@ msgstr ""
 msgid "Please select discounts to delete."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:2067
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:2067
+#: admin/class-dmfwc-admin.php:2189
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:2083
 msgid "Please select discounts to update menu order."
 msgstr ""
 
@@ -2227,12 +2269,12 @@ msgstr ""
 msgid "PrecisionWP"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:341
+#: admin/partials/tabs/content-tab-actions.php:345
 #: admin/partials/tabs/content-tab-conditions.php:454
-#: admin/partials/tabs/content-tab-display.php:117
-#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:341
+#: admin/partials/tabs/content-tab-display.php:167
+#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:345
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-conditions.php:454
-#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-display.php:117
+#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-display.php:167
 msgid "Previous"
 msgstr ""
 
@@ -2253,8 +2295,8 @@ msgstr ""
 msgid "Pricing settings"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:207
-#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:207
+#: admin/partials/tabs/content-tab-actions.php:211
+#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:211
 msgid "Pricing Tiers"
 msgstr ""
 
@@ -2278,17 +2320,17 @@ msgstr ""
 msgid "Product"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:3300
+#: admin/class-dmfwc-admin.php:3423
 #: admin/partials/tabs/content-tab-dashboard.php:40
 #: admin/partials/tabs/content-tab-conditions.php:74
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3300
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3317
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-dashboard.php:40
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-conditions.php:74
 msgid "Product attributes"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:2258
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:2258
+#: admin/class-dmfwc-admin.php:2380
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:2274
 msgid ""
 "Product Catalog Feed prices its feeds through WooCommerce Dynamic Pricing & "
 "Discounts, which is active on this site, so Discount Master sent no prices "
@@ -2298,10 +2340,10 @@ msgid ""
 "This notice clears itself the next time a feed is generated without it."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:3298
+#: admin/class-dmfwc-admin.php:3421
 #: admin/partials/tabs/content-tab-conditions.php:68
 #: admin/partials/tabs/content-tab-conditions.php:271
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3298
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3315
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-conditions.php:68
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-conditions.php:271
 msgid "Product categories"
@@ -2322,10 +2364,10 @@ msgstr ""
 msgid "Product meta"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:3299
+#: admin/class-dmfwc-admin.php:3422
 #: admin/partials/tabs/content-tab-conditions.php:71
 #: admin/partials/tabs/content-tab-conditions.php:289
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3299
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3316
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-conditions.php:71
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-conditions.php:289
 msgid "Product tags"
@@ -2341,19 +2383,20 @@ msgstr ""
 msgid "Product taxonomy and product meta"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:3277
+#: admin/class-dmfwc-admin.php:3399
+#: admin/partials/tabs/content-tab-discounts-rows.php:161
 #: admin/partials/tabs/content-tab-actions.php:56
 #: admin/partials/tabs/content-tab-dashboard.php:22
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3277
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3293
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:56
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-dashboard.php:22
 msgid "Product tiered discount"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:189
+#: admin/partials/tabs/content-tab-actions.php:193
 #: admin/partials/tabs/content-tab-conditions.php:62
 #: admin/partials/tabs/content-tab-conditions.php:253
-#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:189
+#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:193
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-conditions.php:62
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-conditions.php:253
 msgid "Products"
@@ -2385,17 +2428,17 @@ msgstr ""
 msgid "Products: %s"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:3315
+#: admin/class-dmfwc-admin.php:3438
 #: admin/partials/tabs/content-tab-dashboard.php:46
 #: admin/partials/tabs/content-tab-conditions.php:161
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3315
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3332
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-dashboard.php:46
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-conditions.php:161
 msgid "Purchased products"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:277
-#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:277
+#: admin/partials/tabs/content-tab-actions.php:281
+#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:281
 msgid "Qty"
 msgstr ""
 
@@ -2409,9 +2452,9 @@ msgstr ""
 msgid "Quantity value"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:3308
+#: admin/class-dmfwc-admin.php:3431
 #: admin/partials/tabs/content-tab-conditions.php:117
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3308
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3325
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-conditions.php:117
 msgid "Referring site"
 msgstr ""
@@ -2421,8 +2464,8 @@ msgstr ""
 msgid "Refresh interval"
 msgstr ""
 
-#: public/class-dmfwc-public.php:2521
-#: build/discount-master-for-woocommerce/public/class-dmfwc-public.php:2521
+#: public/class-dmfwc-public.php:2619
+#: build/discount-master-for-woocommerce/public/class-dmfwc-public.php:2550
 msgid "Regular price"
 msgstr ""
 
@@ -2436,10 +2479,10 @@ msgstr ""
 msgid "Remove featured image"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:247
-#: admin/partials/tabs/content-tab-actions.php:293
-#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:247
-#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:293
+#: admin/partials/tabs/content-tab-actions.php:251
+#: admin/partials/tabs/content-tab-actions.php:297
+#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:251
+#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:297
 msgid "Remove tier"
 msgstr ""
 
@@ -2552,13 +2595,13 @@ msgstr ""
 msgid "Save this discount as inactive?"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:2373
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:2373
+#: admin/class-dmfwc-admin.php:2495
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:2389
 msgid "Saved"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:2374
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:2374
+#: admin/class-dmfwc-admin.php:2496
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:2390
 msgid "Saved (incl. tax)"
 msgstr ""
 
@@ -2574,7 +2617,7 @@ msgstr ""
 
 #: admin/class-dmfwc-admin.php:1645
 #: admin/partials/panels/order-discounts-metabox.php:21
-#: admin/partials/tabs/content-tab-discounts-rows.php:130
+#: admin/partials/tabs/content-tab-discounts-rows.php:194
 #: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:1645
 #: build/discount-master-for-woocommerce/admin/partials/panels/order-discounts-metabox.php:21
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-discounts-rows.php:130
@@ -2665,9 +2708,9 @@ msgstr ""
 msgid "Select file"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:3297
+#: admin/class-dmfwc-admin.php:3420
 #: admin/partials/tabs/content-tab-conditions.php:65
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3297
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3314
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-conditions.php:65
 msgid "Select products"
 msgstr ""
@@ -2686,8 +2729,8 @@ msgstr ""
 msgid "Select start date"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:129
-#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:129
+#: admin/partials/tabs/content-tab-actions.php:133
+#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:133
 msgid "Select the action to apply"
 msgstr ""
 
@@ -2696,9 +2739,9 @@ msgstr ""
 msgid "Select the actions you want to make when the discount is applied."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:3309
+#: admin/class-dmfwc-admin.php:3432
 #: admin/partials/tabs/content-tab-conditions.php:125
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3309
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3326
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-conditions.php:125
 msgid "Select users"
 msgstr ""
@@ -2728,8 +2771,8 @@ msgid ""
 "make your WooCommerce experience smoother."
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:95
-#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:95
+#: admin/partials/tabs/content-tab-actions.php:99
+#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:99
 msgid "Shipping"
 msgstr ""
 
@@ -2738,16 +2781,16 @@ msgstr ""
 msgid "Shipping method(s) and shipping zone(s)"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:3319
+#: admin/class-dmfwc-admin.php:3442
 #: admin/partials/tabs/content-tab-conditions.php:200
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3319
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3336
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-conditions.php:200
 msgid "Shipping method(s) selected"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:167
+#: admin/partials/tabs/content-tab-actions.php:171
 #: admin/partials/tabs/content-tab-conditions.php:197
-#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:167
+#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:171
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-conditions.php:197
 msgid "Shipping methods"
 msgstr ""
@@ -2792,6 +2835,11 @@ msgstr ""
 msgid "Show discount action as order meta"
 msgstr ""
 
+#: admin/partials/tabs/content-tab-display.php:113
+#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-display.php:113
+msgid "Show the label before the discount text"
+msgstr ""
+
 #: admin/partials/panels/cross-total.php:25
 #: build/discount-master-for-woocommerce/admin/partials/panels/cross-total.php:25
 msgid ""
@@ -2814,7 +2862,7 @@ msgstr ""
 msgid "Specific users and user roles"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-discounts-rows.php:33
+#: admin/partials/tabs/content-tab-discounts-rows.php:42
 #: admin/partials/tabs/content-tab-discounts-content.php:270
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-discounts-rows.php:33
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-discounts-content.php:270
@@ -2827,8 +2875,8 @@ msgctxt "start of a discount schedule window"
 msgid "From"
 msgstr ""
 
-#: includes/class-dmfwc-helper.php:884
-#: build/discount-master-for-woocommerce/includes/class-dmfwc-helper.php:884
+#: includes/class-dmfwc-helper.php:915
+#: build/discount-master-for-woocommerce/includes/class-dmfwc-helper.php:903
 msgid "Starts with"
 msgstr ""
 
@@ -2839,7 +2887,7 @@ msgid ""
 "cart total does not read as 8.47."
 msgstr ""
 
-#: admin/partials/tabs/content-tab-discounts-rows.php:116
+#: admin/partials/tabs/content-tab-discounts-rows.php:180
 #: admin/partials/tabs/content-tab-discounts-content.php:273
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-discounts-rows.php:116
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-discounts-content.php:273
@@ -2901,8 +2949,8 @@ msgstr ""
 msgid "The comparison operator to use"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:2318
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:2318
+#: admin/class-dmfwc-admin.php:2440
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:2334
 msgid ""
 "The Discount Master price attributes could not read the product being "
 "exported the last time a feed was generated, so they fell back to the price "
@@ -2939,6 +2987,10 @@ msgid ""
 "reports are built from."
 msgstr ""
 
+#: admin/class-dmfwc-admin.php:2068
+msgid "The selected file contains no discounts."
+msgstr ""
+
 #: admin/partials/tabs/content-tab-dashboard.php:100
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-dashboard.php:100
 msgid "The smart, flexible discount engine for your WooCommerce store."
@@ -2967,55 +3019,56 @@ msgid ""
 "below is the current one, not the one that applied."
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:280
-#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:280
+#: admin/partials/tabs/content-tab-actions.php:284
+#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:284
 msgid "Tier buy quantity"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:244
-#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:244
+#: admin/partials/tabs/content-tab-actions.php:248
+#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:248
 msgid "Tier discount amount"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:289
-#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:289
+#: admin/partials/tabs/content-tab-actions.php:293
+#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:293
 msgid "Tier discount percentage"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:234
-#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:234
+#: admin/partials/tabs/content-tab-actions.php:238
+#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:238
 msgid "Tier discount type"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:231
-#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:231
+#: admin/partials/tabs/content-tab-actions.php:235
+#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:235
 msgid "Tier minimum quantity"
 msgstr ""
 
 #. 1: minimum quantity, 2: formatted money amount.
-#: includes/class-dmfwc-helper.php:2254
-#: build/discount-master-for-woocommerce/includes/class-dmfwc-helper.php:2254
+#: includes/class-dmfwc-helper.php:2320
+#: build/discount-master-for-woocommerce/includes/class-dmfwc-helper.php:2282
 #, php-format
 msgid "Tiered: buy %1$d+ for %2$s off"
 msgstr ""
 
 #. 1: minimum quantity, 2: percentage amount.
-#: includes/class-dmfwc-helper.php:2251
-#: build/discount-master-for-woocommerce/includes/class-dmfwc-helper.php:2251
+#: includes/class-dmfwc-helper.php:2317
+#: build/discount-master-for-woocommerce/includes/class-dmfwc-helper.php:2279
 #, php-format
 msgid "Tiered: buy %1$d+ for %2$s%% off"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:3283
+#: admin/class-dmfwc-admin.php:3405
+#: admin/partials/tabs/content-tab-discounts-rows.php:134
 #: admin/partials/tabs/content-tab-actions.php:85
 #: admin/partials/tabs/content-tab-dashboard.php:23
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3283
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3299
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:85
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-dashboard.php:23
 msgid "Tiered: Buy X get 1 at % off (BOGO)"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-discounts-rows.php:27
+#: admin/partials/tabs/content-tab-discounts-rows.php:36
 #: admin/partials/tabs/content-tab-discounts-content.php:269
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-discounts-rows.php:27
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-discounts-content.php:269
@@ -3041,9 +3094,9 @@ msgstr ""
 msgid "Total number of items in the cart."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:3312
+#: admin/class-dmfwc-admin.php:3435
 #: admin/partials/tabs/content-tab-conditions.php:149
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3312
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3329
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-conditions.php:149
 msgid "Total orders made"
 msgstr ""
@@ -3058,15 +3111,21 @@ msgstr ""
 msgid "Total saved on this order"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:3313
+#: admin/class-dmfwc-admin.php:3436
 #: admin/partials/tabs/content-tab-conditions.php:153
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3313
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3330
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-conditions.php:153
 msgid "Total spent"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:216
-#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:216
+#: admin/partials/tabs/content-tab-display.php:114
+#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-display.php:114
+msgid ""
+"Turn this off to show only the discount text, with no label in front of it."
+msgstr ""
+
+#: admin/partials/tabs/content-tab-actions.php:220
+#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-actions.php:220
 msgid "Type"
 msgstr ""
 
@@ -3110,7 +3169,7 @@ msgstr ""
 msgid "Use as featured image"
 msgstr ""
 
-#: includes/class-dmfwc-helper.php:409
+#: includes/class-dmfwc-helper.php:421
 #: build/discount-master-for-woocommerce/includes/class-dmfwc-helper.php:409
 msgid "Use global setting"
 msgstr ""
@@ -3125,10 +3184,10 @@ msgstr ""
 msgid "User email and user meta"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:3311
+#: admin/class-dmfwc-admin.php:3434
 #: admin/partials/tabs/content-tab-dashboard.php:39
 #: admin/partials/tabs/content-tab-conditions.php:133
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3311
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3328
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-dashboard.php:39
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-conditions.php:133
 msgid "User login status"
@@ -3139,9 +3198,9 @@ msgstr ""
 msgid "User meta"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:3310
+#: admin/class-dmfwc-admin.php:3433
 #: admin/partials/tabs/content-tab-conditions.php:129
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3310
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3327
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-conditions.php:129
 msgid "User roles"
 msgstr ""
@@ -3173,9 +3232,9 @@ msgstr ""
 msgid "View Discounts"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:3307
+#: admin/class-dmfwc-admin.php:3430
 #: admin/partials/tabs/content-tab-conditions.php:114
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3307
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:3324
 #: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-conditions.php:114
 msgid "Visited a page"
 msgstr ""
@@ -3202,6 +3261,13 @@ msgstr ""
 msgid ""
 "When checked, no further discount rules will be evaluated once this rule is "
 "applied."
+msgstr ""
+
+#: admin/partials/tabs/content-tab-display.php:139
+#: build/discount-master-for-woocommerce/admin/partials/tabs/content-tab-display.php:139
+msgid ""
+"Where the text after the label comes from. If the source you pick is empty, "
+"the discount action is used instead."
 msgstr ""
 
 #. Description of the plugin
@@ -3270,10 +3336,10 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: public/class-dmfwc-public.php:1203 public/class-dmfwc-public.php:2148
+#: public/class-dmfwc-public.php:1215 public/class-dmfwc-public.php:2246
 #: public/partials/you-saved.php:9 admin/partials/panels/you-saved.php:28
-#: build/discount-master-for-woocommerce/public/class-dmfwc-public.php:1203
-#: build/discount-master-for-woocommerce/public/class-dmfwc-public.php:2148
+#: build/discount-master-for-woocommerce/public/class-dmfwc-public.php:1204
+#: build/discount-master-for-woocommerce/public/class-dmfwc-public.php:2177
 #: build/discount-master-for-woocommerce/public/partials/you-saved.php:9
 #: build/discount-master-for-woocommerce/admin/partials/panels/you-saved.php:28
 msgid "You saved"
@@ -3327,8 +3393,8 @@ msgstr ""
 msgid "“%s” starts"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:2334
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:2334
-#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:2334
+#: admin/class-dmfwc-admin.php:2456
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:2350
+#: build/discount-master-for-woocommerce/admin/class-dmfwc-admin.php:2350
 msgid "⚡ Upgrade to Pro"
 msgstr ""

@@ -104,8 +104,58 @@ if( !defined( 'ABSPATH' ) ) {
 			];
 
 			DMFWC_Admin::render_field( $args );
+
+			$args = [
+				'type'          => 'checkbox',
+				'id'            => 'discount_display_meta_show_label',
+				'name'          => 'discount_display_meta_show_label',
+				'wrapper_class' => 'col-xs-12 switch',
+				'label'         => __( 'Show the label before the discount text', 'discount-master-for-woocommerce' ),
+				'description'   => __( 'Turn this off to show only the discount text, with no label in front of it.', 'discount-master-for-woocommerce' ),
+				'value'         => 1,
+				'checked'       => true,
+			];
+
+			DMFWC_Admin::render_field( $args );
+
+			$args = [
+				'type'          => 'text',
+				'id'            => 'discount_display_meta_label',
+				'name'          => 'discount_display_meta_label',
+				'wrapper_class' => 'col-xs-12 dmfwc-meta-label-field',
+				'label'         => __( 'Label', 'discount-master-for-woocommerce' ),
+				'placeholder'   => __( 'Discount', 'discount-master-for-woocommerce' ),
+				'description'   => __( 'Leave empty to use the default "Discount" wording.', 'discount-master-for-woocommerce' ),
+			];
+
+			DMFWC_Admin::render_field( $args );
+
+			$args = [
+				'type'          => 'select',
+				'id'            => 'discount_display_meta_source',
+				'name'          => 'discount_display_meta_source',
+				'wrapper_class' => 'col-xs-12',
+				'label'         => __( 'Discount text', 'discount-master-for-woocommerce' ),
+				'description'   => __( 'Where the text after the label comes from. If the source you pick is empty, the discount action is used instead.', 'discount-master-for-woocommerce' ),
+				'options'       => DMFWC_Helper::get_discount_meta_source_options(),
+				'value'         => 'action',
+			];
+
+			DMFWC_Admin::render_field( $args );
+
+			$args = [
+				'type'          => 'text',
+				'id'            => 'discount_display_meta_custom_text',
+				'name'          => 'discount_display_meta_custom_text',
+				'wrapper_class' => 'col-xs-12 dmfwc-meta-custom-text-field',
+				'label'         => __( 'Custom text', 'discount-master-for-woocommerce' ),
+				'placeholder'   => __( 'e.g. Summer Sale', 'discount-master-for-woocommerce' ),
+			];
+
+			DMFWC_Admin::render_field( $args );
 			?>
 			<input type="hidden" name="dmfwc_discount_display_form_submitted" value="1" />
+			<input type="hidden" name="dmfwc_discount_display_label_form_submitted" value="1" />
 		</div>
 	</article>
 	

@@ -27,7 +27,7 @@ class DMFWC {
 	 * @return void
 	 */
 	public function __construct() {
-		self::$DMFWC_PLUGIN_VERSION   = '2.1.0';
+		self::$DMFWC_PLUGIN_VERSION   = '2.2.0';
 		self::$DMFWC_PLUGIN_NAME      = 'Discounts Master for Woocommerce';
 		self::$DMFWC_PLUGIN_SLUG      = 'dmfwc';
 		self::$DMFWC_PLUGIN_SLUG_LONG = 'discount-master-for-woocommerce';
@@ -156,6 +156,8 @@ class DMFWC {
 		$this->loader->add_filter( 'woocommerce_cart_shipping_method_full_label', $DMFWC_Public, 'shipping_method_full_label', 10, 2 );
 		$this->loader->add_filter( 'woocommerce_get_item_data', $DMFWC_Public, 'get_item_data', 10, 2 );
 		$this->loader->add_filter( 'woocommerce_get_order_item_totals', $DMFWC_Public, 'get_order_item_totals', 10, 2 );
+		$this->loader->add_filter( 'woocommerce_order_item_display_meta_key', $DMFWC_Public, 'order_item_display_meta_key', 10, 3 );
+		$this->loader->add_filter( 'woocommerce_display_item_meta', $DMFWC_Public, 'display_item_meta', 10, 3 );
 	}
 	
 	/**

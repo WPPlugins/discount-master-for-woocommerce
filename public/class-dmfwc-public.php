@@ -145,7 +145,10 @@ class DMFWC_Public {
 			plugin_dir_url( __FILE__ ) . 'js/dmfwc-public.js',
 			[ 'jquery' ],
 			$this->asset_version( 'js/dmfwc-public.js' ),
-			true
+			[
+				'strategy'  => 'defer',
+				'in_footer' => true,
+			]
 		);
 
 		if( !DMFWC_Attribution::is_needed() ) {
@@ -291,14 +294,21 @@ class DMFWC_Public {
 				continue;
 			}
 			
-			$discount_applied = false;
-			
+			$discount_applied        = false;
+			$eligible_cart_items     = [];
+			$eligible_cart_item_keys = [];
+
 			foreach( $cart->get_cart() as $cart_item_key => $cart_item ) {
 				if( !$this->check_product_discount_conditions( $discount, $cart_item, $cart_product_ids, $cart_subtotal, $cart_total ) ) {
 					continue;
 				}
-				
-				if( !$this->apply_product_discount( $discount, $cart_item, $cart_item_key, (int) $discount_id, $cart, $dmfwc_public ) ) {
+
+				$eligible_cart_items[ $cart_item_key ] = $cart_item;
+				$eligible_cart_item_keys[]             = $cart_item_key;
+			}
+
+			foreach( $eligible_cart_items as $cart_item_key => $cart_item ) {
+				if( !$this->apply_product_discount( $discount, $cart_item, $cart_item_key, (int) $discount_id, $cart, $dmfwc_public, $eligible_cart_item_keys ) ) {
 					continue;
 				}
 
@@ -313,7 +323,7 @@ class DMFWC_Public {
 				$has_cart_action      = $this->has_cart_level_action( $discount );
 
 				if( $has_cart_action ) {
-					$cart_level_label = DMFWC_Helper::get_discount_action_label( $discount, 'cart' );
+					$cart_level_label = DMFWC_Helper::get_discount_meta_text( $discount, 'cart' );
 
 					if( '' !== $cart_level_label ) {
 						$dmfwc_public['cart_applied_discounts'][ (int) $discount_id ] = $cart_level_label;
@@ -417,6 +427,9 @@ class DMFWC_Public {
 	 * @param WC_Cart $cart The WooCommerce cart object used to manage cart-level
 	 *                                subtotals and pricing updates.
 	 * @param array   $dmfwc_public Session payload accumulator (passed by reference).
+	 * @param array   $eligible_cart_item_keys Keys of every cart line this rule's conditions
+	 *                                accepted, handed to the action handlers so one that spans the
+	 *                                cart discounts only the lines the rule actually covers.
 	 *
 	 * @return bool True when this line's price actually moved. False when the rule's conditions
 	 *              passed but no action branch fired for this item - a product action targeting a
@@ -425,7 +438,7 @@ class DMFWC_Public {
 	 *              rule that discounted nothing still consumed `stop_processing` and still granted
 	 *              free shipping.
 	 */
-	public function apply_product_discount( array $discount, array $cart_item, string $cart_item_key, int $discount_id, WC_Cart $cart, array &$dmfwc_public ): bool {
+	public function apply_product_discount( array $discount, array $cart_item, string $cart_item_key, int $discount_id, WC_Cart $cart, array &$dmfwc_public, array $eligible_cart_item_keys = [] ): bool {
 		$product_id     = !empty( $cart_item['variation_id'] ) ? $cart_item['variation_id'] : $cart_item['product_id'];
 		$original_price = $cart_item['data']->get_regular_price();
 		$sale_price     = $cart_item['data']->get_sale_price();
@@ -436,13 +449,15 @@ class DMFWC_Public {
 
 		$item_context = new DMFWC_Item_Context(
 			[
-				'product_id'          => $product_id,
-				'current_price'       => (float) $current_price,
-				'quantity'            => (int) $quantity,
-				'cart_item_key'       => $cart_item_key,
-				'cart_item'           => $cart_item,
-				'cart'                => $cart,
-				'bogo_repeat'         => ! empty( $discount['bogo_repeat'] ),
+				'discount_id'             => $discount_id,
+				'product_id'              => $product_id,
+				'current_price'           => (float) $current_price,
+				'quantity'                => (int) $quantity,
+				'cart_item_key'           => $cart_item_key,
+				'cart_item'               => $cart_item,
+				'cart'                    => $cart,
+				'bogo_repeat'             => ! empty( $discount['bogo_repeat'] ),
+				'eligible_cart_item_keys' => $eligible_cart_item_keys,
 			]
 		);
 
@@ -476,7 +491,7 @@ class DMFWC_Public {
 			$moved    = ( wc_format_decimal( $dmfwc_public['products'][ $cart_item_key ]['discounted_price'], $decimals ) !== wc_format_decimal( $price_before, $decimals ) );
 
 			if( $moved ) {
-				$label = DMFWC_Helper::get_discount_action_label( $discount, 'product', (int) $quantity );
+				$label = DMFWC_Helper::get_discount_meta_text( $discount, 'product', (int) $quantity );
 
 				$cart->cart_contents[ $cart_item_key ]['dmfwc_applied_discounts'] = ( '' === $label ) ? [] : [ $discount_id => $label ];
 			}
@@ -1359,11 +1374,15 @@ class DMFWC_Public {
 	 * Only appends the "Discount: ..." row when the discount's per-rule
 	 * `visibility.action_as_cart_item_meta` toggle is ON.
 	 *
+	 * The label comes from get_discount_meta_label(), which returns an empty string when the
+	 * rule hides it; the text was resolved from the rule's chosen source back when
+	 * apply_product_discount() tagged the cart item.
+	 *
 	 * @param array $item_data Existing cart-item meta rows WooCommerce will render.
 	 * @param array $cart_item The cart-item array; carries `dmfwc_applied_discounts` when
 	 *                         apply_product_discount() tagged it during the current recalculation.
 	 *
-	 * @return array The item data array, possibly with extra "Discount" rows appended.
+	 * @return array The item data array, possibly with extra discount rows appended.
 	 */
 	public function get_item_data( array $item_data, array $cart_item ): array {
 		if( empty( $cart_item['dmfwc_applied_discounts'] ) || !is_array( $cart_item['dmfwc_applied_discounts'] ) ) {
@@ -1382,22 +1401,30 @@ class DMFWC_Public {
 			if( empty( $active_discounts[ $discount_id ]['visibility']['action_as_cart_item_meta'] ) ) {
 				continue;
 			}
-			
+
+			$meta_label = DMFWC_Helper::get_discount_meta_label( $active_discounts[ $discount_id ] );
+
 			$item_data[] = [
-				'key'     => __( 'Discount', 'discount-master-for-woocommerce' ),
+				'key'     => $meta_label,
+				'name'    => $meta_label,
 				'value'   => wp_strip_all_tags( (string) $label ),
 				'display' => '',
 			];
 		}
-		
+
 		return $item_data;
 	}
 	
 	/**
 	 * Persists applied-discount labels on the newly-created order line item.
 	 * Always writes admin-only audit meta so the admin can see which discount fired for every order.
-	 * Additionally writes a customer-visible "Discount" meta entry when the per-discount
-	 * `visibility.action_as_cart_item_meta` toggle is ON.
+	 * Additionally writes a customer-visible meta entry when the per-discount
+	 * `visibility.action_as_cart_item_meta` toggle is ON, keyed by the rule's own label.
+	 *
+	 * The key comes from get_discount_meta_key() rather than get_discount_meta_label(), because a
+	 * rule that hides its label yields an empty label and add_metadata() silently discards any row
+	 * whose key is empty. The sentinel key it returns instead is blanked again by
+	 * order_item_display_meta_key() and display_item_meta() when the row is rendered.
 	 *
 	 * @param WC_Order_Item_Product $item The order line item being created.
 	 * @param string                $cart_item_key The cart-item key the order item originated from.
@@ -1428,7 +1455,7 @@ class DMFWC_Public {
 			$item->add_meta_data( '_dmfwc_applied_discount_' . $discount_id, $label );
 
 			if( $is_customer_visible ) {
-				$item->add_meta_data( __( 'Discount', 'discount-master-for-woocommerce' ), $label );
+				$item->add_meta_data( DMFWC_Helper::get_discount_meta_key( $active_discounts[ $discount_id ] ), $label );
 			}
 		}
 	}
@@ -1496,6 +1523,73 @@ class DMFWC_Public {
 	}
 
 	/**
+	 * Blanks the sentinel key a hidden-label discount row is stored under.
+	 *
+	 * The row has to carry a non-empty key to survive add_metadata(), so the customer-facing
+	 * label is removed here instead, at the last possible moment.
+	 *
+	 * @param string        $display_key The key WooCommerce is about to print.
+	 * @param object        $meta The meta row being rendered.
+	 * @param WC_Order_Item $item The line item the meta belongs to.
+	 *
+	 * @return string The label to print.
+	 */
+	public function order_item_display_meta_key( $display_key, $meta, $item ): string {
+		if( DMFWC_Helper::HIDDEN_META_LABEL_KEY === (string) ( $meta->key ?? '' ) ) {
+			return '';
+		}
+
+		return (string) $display_key;
+	}
+
+	/**
+	 * Strips the orphaned label wc_display_item_meta() prints in front of our own hidden-label
+	 * rows - the ones a discount with "Show the label" switched off stores.
+	 *
+	 * The colon lives in that function's own $args['label_after'], never in our data, so there
+	 * is no element for CSS to target and no email client that would honour it if there were.
+	 * Only the fragments belonging to our sentinel-keyed rows are rewritten: the exact string
+	 * wc_display_item_meta() built for each one is reconstructed from the same arguments it
+	 * used, so a blank label another plugin rendered on the same line item is left alone.
+	 *
+	 * @param string        $html The assembled meta list markup.
+	 * @param WC_Order_Item $item The order item being rendered.
+	 * @param array         $args The display arguments wc_display_item_meta() resolved.
+	 *
+	 * @return string
+	 */
+	public function display_item_meta( $html, $item, $args ): string {
+		$html = (string) $html;
+
+		if( '' === $html || !is_a( $item, 'WC_Order_Item' ) ) {
+			return $html;
+		}
+
+		$label_before = (string) ( $args['label_before'] ?? '' );
+		$label_after  = (string) ( $args['label_after'] ?? '' );
+
+		if( '' === $label_before && '' === $label_after ) {
+			return $html;
+		}
+
+		$autop = !empty( $args['autop'] );
+
+		foreach( $item->get_formatted_meta_data() as $meta ) {
+			if( DMFWC_Helper::HIDDEN_META_LABEL_KEY !== (string) ( $meta->key ?? '' ) ) {
+				continue;
+			}
+
+			$value = $autop
+				? wp_kses_post( $meta->display_value )
+				: wp_kses_post( make_clickable( trim( $meta->display_value ) ) );
+
+			$html = str_replace( $label_before . $label_after . $value, $value, $html );
+		}
+
+		return $html;
+	}
+
+	/**
 	 * Injects a "Discount: ..." row into the order totals table shown on the Thank You page,
 	 * in the My Account order detail view, and in order emails - one row per cart-level
 	 * discount whose per-rule `visibility.action_as_order_meta` toggle is ON.
@@ -1531,8 +1625,10 @@ class DMFWC_Public {
 				continue;
 			}
 			
+			$meta_label = DMFWC_Helper::get_discount_meta_label( $active_discounts[ $discount_id ] );
+
 			$extra_rows[ 'dmfwc_discount_' . $discount_id ] = [
-				'label' => __( 'Discount:', 'discount-master-for-woocommerce' ),
+				'label' => ( '' === $meta_label ) ? '' : esc_html( $meta_label . ':' ),
 				'value' => esc_html( (string) $label ),
 			];
 		}
@@ -2397,7 +2493,7 @@ class DMFWC_Public {
 						$discount_amount = $product_price * $tier['amount'] / 100;
 						$tier_price      = max( 0, $product_price - $discount_amount );
 						/* translators: %s: discount percentage amount */
-						$discount_label = sprintf( __( '%s%% off', 'discount-master-for-woocommerce' ), number_format_i18n( $tier['amount'] ) );
+						$discount_label = sprintf( __( '%s%% off', 'discount-master-for-woocommerce' ), DMFWC_Helper::format_percentage( (float) $tier['amount'] ) );
 					} elseif( 'fixed' === $tier['type'] ) {
 						$tier_price     = max( 0, $product_price - $tier['amount'] );
 						$discount_label = wc_price( $tier['amount'] ) . ' ' . __( 'off', 'discount-master-for-woocommerce' );
@@ -2438,7 +2534,7 @@ class DMFWC_Public {
 						/* translators: 1: buy quantity, 2: discount percentage amount */
 							__( 'Buy %1$d get 1 at %2$s%% off', 'discount-master-for-woocommerce' ),
 							$bogo_qty,
-							number_format_i18n( $amount )
+							DMFWC_Helper::format_percentage( $amount )
 						);
 					}
 
@@ -2485,7 +2581,7 @@ class DMFWC_Public {
 						/* translators: 1: buy quantity, 2: discount percentage amount */
 							__( 'Buy %1$d get 1 at %2$s%% off', 'discount-master-for-woocommerce' ),
 							$bogo_qty,
-							number_format_i18n( $amount )
+							DMFWC_Helper::format_percentage( $amount )
 						);
 					}
 

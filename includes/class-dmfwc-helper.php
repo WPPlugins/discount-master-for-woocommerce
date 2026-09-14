@@ -13,6 +13,18 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class DMFWC_Helper {
 	/**
+	 * Meta key written to an order line item when the rule is set to hide its label.
+	 *
+	 * add_metadata() refuses to store a row with an empty key, so a hidden label cannot simply
+	 * be written as an empty string - the row would never reach the database and the discount
+	 * would vanish from the order, the emails and the admin screen. The row is stored under
+	 * this sentinel instead and the key is blanked at render time.
+	 *
+	 * @var string
+	 */
+	const HIDDEN_META_LABEL_KEY = 'dmfwc_discount_no_label';
+
+	/**
 	 * Retrieves the active discounts.
 	 * This function fetches and returns a list of active discounts. If the transient
 	 * cache is valid and `$check_transient` is set to true, it will return the cached
@@ -409,6 +421,25 @@ class DMFWC_Helper {
 			''        => __( 'Use global setting', 'discount-master-for-woocommerce' ),
 			'include' => __( 'Include products already on sale', 'discount-master-for-woocommerce' ),
 			'exclude' => __( 'Exclude products already on sale', 'discount-master-for-woocommerce' ), // phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_exclude -- Settings label map, not query args; no get_posts() call involved.
+		];
+	}
+
+	/**
+	 * Allowed values for the per-discount "Discount text" select, keyed by stored value and
+	 * valued by the admin-facing label. Shared by the Display tab (renders the options) and
+	 * process_discount_meta() (validates the stored one), so the two can never drift apart.
+	 *
+	 * 'action' is the default and reproduces the wording the plugin has always used - see
+	 * get_discount_action_label(). The other three read the rule's own title, its description,
+	 * or a free-text string, and fall back to 'action' when the source they name is empty.
+	 * @return array
+	 */
+	public static function get_discount_meta_source_options(): array {
+		return [
+			'action'      => __( 'Discount action, e.g. "10% off"', 'discount-master-for-woocommerce' ),
+			'title'       => __( 'Discount title', 'discount-master-for-woocommerce' ),
+			'description' => __( 'Discount description', 'discount-master-for-woocommerce' ),
+			'custom'      => __( 'Custom text', 'discount-master-for-woocommerce' ),
 		];
 	}
 
@@ -1199,6 +1230,13 @@ class DMFWC_Helper {
 
 		$form_was_submitted_with_new_fields = ! empty( $form_data[ $slug . '_discount_display_form_submitted' ] );
 
+		$label_form_was_submitted = ! empty( $form_data[ $slug . '_discount_display_label_form_submitted' ] );
+		$meta_source              = (string) ( $form_data[ $slug . '_discount_display_meta_source' ] ?? 'action' );
+
+		if ( ! array_key_exists( $meta_source, self::get_discount_meta_source_options() ) ) {
+			$meta_source = 'action';
+		}
+
 		$discount = [
 			'id'               => $post_id,
 			'visibility'       => [
@@ -1213,6 +1251,12 @@ class DMFWC_Helper {
 				'action_as_order_meta'     => $form_was_submitted_with_new_fields
 					? ! empty( $form_data[ $slug . '_discount_display_action_as_order_meta' ] )
 					: true,
+				'meta_show_label'          => $label_form_was_submitted
+					? ! empty( $form_data[ $slug . '_discount_display_meta_show_label' ] )
+					: true,
+				'meta_label'               => (string) ( $form_data[ $slug . '_discount_display_meta_label' ] ?? '' ),
+				'meta_source'              => $meta_source,
+				'meta_custom_text'         => (string) ( $form_data[ $slug . '_discount_display_meta_custom_text' ] ?? '' ),
 			],
 			'conditions'       => [],
 			'condition_rows'   => [],
@@ -2206,6 +2250,24 @@ class DMFWC_Helper {
 	}
 
 	/**
+	 * Formats a percentage amount for display inside a discount label.
+	 *
+	 * number_format_i18n() defaults to zero decimals, which turns a 12.5% rule into "13% off" and
+	 * misquotes the saving to the customer. Whole numbers stay whole so the common case reads
+	 * "10% off" rather than "10.00% off", and fractional amounts fall back to the store's own
+	 * price precision.
+	 *
+	 * @param float $amount Percentage amount as stored on the action.
+	 *
+	 * @return string Localised number, without the percent sign.
+	 */
+	public static function format_percentage( float $amount ): string {
+		$decimals = ( floor( $amount ) === $amount ) ? 0 : wc_get_price_decimals();
+
+		return number_format_i18n( $amount, $decimals );
+	}
+
+	/**
 	 * Returns a human-readable one-line summary of the discount's action for the requested scope.
 	 * Used as the value rendered in cart-item / order-item / order-level "Discount:" meta rows.
 	 *
@@ -2227,7 +2289,7 @@ class DMFWC_Helper {
 
 				if ( $pct > 0 ) {
 					/* translators: %s: percentage amount. */
-					$label = sprintf( __( '%s%% off', 'discount-master-for-woocommerce' ), number_format_i18n( $pct ) );
+					$label = sprintf( __( '%s%% off', 'discount-master-for-woocommerce' ), self::format_percentage( $pct ) );
 				}
 			} elseif ( isset( $actions['product-fixed'] ) ) {
 				$entry  = reset( $actions['product-fixed'] );
@@ -2244,7 +2306,7 @@ class DMFWC_Helper {
 
 					if ( 'percentage' === ( $tier['type'] ?? '' ) ) {
 						/* translators: 1: minimum quantity, 2: percentage amount. */
-						$label = sprintf( __( 'Tiered: buy %1$d+ for %2$s%% off', 'discount-master-for-woocommerce' ), (int) $tier['min_qty'], number_format_i18n( (float) $tier['amount'] ) );
+						$label = sprintf( __( 'Tiered: buy %1$d+ for %2$s%% off', 'discount-master-for-woocommerce' ), (int) $tier['min_qty'], self::format_percentage( (float) $tier['amount'] ) );
 					} elseif ( 'fixed' === ( $tier['type'] ?? '' ) ) {
 						/* translators: 1: minimum quantity, 2: formatted money amount. */
 						$label = sprintf( __( 'Tiered: buy %1$d+ for %2$s off', 'discount-master-for-woocommerce' ), (int) $tier['min_qty'], wp_strip_all_tags( wc_price( (float) $tier['amount'] ) ) );
@@ -2266,7 +2328,7 @@ class DMFWC_Helper {
 					$label = sprintf( __( 'Buy %d, get 1 free', 'discount-master-for-woocommerce' ), $qty );
 				} else {
 					/* translators: 1: trigger quantity, 2: percentage amount. */
-					$label = sprintf( __( 'Buy %1$d, get 1 at %2$s%% off', 'discount-master-for-woocommerce' ), $qty, number_format_i18n( $pct ) );
+					$label = sprintf( __( 'Buy %1$d, get 1 at %2$s%% off', 'discount-master-for-woocommerce' ), $qty, self::format_percentage( $pct ) );
 				}
 			} elseif ( isset( $actions['bogo-percentage'] ) ) {
 				$rows  = self::flatten_bogo_rows( $actions['bogo-percentage'] );
@@ -2284,7 +2346,7 @@ class DMFWC_Helper {
 					$label = sprintf( __( 'Buy %d, get 1 free', 'discount-master-for-woocommerce' ), $qty );
 				} else {
 					/* translators: 1: trigger quantity, 2: percentage amount. */
-					$label = sprintf( __( 'Buy %1$d, get 1 at %2$s%% off', 'discount-master-for-woocommerce' ), $qty, number_format_i18n( $pct ) );
+					$label = sprintf( __( 'Buy %1$d, get 1 at %2$s%% off', 'discount-master-for-woocommerce' ), $qty, self::format_percentage( $pct ) );
 				}
 			} elseif ( isset( $actions['bogo-free'] ) ) {
 				$rows  = self::flatten_bogo_rows( $actions['bogo-free'] );
@@ -2301,13 +2363,13 @@ class DMFWC_Helper {
 		} elseif ( 'cart' === $scope ) {
 			if ( isset( $actions['cart-percentage-subtotal']['amount'] ) ) {
 				/* translators: %s: percentage amount. */
-				$label = sprintf( __( '%s%% off subtotal', 'discount-master-for-woocommerce' ), number_format_i18n( (float) $actions['cart-percentage-subtotal']['amount'] ) );
+				$label = sprintf( __( '%s%% off subtotal', 'discount-master-for-woocommerce' ), self::format_percentage( (float) $actions['cart-percentage-subtotal']['amount'] ) );
 			} elseif ( isset( $actions['cart-fixed-subtotal']['amount'] ) ) {
 				/* translators: %s: formatted money amount. */
 				$label = sprintf( __( '%s off subtotal', 'discount-master-for-woocommerce' ), wp_strip_all_tags( wc_price( (float) $actions['cart-fixed-subtotal']['amount'] ) ) );
 			} elseif ( isset( $actions['cart-percentage-total']['amount'] ) ) {
 				/* translators: %s: percentage amount. */
-				$label = sprintf( __( '%s%% off total', 'discount-master-for-woocommerce' ), number_format_i18n( (float) $actions['cart-percentage-total']['amount'] ) );
+				$label = sprintf( __( '%s%% off total', 'discount-master-for-woocommerce' ), self::format_percentage( (float) $actions['cart-percentage-total']['amount'] ) );
 			} elseif ( isset( $actions['cart-fixed-total']['amount'] ) ) {
 				/* translators: %s: formatted money amount. */
 				$label = sprintf( __( '%s off total', 'discount-master-for-woocommerce' ), wp_strip_all_tags( wc_price( (float) $actions['cart-fixed-total']['amount'] ) ) );
@@ -2321,6 +2383,95 @@ class DMFWC_Helper {
 		}
 
 		return (string) apply_filters( 'dmfwc_discount_action_label', $label, $discount, $scope );
+	}
+
+	/**
+	 * Returns the label shown in front of the discount text in cart-item, order-item and
+	 * order-level meta rows - "Discount" unless the rule carries wording of its own, or an
+	 * empty string when the rule switches the label off entirely.
+	 *
+	 * Only an explicit false hides it. A missing key means the array predates this setting -
+	 * a discount cached in the five-minute active-discounts transient across a plugin update,
+	 * say - and those rules keep their label rather than losing it until the cache turns over.
+	 *
+	 * No trailing colon. Every destination adds its own: the classic cart template and
+	 * wc_display_item_meta() hardcode one, and get_order_item_totals() appends it.
+	 *
+	 * @param array $discount Processed discount array (as returned by process_discount_meta()).
+	 *
+	 * @return string Plain-text label, empty when the rule hides it.
+	 */
+	public static function get_discount_meta_label( array $discount ): string {
+		$label = '';
+
+		if ( false !== ( $discount['visibility']['meta_show_label'] ?? true ) ) {
+			$label = trim( (string) ( $discount['visibility']['meta_label'] ?? '' ) );
+
+			if ( '' === $label ) {
+				$label = __( 'Discount', 'discount-master-for-woocommerce' );
+			}
+		}
+
+		return (string) apply_filters( 'dmfwc_discount_meta_label', $label, $discount );
+	}
+
+	/**
+	 * Resolves the key an order line item meta row is stored under.
+	 *
+	 * Returns the visible label when the rule has one. When the label is hidden it returns the
+	 * HIDDEN_META_LABEL_KEY sentinel rather than an empty string, because add_metadata() drops
+	 * rows with an empty key outright. DMFWC_Public blanks the sentinel again when the row is
+	 * rendered, so the customer still sees the value on its own.
+	 *
+	 * @param array $discount Processed discount array (as returned by process_discount_meta()).
+	 *
+	 * @return string
+	 */
+	public static function get_discount_meta_key( array $discount ): string {
+		$label = self::get_discount_meta_label( $discount );
+
+		return ( '' === $label ) ? self::HIDDEN_META_LABEL_KEY : $label;
+	}
+
+	/**
+	 * Resolves the customer-facing text of the discount meta row from the source the admin
+	 * picked on the Display tab - the rule's title, its description, or a custom string.
+	 *
+	 * An empty source falls through to get_discount_action_label(), so a rule set to
+	 * "Discount description" whose description was never filled in still reads "10% off"
+	 * rather than rendering an empty row.
+	 *
+	 * The description is stripped of the HTML it is allowed to carry (see
+	 * DMFWC_Admin::get_allowed_description_html()) and of its line breaks, because both
+	 * destinations - the cart-item row and the order totals row - are single-line cells.
+	 *
+	 * @param array  $discount Processed discount array (as returned by process_discount_meta()).
+	 * @param string $scope    Either 'product' or 'cart', forwarded to the fallback.
+	 * @param int    $quantity Cart-item quantity, forwarded to the fallback so tiered and BOGO
+	 *                         wording still names the tier the customer actually hit.
+	 *
+	 * @return string
+	 */
+	public static function get_discount_meta_text( array $discount, string $scope, int $quantity = 0 ): string {
+		$source      = (string) ( $discount['visibility']['meta_source'] ?? 'action' );
+		$discount_id = (int) ( $discount['id'] ?? 0 );
+		$text        = '';
+
+		if ( 'title' === $source && $discount_id > 0 ) {
+			$text = get_the_title( $discount_id );
+		} elseif ( 'description' === $source && $discount_id > 0 ) {
+			$text = wp_strip_all_tags( (string) get_post_field( 'post_content', $discount_id ), true );
+		} elseif ( 'custom' === $source ) {
+			$text = (string) ( $discount['visibility']['meta_custom_text'] ?? '' );
+		}
+
+		$text = trim( $text );
+
+		if ( '' === $text ) {
+			$text = self::get_discount_action_label( $discount, $scope, $quantity );
+		}
+
+		return (string) apply_filters( 'dmfwc_discount_meta_text', $text, $discount, $scope, $quantity );
 	}
 
 	/**

@@ -76,17 +76,21 @@ if( !defined( 'ABSPATH' ) ) {
 										],
 									],
 									'bogo'     => [
-										'label'   => __( 'Buy X Get 1', 'discount-master-for-woocommerce' ),
+										'label'   => __( 'Buy X Get Y', 'discount-master-for-woocommerce' ),
 										'options' => [
-											'bogo-percentage' => [
+											'bogo-percentage'       => [
 												'name' => __( 'Buy X get 1 at % off (BOGO)', 'discount-master-for-woocommerce' ),
 											],
-											'bogo-tiered'     => [
+											'bogo-tiered'           => [
 												'name'     => __( 'Tiered: Buy X get 1 at % off (BOGO)', 'discount-master-for-woocommerce' ),
 												'disabled' => true,
 											],
-											'bogo-free'       => [
+											'bogo-free'             => [
 												'name'     => __( 'Buy X get 1 free (BOGO)', 'discount-master-for-woocommerce' ),
+												'disabled' => true,
+											],
+											'bogo-cross-percentage' => [
+												'name'     => __( 'Buy X get Y at % off (mix and match)', 'discount-master-for-woocommerce' ),
 												'disabled' => true,
 											],
 										],

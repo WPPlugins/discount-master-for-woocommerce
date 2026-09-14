@@ -730,7 +730,6 @@
     display: flex;
     flex-wrap: wrap;
     justify-content: flex-end;
-    align-items: center;
     gap: 5px;
 }
 
@@ -1579,13 +1578,6 @@
 .dmfwc-admin-page .pwp-card-value.dmfwc-card-date {
     font-size: 20px;
     font-weight: 600;
-}
-
-/* Pagination */
-.dmfwc-admin-page .pwp-pagination .pwp-page-btn {
-    width: auto;
-    min-width: 30px;
-    padding: 0 6px;
 }
 
 /* Empty table row */

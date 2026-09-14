@@ -796,7 +796,6 @@ body.pwp-app.pwp-theme-light #wpbody-content {
     border-bottom: 1px solid var(--pwp-line);
     overflow-x: auto;
     overflow-y: hidden;
-    scrollbar-width: none;
     position: relative;
     z-index: 49;
 }
@@ -1925,7 +1924,7 @@ body.pwp-app.pwp-theme-light select {
 
 .pwp-app input[type="checkbox"]:checked,
 .pwp-app input[type="radio"]:checked {
-    background: var(--pwp-moss-bg);
+    background: var(--pwp-moss-glow);
     border-color: var(--pwp-moss-border);
 }
 
@@ -2139,6 +2138,108 @@ body.pwp-app.pwp-theme-light select {
     color: var(--pwp-danger-2);
 }
 
+.pwp-app .pwp-act-btn.pwp-act-btn-icon {
+    padding: 5px 7px;
+}
+
+
+/* === Menu ===
+   Drop-down list attached to a .pwp-menu-toggle button. The panel is
+   position:fixed and placed by script on open, so it is never clipped by a
+   scrolling table wrapper or an overflow:hidden card. */
+
+.pwp-app .pwp-menu {
+    position: relative;
+    display: inline-flex;
+}
+
+/* An icon-only button shrink-wraps its 11px glyph, where a text sibling gets
+   a full text line box, so it sits several pixels shorter. A .pwp-menu is
+   worse again: the wrapper, not the button, is the group's flex item.
+   align-self on the item beats the group's align-items:center, so every
+   member ends up the height of the tallest. */
+
+.pwp-app .pwp-action-group > .pwp-act-btn,
+.pwp-app .pwp-action-group > .pwp-menu {
+    align-self: stretch;
+}
+
+.pwp-app .pwp-action-group > .pwp-menu > .pwp-menu-toggle {
+    height: 100%;
+}
+
+.pwp-app .pwp-menu-caret {
+    width: 9px;
+    height: 9px;
+    opacity: 0.65;
+}
+
+.pwp-app .pwp-menu-panel {
+    position: fixed;
+    z-index: 100000;
+    min-width: 190px;
+    max-height: 320px;
+    padding: 5px;
+    overflow-y: auto;
+    background: var(--pwp-surface);
+    border: 1px solid var(--pwp-line-2);
+    border-radius: var(--pwp-radius-lg);
+    box-shadow: var(--pwp-shadow-lg);
+}
+
+.pwp-app .pwp-menu-panel[hidden] {
+    display: none;
+}
+
+.pwp-app .pwp-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    width: 100%;
+    padding: 7px 10px;
+    background: none;
+    border: none;
+    border-radius: var(--pwp-radius-sm);
+    color: var(--pwp-ink-2);
+    font-family: var(--pwp-font-mono);
+    font-size: var(--pwp-text-xs);
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    text-align: left;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+}
+
+.pwp-app .pwp-menu-item svg {
+    width: 12px;
+    height: 12px;
+    flex-shrink: 0;
+}
+
+.pwp-app .pwp-menu-item:hover,
+.pwp-app .pwp-menu-item:focus {
+    background: rgba(var(--pwp-moss-rgb), 0.09);
+    color: var(--pwp-moss);
+}
+
+.pwp-app .pwp-menu-item.danger {
+    color: var(--pwp-danger);
+}
+
+.pwp-app .pwp-menu-item.danger:hover,
+.pwp-app .pwp-menu-item.danger:focus {
+    background: rgba(var(--pwp-danger-rgb), 0.09);
+    color: var(--pwp-danger-2);
+}
+
+.pwp-app .pwp-menu-sep {
+    height: 1px;
+    margin: 4px 6px;
+    background: var(--pwp-line);
+}
+
 .pwp-app .pwp-table-footer {
     display: flex;
     align-items: center;
@@ -2166,8 +2267,9 @@ body.pwp-app.pwp-theme-light select {
 .pwp-app .pwp-page-btn {
     display: grid;
     place-items: center;
-    width: 30px;
+    min-width: 30px;
     height: 30px;
+    padding: 0 6px;
     background: transparent;
     border: 1px solid var(--pwp-line);
     border-radius: 7px;
@@ -2492,7 +2594,6 @@ body.pwp-app.pwp-theme-light select {
 }
 
 @media (max-width: 786px) {
-
     .pwp-app .pwp-header {
         padding: var(--pwp-space-3) var(--pwp-space-4);
     }
@@ -2511,6 +2612,10 @@ body.pwp-app.pwp-theme-light select {
     .pwp-app .pwp-modal-body,
     .pwp-app .pwp-modal-footer {
         padding: var(--pwp-space-4);
+    }
+
+    .pwp-app .pwp-tab {
+        padding: 12px 8px 13px;
     }
 }
 

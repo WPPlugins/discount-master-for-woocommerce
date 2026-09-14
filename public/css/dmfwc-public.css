@@ -256,3 +256,13 @@
 .wc-block-mini-cart__footer .dmfwc-blocks-mini-cart-saved {
     margin-top: 0;
 }
+
+
+/* Cart item meta rows with the label switched off.
+   cart-item-data.php builds the dt class from the meta key and hardcodes the colon after it,
+   so a blank key leaves a "variation-" dt holding nothing but ":". The dd keeps the same
+   class, hence the dt in the selector. Matched as a whole class token, so a theme that adds
+   its own classes to the dt is still covered. The blocks cart drops its label span already. */
+dl.variation dt[class~="variation-"] {
+    display: none;
+}

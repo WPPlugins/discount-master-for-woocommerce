@@ -126,8 +126,8 @@ class DMFWC_Review_Request {
 	 * @return string
 	 */
 	private static function dismiss_url( string $review_action ): string {
-		$request_uri = isset( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : '';
-		$referer     = $request_uri ? esc_url_raw( remove_query_arg( self::PREVIEW_QUERY_ARG, $request_uri ) ) : '';
+		$request_uri = isset( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '';
+		$referer     = $request_uri ? remove_query_arg( self::PREVIEW_QUERY_ARG, $request_uri ) : '';
 
 		$url = add_query_arg(
 			[

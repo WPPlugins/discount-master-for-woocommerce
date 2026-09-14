@@ -514,6 +514,7 @@ final class DMFWC_Attribution {
 	 */
 	private static function block_page_cache(): void {
 		if( !defined( 'DONOTCACHEPAGE' ) ) {
+			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- Shared constant read by the caching plugins listed above; prefixing it would make it meaningless.
 			define( 'DONOTCACHEPAGE', true );
 		}
 	}

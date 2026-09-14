@@ -22,6 +22,7 @@ $feature_tables = [
 			[ __( 'Product tiered discount', 'discount-master-for-woocommerce' ), false ],
 			[ __( 'Tiered: Buy X get 1 at % off (BOGO)', 'discount-master-for-woocommerce' ), false ],
 			[ __( 'Buy X get 1 free (BOGO)', 'discount-master-for-woocommerce' ), false ],
+			[ __( 'Buy X get Y at % off (mix and match)', 'discount-master-for-woocommerce' ), false ],
 			[ __( 'Percentage / fixed amount off shipping cost', 'discount-master-for-woocommerce' ), false ],
 			[ __( 'Apply coupon(s) automatically', 'discount-master-for-woocommerce' ), false ],
 			[ __( 'Give free gift(s)', 'discount-master-for-woocommerce' ), false ],
@@ -63,7 +64,7 @@ $feature_tables = [
 			[ __( 'Custom sales flash badge', 'discount-master-for-woocommerce' ), false ],
 			[ __( 'Discount tooltips', 'discount-master-for-woocommerce' ), false ],
 			[ __( 'Discounted shipping label with original price', 'discount-master-for-woocommerce' ), false ],
-			[ __( 'Product feed integration', 'discount-master-for-woocommerce' ), false ],
+			[ __( 'Product feed integration', 'discount-master-for-woocommerce' ), true ],
 			[ __( 'Automatic plugin updates', 'discount-master-for-woocommerce' ), false ],
 			[ __( 'Priority support', 'discount-master-for-woocommerce' ), false ],
 		],
@@ -167,7 +168,16 @@ $feature_tables = [
                             </div>
 						<?php } else { ?>
                             <div class="pwp-alert pwp-alert-info">
-								<?php esc_html_e( 'You are using the free version. Features marked Pro require Discount Master for WooCommerce Pro.', 'discount-master-for-woocommerce' ); ?>
+								<span>
+									<?php
+								printf(
+									/* translators: %1$s: opening anchor tag to the Pro product page, %2$s: closing anchor tag. */
+									esc_html__( 'You are using the free version. Features marked Pro require %1$sDiscount Master for WooCommerce Pro%2$s.', 'discount-master-for-woocommerce' ),
+									'<a href="https://precisionwp.net/product/discount-master-for-woocommerce/" target="_blank">',
+									'</a>'
+								);
+								?>
+								</span>
                             </div>
 						<?php } ?>
 

@@ -786,9 +786,9 @@ class DMFWC_Admin {
 				}
 				
 				$uploaded_file = [
-					'name'     => sanitize_file_name( wp_unslash( $_FILES['file']['name'] ?? '' ) ),
-					'type'     => sanitize_mime_type( wp_unslash( $_FILES['file']['type'] ?? '' ) ),
-					'tmp_name' => sanitize_text_field( wp_unslash( $_FILES['file']['tmp_name'] ?? '' ) ),
+					'name'     => sanitize_file_name( $_FILES['file']['name'] ?? '' ),
+					'type'     => sanitize_mime_type( $_FILES['file']['type'] ?? '' ),
+					'tmp_name' => $_FILES['file']['tmp_name'] ?? '', // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- PHP writes this path, and wp_handle_upload() validates it with is_uploaded_file(). Altering it here only breaks it.
 					'error'    => absint( $_FILES['file']['error'] ?? UPLOAD_ERR_NO_FILE ),
 					'size'     => absint( $_FILES['file']['size'] ?? 0 ),
 				];
@@ -1786,6 +1786,20 @@ class DMFWC_Admin {
 	
 	/**
 	 * Get all discounts for export to CSV
+	 *
+	 * Meta values are JSON encoded rather than flattened onto a pipe separator. A pipe cannot
+	 * say whether a cell held one string or a one-item list, so import_discounts() had to guess
+	 * and guessed "list" every time - every scalar came back as an array, which is why an
+	 * imported rule read "Array" for its notes and had every display toggle switched back on.
+	 * implode() also reduced the nested tier and BOGO meta to the literal string "Array" here,
+	 * before the file was ever written. JSON survives both shapes, and import_discounts() still
+	 * reads a file exported by an older version.
+	 *
+	 * The post columns are encoded the same way, for two reasons: JSON turns the line breaks in
+	 * a description into a literal \n, so one discount is always one line of the file; and every
+	 * text cell then starts with a quote, which is what lets the import undo the leading
+	 * apostrophe the spreadsheet-formula guard adds without ever mistaking it for real content.
+	 *
 	 * @return array
 	 */
 	public function get_discounts_for_export(): array {
@@ -1804,20 +1818,22 @@ class DMFWC_Admin {
 		if( !empty( $query->posts ) ) {
 			foreach( $query->posts as $post ) {
 				$discount_meta = DMFWC_Helper::get_discount_post_meta( $post );
-				
+				$post_fields   = [];
+
 				foreach( $discount_meta as $meta_item_key => $meta_item_value ) {
-					if( !empty( $meta_item_value[0] ) && is_serialized( $meta_item_value[0] ) ) {
-						$meta_item_value = maybe_unserialize( $meta_item_value[0] );
-					}
-					
-					if( is_array( $meta_item_value ) ) {
-						$meta_item_value = implode( '|', $meta_item_value );
-					}
-					
-					$discount_meta[ $meta_item_key ] = $meta_item_value;
+					$meta_item_value = maybe_unserialize( $meta_item_value[0] ?? '' );
+					$encoded_value   = wp_json_encode( $meta_item_value );
+
+					$discount_meta[ $meta_item_key ] = ( false === $encoded_value ) ? '' : $encoded_value;
 				}
-				
-				$discounts[] = array_merge( (array) $post, $discount_meta );
+
+				foreach( (array) $post as $post_field_key => $post_field_value ) {
+					$encoded_value = wp_json_encode( $post_field_value );
+
+					$post_fields[ $post_field_key ] = ( false === $encoded_value ) ? '' : $encoded_value;
+				}
+
+				$discounts[] = array_merge( $post_fields, $discount_meta );
 			}
 		}
 		
@@ -1876,8 +1892,9 @@ class DMFWC_Admin {
 		
 		$timezone        = new DateTimeZone( wp_timezone_string() );
 		$datetime_format = get_option( 'date_format' ) . ' ' . get_option( 'time_format' );
-		$filename        = 'Discount Export - ' . wp_date( $datetime_format, null, $timezone ) . '.csv';
 		$upload_dir      = wp_upload_dir();
+		$filename        = sanitize_file_name( 'Discount Export - ' . wp_date( $datetime_format, null, $timezone ) . '.csv' );
+		$filename        = wp_unique_filename( $upload_dir['path'], $filename );
 		$upload_path     = $upload_dir['path'] . '/' . $filename;
 		
 		if( !$wp_filesystem->put_contents( $upload_path, $csv_content, FS_CHMOD_FILE ) ) {
@@ -1920,7 +1937,97 @@ class DMFWC_Admin {
 	}
 
 	/**
+	 * Removes the apostrophe csv_escape_cell() adds in front of a cell a spreadsheet would
+	 * otherwise read as a formula.
+	 *
+	 * Exact inverse of that guard: the apostrophe only comes off when the character behind it is
+	 * one of the six that triggered it. Every cell this plugin writes is JSON, so a text value
+	 * always opens with a quote and can never be confused with an escaped one.
+	 *
+	 * @param string $value The cell as read from the file.
+	 *
+	 * @return string The original cell value.
+	 */
+	private function csv_unescape_cell( string $value ): string {
+		if ( 2 <= strlen( $value ) && "'" === $value[0] && in_array( $value[1], [ '=', '+', '-', '@', "\t", "\r" ], true ) ) {
+			return substr( $value, 1 );
+		}
+
+		return $value;
+	}
+
+	/**
+	 * Splits the raw file into one string per CSV record.
+	 *
+	 * Line breaks inside a quoted cell belong to the value, not to the file, so splitting on the
+	 * newline alone tore a discount whose description ran over several lines into fragments and
+	 * imported each one as a separate rule. Quote state is tracked across the whole file, and a
+	 * doubled quote flips it twice and therefore leaves it where it was.
+	 *
+	 * @param string $contents The raw file contents.
+	 *
+	 * @return array List of record strings, blank lines removed.
+	 */
+	private function csv_split_records( string $contents ): array {
+		$records   = [];
+		$record    = '';
+		$in_quotes = false;
+		$length    = strlen( $contents );
+
+		for ( $index = 0; $index < $length; $index++ ) {
+			$character = $contents[ $index ];
+
+			if ( '"' === $character ) {
+				$in_quotes = !$in_quotes;
+			}
+
+			if ( !$in_quotes && ( "\n" === $character || "\r" === $character ) ) {
+				if ( '' !== trim( $record ) ) {
+					$records[] = $record;
+				}
+
+				$record = '';
+
+				continue;
+			}
+
+			$record .= $character;
+		}
+
+		if ( '' !== trim( $record ) ) {
+			$records[] = $record;
+		}
+
+		return $records;
+	}
+
+	/**
+	 * Parses one CSV record into its cells.
+	 *
+	 * The escape character is passed as an empty string on purpose. PHP's default is a backslash,
+	 * which is not part of the CSV format at all: it swallowed the backslashes JSON puts in front
+	 * of a quote inside a string, so any value containing a quotation mark came back broken.
+	 *
+	 * @param string $record One record as returned by csv_split_records().
+	 *
+	 * @return array The cell values.
+	 */
+	private function csv_parse_record( string $record ): array {
+		return array_map( [ $this, 'csv_unescape_cell' ], array_map( 'strval', str_getcsv( $record, ',', '"', '' ) ) );
+	}
+
+	/**
 	 * Imports discounts from an uploaded file by processing the file's content and saving discount data into the database.
+	 *
+	 * Two cell formats are read. A cell written by get_discounts_for_export() is JSON, and
+	 * decodes back to exactly the shape the meta key held when it was exported. Anything that
+	 * is not valid JSON came from a file exported before that change, where a list was
+	 * flattened onto pipes and a scalar was written bare: those are split on the pipe only
+	 * when one is present, and the five keys in $excludes are left alone because their values
+	 * are free text that may legitimately contain one. The pipe is never applied to a cell that
+	 * decoded as JSON, so a current export whose custom text happens to contain one keeps it.
+	 * Everything is still run through sanitize_text_field() at whatever depth it arrives, and a
+	 * cell holding JSON null is read as an empty string so nothing hands map_deep() a null.
 	 *
 	 * @param array $uploaded_file Contains uploaded file data including the file to be imported.
 	 *
@@ -1955,15 +2062,16 @@ class DMFWC_Admin {
 			return new WP_Error( 'file_read_error', __( 'Error reading file contents.', 'discount-master-for-woocommerce' ) );
 		}
 		
-		$lines   = explode( PHP_EOL, $file_contents );
-		$headers = str_getcsv( array_shift( $lines ) );
-		
-		foreach( $lines as $line ) {
-			if( empty( trim( $line ) ) ) {
-				continue;
-			}
-			
-			$row          = str_getcsv( $line );
+		$records = $this->csv_split_records( (string) $file_contents );
+
+		if( empty( $records ) ) {
+			return new WP_Error( 'empty_import_file', __( 'The selected file contains no discounts.', 'discount-master-for-woocommerce' ) );
+		}
+
+		$headers = $this->csv_parse_record( (string) array_shift( $records ) );
+
+		foreach( $records as $record ) {
+			$row          = $this->csv_parse_record( $record );
 			$row_count    = count( $row );
 			$header_count = count( $headers );
 			if( $row_count < $header_count ) {
@@ -1974,8 +2082,21 @@ class DMFWC_Admin {
 			if( empty( $row ) ) {
 				continue;
 			}
-			
-			$row       = array_combine( $headers, $row );
+
+			$row        = array_combine( $headers, $row );
+			$json_cells = [];
+
+			foreach( $row as $cell_key => $cell_value ) {
+				$decoded_value = json_decode( (string) $cell_value, true );
+
+				if( JSON_ERROR_NONE !== json_last_error() ) {
+					continue;
+				}
+
+				$row[ $cell_key ]        = ( null === $decoded_value ) ? '' : $decoded_value;
+				$json_cells[ $cell_key ] = true;
+			}
+
 			$post_data = [
 				'post_type'    => DMFWC::$DMFWC_PLUGIN_SLUG . '_discounts',
 				'post_status'  => $row['post_status'] ?? 'publish',
@@ -2002,12 +2123,13 @@ class DMFWC_Admin {
 					'dmfwc_discount_end_date',
 					'dmfwc_discount_activated',
 				];
-				
-				foreach( $row as $meta_key => $meta_value ) {
-					$meta_key = sanitize_key( $meta_key );
 
-					if ( ! in_array( $meta_key, $excludes, true ) ) {
-						$meta_value = explode( '|', (string) $meta_value );
+				foreach( $row as $cell_key => $meta_value ) {
+					$is_legacy_cell = empty( $json_cells[ $cell_key ] );
+					$meta_key       = sanitize_key( $cell_key );
+
+					if( $is_legacy_cell && is_string( $meta_value ) && !in_array( $meta_key, $excludes, true ) && false !== strpos( $meta_value, '|' ) ) {
+						$meta_value = explode( '|', $meta_value );
 					}
 
 					$meta_value = map_deep( $meta_value, 'sanitize_text_field' );
@@ -3282,6 +3404,7 @@ class DMFWC_Admin {
 			'bogo-percentage'          => __( 'Buy X get 1 at % off (BOGO)', 'discount-master-for-woocommerce' ),
 			'bogo-tiered'              => __( 'Tiered: Buy X get 1 at % off (BOGO)', 'discount-master-for-woocommerce' ),
 			'bogo-free'                => __( 'Buy X get 1 free (BOGO)', 'discount-master-for-woocommerce' ),
+			'bogo-cross-percentage'    => __( 'Buy X get Y at % off (mix and match)', 'discount-master-for-woocommerce' ),
 			'free-shipping'            => __( 'Free shipping', 'discount-master-for-woocommerce' ),
 			'shipping-percentage'      => __( 'Percentage off shipping cost', 'discount-master-for-woocommerce' ),
 			'shipping-fixed'           => __( 'Fixed amount off shipping cost', 'discount-master-for-woocommerce' ),
