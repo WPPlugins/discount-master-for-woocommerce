@@ -56,20 +56,28 @@ final class DMFWC_Condition_Products extends DMFWC_Abstract_Condition {
 
 		$entry['mode'] = $include_exclude;
 
+		$match_mode = $form_data[ $slug . '_discount_conditions_match_mode' ][ $key ] ?? '';
+
+		if ( 'any' === $match_mode || 'all' === $match_mode ) {
+			$entry['match_mode'] = $match_mode;
+		}
+
 		$conditions['products'] = $entry;
 	}
 
 	/**
 	 * {@inheritDoc}
 	 *
-	 * Membership semantics follow the rule's conditions_logic: under 'and' every
-	 * selected product must be in the cart, under 'or' any one of them is enough.
-	 * 'exclude' is unconditional - none of the listed products may be present.
+	 * Membership semantics come from the row's own match mode: 'all' needs every selected
+	 * product in the cart, 'any' needs one of them. A row saved before that field existed has
+	 * no match mode and falls back to the rule's conditions_logic, which is what it used to
+	 * follow. 'exclude' is unconditional - none of the listed products may be present.
 	 */
 	public function matches( $condition_values, DMFWC_Discount_Context $context ): bool {
-		$mode = $condition_values['mode'] ?? 'include';
+		$mode       = $condition_values['mode'] ?? 'include';
+		$match_mode = $condition_values['match_mode'] ?? '';
 
-		unset( $condition_values['mode'], $condition_values['all'] );
+		unset( $condition_values['mode'], $condition_values['match_mode'], $condition_values['all'] );
 
 		$product_ids = array_map( 'intval', array_keys( $condition_values ) );
 
@@ -95,7 +103,11 @@ final class DMFWC_Condition_Products extends DMFWC_Abstract_Condition {
 			return empty( $matched );
 		}
 
-		if ( 'and' === $context->conditions_logic ) {
+		if ( '' === $match_mode ) {
+			$match_mode = ( 'and' === $context->conditions_logic ) ? 'all' : 'any';
+		}
+
+		if ( 'all' === $match_mode ) {
 			return count( $matched ) === count( $product_ids );
 		}
 

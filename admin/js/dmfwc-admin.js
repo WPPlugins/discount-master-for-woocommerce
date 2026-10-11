@@ -242,15 +242,18 @@ jQuery( document ).ready( function( $ ) {
 	var DMFWCSortable = {
 		tab: DMFWCAdmin[ 'urlParams' ].get( 'tab' ),
 		page: DMFWCAdmin[ 'urlParams' ].get( 'page' ),
+		discountsTable: null,
 		init: function() {
 			if( 'dmfwc-discounts' === DMFWCSortable.page && null === DMFWCSortable.tab ) {
-				DMFWCSortable.initElement( $( '.pwp-table-wrap tbody' )[ 0 ], { draggable: 'tr' } );
+				DMFWCSortable.discountsTable = DMFWCSortable.initElement( $( '.pwp-table-wrap tbody' )[ 0 ], { draggable: 'tr' } );
+
+				DMFWCSortable.refreshDiscountsTable();
 			}
-			
+
 			if( 'dmfwc-discounts' === DMFWCSortable.page && 'edit-discount' === DMFWCSortable.tab ) {
 				DMFWCSortable.initElement( $( '.dmfwc-repeater-items' )[ 0 ], { draggable: '.row' } );
 			}
-			
+
 			DMFWCSortable.initEvents();
 		},
 		initEvents: function() {
@@ -262,31 +265,68 @@ jQuery( document ).ready( function( $ ) {
 				multiDrag: true,
 				fallbackTolerance: 3,
 			};
-			
+
 			if( 'undefined' !== typeof options ) {
 				sortableSettings = $.extend( true, sortableSettings, options );
 			}
-			
-			Sortable.create( el, sortableSettings );
+
+			return Sortable.create( el, sortableSettings );
+		},
+		/**
+		 * Matches the drag handles to the slice of the list that is currently on screen.
+		 *
+		 * A reorder writes absolute positions, which is only meaningful while the visible rows are a
+		 * contiguous run of the full list. A search shows a scattered subset, so dragging is switched
+		 * off until the search is cleared, rather than silently pulling those rows to the top.
+		 */
+		refreshDiscountsTable: function() {
+			if( null === DMFWCSortable.discountsTable ) {
+				return;
+			}
+
+			let elTableWrap = $( '.pwp-table-wrap' );
+			let locked = '1' === elTableWrap.attr( 'data-reorder_locked' );
+			let i18n = DMFWCAdmin[ 'ajaxObj' ][ 'i18n' ];
+
+			DMFWCSortable.discountsTable.option( 'disabled', locked );
+
+			elTableWrap.toggleClass( 'dmfwc-reorder-locked', locked );
+			elTableWrap.find( '.btn-move' ).attr( 'title', locked ? i18n[ 'reorderLocked' ] : i18n[ 'reorderMove' ] );
 		},
 		discountsTableSortableStop: function() {
+			let elTableWrap = $( '.pwp-table-wrap' );
+
+			if( '1' === elTableWrap.attr( 'data-reorder_locked' ) ) {
+				return;
+			}
+
+			let offset = parseInt( elTableWrap.attr( 'data-reorder_offset' ), 10 ) || 0;
 			let data = {
 				action: DMFWCAdmin[ 'ajaxEndpoint' ],
-				security: $( '.pwp-table-wrap' ).attr( 'data-menu_order_security' ),
+				security: elTableWrap.attr( 'data-menu_order_security' ),
 				callback: 'update_discounts_menu_order',
 				data: {
 					discountIds: [],
+					offset: offset,
 				},
 			}
-			
-			$.each( $( '.pwp-table-wrap tbody tr' ), function() {
-				data[ 'data' ][ 'discountIds' ].push( $( this ).children( '.d-cb' ).attr( 'data-post_id' ) );
+
+			$.each( elTableWrap.find( 'tbody tr' ), function() {
+				let postId = $( this ).children( '.d-cb' ).attr( 'data-post_id' );
+
+				if( postId ) {
+					data[ 'data' ][ 'discountIds' ].push( postId );
+				}
 			} );
-			
+
+			if( 0 === data[ 'data' ][ 'discountIds' ].length ) {
+				return;
+			}
+
 			$.post( DMFWCAdmin[ 'ajaxObj' ][ 'ajaxUrl' ], data, function( response ) {
 				if( response[ 'success' ] ) {
-					$.each( $( '.pwp-table-wrap tbody tr' ), function( index, element ) {
-						$( this ).children( '.d-menu-order' ).text( index + 1 );
+					$.each( elTableWrap.find( 'tbody tr' ), function( index, element ) {
+						$( this ).children( '.d-menu-order' ).text( offset + index + 1 );
 					} );
 				}
 			} );
@@ -409,6 +449,10 @@ jQuery( document ).ready( function( $ ) {
 
 				elTable.children( 'tbody' ).html( response[ 'data' ][ 'rowsHtml' ] );
 				elTableWrap.siblings( '.pwp-table-footer' ).html( response[ 'data' ][ 'footerHtml' ] );
+				elTableWrap.attr( 'data-reorder_offset', response[ 'data' ][ 'reorderOffset' ] );
+				elTableWrap.attr( 'data-reorder_locked', response[ 'data' ][ 'reorderLocked' ] );
+
+				DMFWCSortable.refreshDiscountsTable();
 
 				if( elButton ) {
 					dmfwcButtonSuccess( elButton );
@@ -886,7 +930,11 @@ jQuery( document ).ready( function( $ ) {
 			elDMFWC.on( 'click', '.pwp-field-group input[type="checkbox"]', DMFWCFields.Events.checkboxChanged );
 			elDMFWC.on( 'click', '#cb-all', DMFWCFields.Events.cbAllClick );
 			elDMFWC.on( 'change', '.pwp-field-group [name="dmfwc_discount_actions[]"]', DMFWCFields.Events.discountActionsChanged );
+			elDMFWC.on( 'change', '.pwp-field-group [name="dmfwc_discount_actions_target_type[]"]', DMFWCFields.Events.actionTargetTypeChanged );
 			elDMFWC.on( 'change', '.pwp-field-group [name="dmfwc_discount_conditions[]"]', DMFWCFields.Events.discountConditionsChanged );
+			elDMFWC.on( 'change', '.dmfwc-bogo-tier-type', DMFWCFields.Events.bogoTierTypeChanged );
+			elDMFWC.on( 'change keyup', '.dmfwc-field-error', DMFWCFields.Events.fieldErrorChanged );
+			elDMFWC.on( 'click', '.dmfwc-tester-run', DMFWCFields.Events.ruleTesterRunClick );
 			elDMFWC.on( 'click', '#save-discount-submit', DMFWCFields.Events.saveDiscountSubmitClick );
 			elDMFWC.on( 'click', '#save-and-activate-discount-submit', DMFWCFields.Events.saveDiscountSubmitClick );
 			elDMFWC.on( 'click', '#dmfwc-inactive-modal [data-dmfwc_modal_action]', DMFWCFields.Events.inactiveModalActionClick );
@@ -1005,9 +1053,11 @@ jQuery( document ).ready( function( $ ) {
 								break;
 							}
 							case 'dmfwc_discount_menu_order':
+							case 'dmfwc_discount_max_discount':
+							case 'dmfwc_discount_min_price':
 							case 'dmfwc_discount_amount': {
 								$( '[name="' + key + '"]' ).val( value[ 0 ] );
-								
+
 								break;
 							}
 							case 'dmfwc_discount_actions': {
@@ -1026,24 +1076,8 @@ jQuery( document ).ready( function( $ ) {
 
 									row.find( '[name="dmfwc_discount_actions[]"]' ).val( _value ).trigger( 'change' );
 									
-									if( 'product-percentage' === _value || 'product-fixed' === _value ) {
-										let elFormGroup = row.find( '[name="dmfwc_discount_actions_products[]"]' ).closest( '.pwp-field-group' );
-										let selectedValues = responseData[ 'dmfwc_discount_actions_products' ][ ( _key ) ];
-										
-										$.each( selectedValues, function( __key, __value ) {
-											let returnValue = '(' + __key + ') ' + __value;
-											
-											if( 0 === __key ) {
-												returnValue = '(all) all';
-												
-												DMFWCFields.Events.searchUpdateValues( elFormGroup, 'all', 'add' );
-											}
-											else {
-												DMFWCFields.Events.searchUpdateValues( elFormGroup, __key, 'add' );
-											}
-											
-											DMFWCFields.Events.searchUpdateSelectedValues( elFormGroup, __key, 'add', returnValue );
-										} );
+									if( 'product-percentage' === _value || 'product-fixed' === _value || 'product-price' === _value ) {
+										DMFWCFields.Events.actionTargetRestore( row, _key, responseData );
 										
 										row.find( '[name="dmfwc_discount_actions_amount[]"]' ).val( responseData[ 'dmfwc_discount_actions_amount' ][ _key ] );
 									}
@@ -1054,23 +1088,7 @@ jQuery( document ).ready( function( $ ) {
 										row.find( '[name="dmfwc_discount_actions_amount[]"]' ).val( responseData[ 'dmfwc_discount_actions_amount' ][ _key ] );
 										row.find( '[name="dmfwc_discount_actions_bogo_quantity[]"]' ).val( responseData[ 'dmfwc_discount_actions_bogo_quantity' ][ _key ] );
 
-										let elBogoFormGroup = row.find( '[name="dmfwc_discount_actions_products[]"]' ).closest( '.pwp-field-group' );
-										let bogoSelectedValues = responseData[ 'dmfwc_discount_actions_products' ][ _key ];
-
-										$.each( bogoSelectedValues, function( __key, __value ) {
-											let returnValue = '(' + __key + ') ' + __value;
-
-											if( 0 === __key ) {
-												returnValue = '(all) all';
-
-												DMFWCFields.Events.searchUpdateValues( elBogoFormGroup, 'all', 'add' );
-											}
-											else {
-												DMFWCFields.Events.searchUpdateValues( elBogoFormGroup, __key, 'add' );
-											}
-
-											DMFWCFields.Events.searchUpdateSelectedValues( elBogoFormGroup, __key, 'add', returnValue );
-										} );
+										DMFWCFields.Events.actionTargetRestore( row, _key, responseData );
 									}
 									else if( 'bogo-tiered' === _value ) {
 										let elBogoTiersRepeater = row.find( '.dmfwc-bogo-tiers-repeater' );
@@ -1078,6 +1096,7 @@ jQuery( document ).ready( function( $ ) {
 
 										let tierQtys = ( responseData[ 'dmfwc_discount_actions_bogo_tier_qty' ] || {} )[ _key ] || [];
 										let tierAmounts = ( responseData[ 'dmfwc_discount_actions_bogo_tier_amount' ] || {} )[ _key ] || [];
+										let bogoTierTypes = ( responseData[ 'dmfwc_discount_actions_bogo_tier_type' ] || {} )[ _key ] || [];
 
 										$.each( tierQtys, function( __tierKey, __qty ) {
 											if( '' === __qty || undefined === __qty || null === __qty ) {
@@ -1088,27 +1107,14 @@ jQuery( document ).ready( function( $ ) {
 
 											$clone.removeClass( 'dmfwc-bogo-tier-template' );
 											$clone.find( '.dmfwc-bogo-tier-qty' ).val( __qty );
+											$clone.find( '.dmfwc-bogo-tier-type' ).val( bogoTierTypes[ __tierKey ] || 'percentage' );
 											$clone.find( '.dmfwc-bogo-tier-amount' ).val( tierAmounts[ __tierKey ] );
 											$clone.appendTo( elBogoTiersRepeater );
+
+											DMFWCFields.Events.bogoTierTypeSync( $clone.find( '.dmfwc-bogo-tier-type' ) );
 										} );
 
-										let elBogoTierFormGroup = row.find( '[name="dmfwc_discount_actions_products[]"]' ).closest( '.pwp-field-group' );
-										let bogoTierSelectedValues = responseData[ 'dmfwc_discount_actions_products' ][ _key ];
-
-										$.each( bogoTierSelectedValues, function( __key, __value ) {
-											let returnValue = '(' + __key + ') ' + __value;
-
-											if( 0 === __key ) {
-												returnValue = '(all) all';
-
-												DMFWCFields.Events.searchUpdateValues( elBogoTierFormGroup, 'all', 'add' );
-											}
-											else {
-												DMFWCFields.Events.searchUpdateValues( elBogoTierFormGroup, __key, 'add' );
-											}
-
-											DMFWCFields.Events.searchUpdateSelectedValues( elBogoTierFormGroup, __key, 'add', returnValue );
-										} );
+										DMFWCFields.Events.actionTargetRestore( row, _key, responseData );
 									}
 									else if( 'product-tiered' === _value ) {
 										let elTiersRepeater = row.find( '.dmfwc-tiers-repeater' );
@@ -1132,25 +1138,9 @@ jQuery( document ).ready( function( $ ) {
 											$clone.appendTo( elTiersRepeater );
 										} );
 
-										let elTierFormGroup = row.find( '[name="dmfwc_discount_actions_products[]"]' ).closest( '.pwp-field-group' );
-										let tierSelectedValues = responseData[ 'dmfwc_discount_actions_products' ][ _key ];
-
-										$.each( tierSelectedValues, function( __key, __value ) {
-											let returnValue = '(' + __key + ') ' + __value;
-
-											if( 0 === __key ) {
-												returnValue = '(all) all';
-
-												DMFWCFields.Events.searchUpdateValues( elTierFormGroup, 'all', 'add' );
-											}
-											else {
-												DMFWCFields.Events.searchUpdateValues( elTierFormGroup, __key, 'add' );
-											}
-
-											DMFWCFields.Events.searchUpdateSelectedValues( elTierFormGroup, __key, 'add', returnValue );
-										} );
+										DMFWCFields.Events.actionTargetRestore( row, _key, responseData );
 									}
-									else if( 'free-shipping' === _value ) {
+									else if( 'free-shipping' === _value || 'shipping-flat' === _value ) {
 										let elShippingFormGroup = row.find( '[name="dmfwc_discount_actions_shipping_methods[]"]' ).closest( '.pwp-field-group' );
 										let shippingSelectedValues = ( responseData[ 'dmfwc_discount_actions_shipping_methods' ] || {} )[ _key ] || [];
 
@@ -1158,6 +1148,10 @@ jQuery( document ).ready( function( $ ) {
 											DMFWCFields.Events.searchUpdateValues( elShippingFormGroup, __value[ 'key' ], 'add' );
 											DMFWCFields.Events.searchUpdateSelectedValues( elShippingFormGroup, __value[ 'key' ], 'add', __value[ 'value' ] );
 										} );
+
+										if( 'shipping-flat' === _value ) {
+											row.find( '[name="dmfwc_discount_actions_amount[]"]' ).val( responseData[ 'dmfwc_discount_actions_amount' ][ _key ] );
+										}
 									}
 								} );
 
@@ -1190,6 +1184,7 @@ jQuery( document ).ready( function( $ ) {
 										} );
 										
 										row.find( '[name="dmfwc_discount_conditions_include_exclude[]"]' ).val( responseData[ 'dmfwc_discount_conditions_include_exclude' ][ _key ] );
+										row.find( '[name="dmfwc_discount_conditions_match_mode[]"]' ).val( ( responseData[ 'dmfwc_discount_conditions_match_mode' ] || {} )[ _key ] || 'all' );
 									}
 									else if( 'product-category' === _value ) {
 										let elFormGroup = row.find( '[name="dmfwc_discount_conditions_product_categories[]"]' ).closest( '.pwp-field-group' );
@@ -1205,6 +1200,7 @@ jQuery( document ).ready( function( $ ) {
 										} );
 										
 										row.find( '[name="dmfwc_discount_conditions_include_exclude[]"]' ).val( responseData[ 'dmfwc_discount_conditions_include_exclude' ][ _key ] );
+										row.find( '[name="dmfwc_discount_conditions_match_mode[]"]' ).val( ( responseData[ 'dmfwc_discount_conditions_match_mode' ] || {} )[ _key ] || 'all' );
 									}
 									else if( 'product-tag' === _value ) {
 										let elFormGroup = row.find( '[name="dmfwc_discount_conditions_product_tags[]"]' ).closest( '.pwp-field-group' );
@@ -1220,6 +1216,7 @@ jQuery( document ).ready( function( $ ) {
 										} );
 										
 										row.find( '[name="dmfwc_discount_conditions_include_exclude[]"]' ).val( responseData[ 'dmfwc_discount_conditions_include_exclude' ][ _key ] );
+										row.find( '[name="dmfwc_discount_conditions_match_mode[]"]' ).val( ( responseData[ 'dmfwc_discount_conditions_match_mode' ] || {} )[ _key ] || 'all' );
 									}
 									else if( 'cart-subtotal' === _value ) {
 										row.find( '[name="dmfwc_discount_conditions_cart_subtotal_value[]"]' ).val( responseData[ 'dmfwc_discount_conditions_cart_subtotal_value' ][ _key ] );
@@ -1276,6 +1273,7 @@ jQuery( document ).ready( function( $ ) {
 
 			el.addClass( 'loading' ).attr( 'disabled', 'disabled' );
 			elErrors.empty();
+			DMFWCFields.clearSaveErrors( elForm );
 
 			elForm.find( '[name="dmfwc_discount_actions[]"]' ).each( function( index ) {
 				let elActionRow = $( this ).closest( '.row' );
@@ -1284,6 +1282,7 @@ jQuery( document ).ready( function( $ ) {
 				elActionRow.find( '.dmfwc-tier-type' ).attr( 'name', 'dmfwc_discount_actions_tier_type[' + index + '][]' );
 				elActionRow.find( '.dmfwc-tier-amount' ).attr( 'name', 'dmfwc_discount_actions_tier_amount[' + index + '][]' );
 				elActionRow.find( '.dmfwc-bogo-tier-qty' ).attr( 'name', 'dmfwc_discount_actions_bogo_tier_qty[' + index + '][]' );
+				elActionRow.find( '.dmfwc-bogo-tier-type' ).attr( 'name', 'dmfwc_discount_actions_bogo_tier_type[' + index + '][]' );
 				elActionRow.find( '.dmfwc-bogo-tier-amount' ).attr( 'name', 'dmfwc_discount_actions_bogo_tier_amount[' + index + '][]' );
 			} );
 
@@ -1315,9 +1314,140 @@ jQuery( document ).ready( function( $ ) {
 					);
 				}
 				else {
-					dmfwcShowToast( 'error', response[ 'data' ][ 0 ][ 'message' ] );
+					DMFWCFields.showSaveErrors( elForm, response[ 'data' ][ 0 ] );
 				}
 			} );
+		},
+		/**
+		 * Removes the marks left by a previous save attempt.
+		 */
+		clearSaveErrors: function( elForm ) {
+			elForm.find( '.dmfwc-field-error' ).removeClass( 'dmfwc-field-error' );
+			elForm.find( '.dmfwc-field-error-msg' ).remove();
+		},
+		/**
+		 * Marks every field the save rejected and opens the step holding the first one.
+		 *
+		 * The rule editor is four steps deep with a repeater on two of them, so a single message
+		 * in the corner of the screen does not say enough to act on. The server answers with the
+		 * step, the row and the field name behind each failure, which is enough to put the text
+		 * next to the field it belongs to and take the user straight there.
+		 */
+		showSaveErrors: function( elForm, error ) {
+			let errors = error[ 'errors' ] || [];
+			let i18n = DMFWCAdmin[ 'ajaxObj' ][ 'i18n' ];
+
+			if( 0 === errors.length ) {
+				dmfwcShowToast( 'error', error[ 'message' ] );
+
+				return;
+			}
+
+			let elFirst = null;
+			let first = null;
+
+			$.each( errors, function( index, item ) {
+				let elField = DMFWCFields.findErrorField( elForm, item );
+
+				if( 0 === elField.length ) {
+					return;
+				}
+
+				elField.addClass( 'dmfwc-field-error' );
+				elField.append( $( '<div class="dmfwc-field-error-msg"></div>' ).text( item[ 'message' ] ) );
+
+				if( null === elFirst ) {
+					elFirst = elField;
+					first = item;
+				}
+			} );
+
+			dmfwcShowToast( 'error', ( 1 === errors.length ) ? errors[ 0 ][ 'message' ] : i18n[ 'saveErrorsFound' ] );
+
+			if( null === elFirst ) {
+				return;
+			}
+
+			$( '.dmfwc-admin-page .pwp-settings-nav-btn[data-tab="' + first[ 'tab' ] + '"]' ).trigger( 'click' );
+
+			elFirst[ 0 ].scrollIntoView( { behavior: 'smooth', block: 'center' } );
+
+			let elFocus = elFirst.find( 'input:visible, select:visible, textarea:visible' ).first();
+
+			if( elFocus.length > 0 ) {
+				elFocus.trigger( 'focus' );
+			}
+		},
+		/**
+		 * Resolves one save failure to the field group it happened in.
+		 *
+		 * Falls back to the repeater row when the field cannot be found, so a failure raised
+		 * against a field an add-on renders differently still lands somewhere visible.
+		 */
+		findErrorField: function( elForm, error ) {
+			let elScope = elForm.find( '.pwp-tab-content[data-tab="' + error[ 'tab' ] + '"]' );
+
+			if( error[ 'row' ] > 0 ) {
+				elScope = elScope.find( '.dmfwc-repeater-items > .row:nth-of-type(' + error[ 'row' ] + ')' );
+			}
+
+			if( 0 === elScope.length ) {
+				return $();
+			}
+
+			let elField = elScope.find( '[name="' + error[ 'field' ] + '"]' ).closest( '.pwp-field-group' );
+
+			if( 0 === elField.length && error[ 'row' ] > 0 ) {
+				return elScope;
+			}
+
+			return elField;
+		},
+		/**
+		 * Marks every setting the save refused and opens the panel holding the first one.
+		 *
+		 * One button saves all five sidebar panels, so a message on its own does not say where
+		 * to look. The server answers with the panel and the option name behind each refusal,
+		 * which is enough to put the text next to the setting and go straight to it.
+		 */
+		showSettingsErrors: function( elForm, error ) {
+			let errors = error[ 'errors' ] || [];
+			let i18n = DMFWCAdmin[ 'ajaxObj' ][ 'i18n' ];
+
+			if( 0 === errors.length ) {
+				dmfwcShowToast( 'error', error[ 'message' ] );
+
+				return;
+			}
+
+			let elFirst = null;
+			let first = null;
+
+			$.each( errors, function( index, item ) {
+				let elField = elForm.find( '[name="' + item[ 'field' ] + '"]' ).closest( '.pwp-field-group' );
+
+				if( 0 === elField.length ) {
+					return;
+				}
+
+				elField.addClass( 'dmfwc-field-error' );
+				elField.append( $( '<div class="dmfwc-field-error-msg"></div>' ).text( item[ 'message' ] ) );
+
+				if( null === elFirst ) {
+					elFirst = elField;
+					first = item;
+				}
+			} );
+
+			dmfwcShowToast( 'error', ( 1 === errors.length ) ? errors[ 0 ][ 'message' ] : i18n[ 'saveErrorsFound' ] );
+
+			if( null === elFirst ) {
+				return;
+			}
+
+			$( '.dmfwc-admin-page .pwp-settings-nav-btn[data-settings-panel="' + first[ 'panel' ] + '"]' ).trigger( 'click' );
+
+			elFirst[ 0 ].scrollIntoView( { behavior: 'smooth', block: 'center' } );
 		},
 		/**
 		 * Opens the inactive-discount confirmation modal, remembering the button
@@ -1345,6 +1475,95 @@ jQuery( document ).ready( function( $ ) {
 	};
 
 	DMFWCFields.Events = {
+		/**
+		 * Runs the open rule against the chosen product and shows the per-condition result.
+		 *
+		 * Posts the form as it stands rather than the saved rule, so a rule can be tried
+		 * before it is saved and an edit can be tried before it is committed.
+		 */
+		ruleTesterRunClick: function() {
+			let el = $( this );
+			let elTester = el.closest( '.dmfwc-rule-tester' );
+			let elForm = el.closest( 'form' );
+			let elResults = elTester.find( '.dmfwc-tester-results' );
+			let productId = elTester.find( '.dmfwc-tester-product' ).val();
+
+			if( '' === productId || 'undefined' === typeof productId ) {
+				dmfwcShowToast( 'error', DMFWCAdmin[ 'ajaxObj' ][ 'i18n' ][ 'testerNoProduct' ] );
+
+				return;
+			}
+
+			let data = {
+				action: DMFWCAdmin[ 'ajaxEndpoint' ],
+				security: elTester.attr( 'data-preview_security' ),
+				callback: 'preview_discount_conditions',
+				data: {
+					productId: productId,
+					formData: elForm.serialize(),
+				},
+			}
+
+			el.addClass( 'loading' ).attr( 'disabled', 'disabled' );
+
+			$.post( DMFWCAdmin[ 'ajaxObj' ][ 'ajaxUrl' ], data, function( response ) {
+				el.removeClass( 'loading' ).removeAttr( 'disabled' );
+
+				if( !response[ 'success' ] ) {
+					dmfwcShowToast( 'error', response[ 'data' ][ 0 ][ 'message' ] );
+
+					return;
+				}
+
+				elResults.empty().append( DMFWCFields.Events.ruleTesterResults( response[ 'data' ] ) );
+			} );
+		},
+		/**
+		 * Builds the rule tester result list.
+		 */
+		ruleTesterResults: function( result ) {
+			let elWrap = $( '<div></div>' );
+			let elSummary = $( '<p class="dmfwc-tester-summary"></p>' ).text( result[ 'summary' ] );
+
+			elSummary.addClass( result[ 'matches' ] ? 'is-pass' : 'is-fail' );
+			elWrap.append( elSummary );
+
+			let elList = $( '<ul class="dmfwc-tester-rows"></ul>' );
+
+			$.each( result[ 'rows' ], function( index, row ) {
+				let elItem = $( '<li></li>' ).addClass( 'is-' + row[ 'status' ] );
+
+				elItem.append( $( '<span class="dmfwc-tester-label"></span>' ).text( row[ 'label' ] ) );
+
+				if( row[ 'value' ] ) {
+					elItem.append( $( '<span class="dmfwc-tester-value"></span>' ).text( row[ 'value' ] ) );
+				}
+
+				if( row[ 'note' ] ) {
+					elItem.append( $( '<span class="dmfwc-tester-note"></span>' ).text( row[ 'note' ] ) );
+				}
+
+				elList.append( elItem );
+			} );
+
+			elWrap.append( elList );
+
+			if( result[ 'note' ] ) {
+				elWrap.append( $( '<p class="dmfwc-tester-note"></p>' ).text( result[ 'note' ] ) );
+			}
+
+			return elWrap.children();
+		},
+		/**
+		 * Drops the save mark as soon as the field is touched, so the message does not
+		 * stay next to a field that has already been corrected.
+		 */
+		fieldErrorChanged: function() {
+			let el = $( this );
+
+			el.removeClass( 'dmfwc-field-error' );
+			el.find( '.dmfwc-field-error-msg' ).remove();
+		},
 		searchKeyup: function( e ) {
 			let validKeys = /[\p{L}\p{N}]/u;
 			/*
@@ -1448,6 +1667,48 @@ jQuery( document ).ready( function( $ ) {
 			}
 
 			$( this ).siblings( 'input[type="search"]' ).trigger( 'focus' );
+		},
+		bogoTierTypeChanged: function() {
+			DMFWCFields.Events.bogoTierTypeSync( $( this ) );
+		},
+		/**
+		 * Makes one BOGO tier row read as the type it is set to.
+		 *
+		 * Swaps the trailing "% off" for the currency tail, and lifts the 100 ceiling off the
+		 * amount input: it is right for a percentage and wrong for a fixed amount, where it would
+		 * block any discount over 100 with a validation message the merchant cannot act on.
+		 *
+		 * Called on change and again on every cloned row, because a row restored from a saved rule
+		 * never fires change and would otherwise show a fixed tier wearing a percent sign.
+		 *
+		 * @param {jQuery} elSelect The row's type select.
+		 */
+		bogoTierTypeSync: function( elSelect ) {
+			if( 0 === elSelect.length ) {
+				return;
+			}
+
+			let suffixCopy = DMFWCAdmin[ 'ajaxObj' ][ 'i18n' ][ 'bogoTierSuffix' ] || {};
+			let isFixed = 'fixed' === elSelect.val();
+			let suffix = isFixed ? suffixCopy[ 'fixed' ] : suffixCopy[ 'percentage' ];
+			let elRow = elSelect.closest( '.dmfwc-bogo-tier-fields' );
+			let elAmount = elRow.find( '.dmfwc-bogo-tier-amount' );
+
+			/*
+			 * A browser holding a cached script against fresh PHP, or the reverse, can leave the
+			 * copy missing. Leaving the rendered text in place reads slightly wrong for one page
+			 * load; blanking it leaves the row with no trailing word at all.
+			 */
+			if( suffix ) {
+				elRow.find( '.dmfwc-bogo-tier-suffix' ).html( suffix );
+			}
+
+			if( isFixed ) {
+				elAmount.removeAttr( 'max' );
+			}
+			else {
+				elAmount.attr( 'max', '100' );
+			}
 		},
 		searchUpdateValues: function( elFormGroup, postID, action ) {
 			if( 'undefined' === typeof elFormGroup || 'undefined' === typeof postID || 'undefined' === typeof action ) {
@@ -1803,15 +2064,92 @@ jQuery( document ).ready( function( $ ) {
 				elCbs.prop( 'checked', false );
 			}
 		},
+		/**
+		 * Shows the one targeting field the row's Target choice asks for, and hides the others.
+		 *
+		 * @param {jQuery} elParentRow The action row.
+		 */
+		actionTargetSync: function( elParentRow ) {
+			let targetType = elParentRow.find( '[name="dmfwc_discount_actions_target_type[]"]' ).val() || 'products';
+			let fields = {
+				'products': 'dmfwc_discount_actions_products',
+				'categories': 'dmfwc_discount_actions_product_categories',
+				'tags': 'dmfwc_discount_actions_product_tags'
+			};
+
+			$.each( fields, function( type, name ) {
+				elParentRow.find( '[name="' + name + '[]"]' ).closest( '.pwp-field-group' ).toggleClass( 'hide', type !== targetType );
+			} );
+		},
+		actionTargetTypeChanged: function( e ) {
+			DMFWCFields.Events.actionTargetSync( $( this ).closest( '.row' ) );
+		},
+		/**
+		 * Puts a saved row's Target choice back, and fills whichever field that choice uses.
+		 *
+		 * @param {jQuery} row          The action row.
+		 * @param {number} rowKey       The repeater index the saved values are stored under.
+		 * @param {Object} responseData The saved discount's fields.
+		 */
+		actionTargetRestore: function( row, rowKey, responseData ) {
+			let targetType = ( responseData[ 'dmfwc_discount_actions_target_type' ] || {} )[ rowKey ] || 'products';
+
+			row.find( '[name="dmfwc_discount_actions_target_type[]"]' ).val( targetType );
+
+			if( 'products' === targetType ) {
+				let elFormGroup = row.find( '[name="dmfwc_discount_actions_products[]"]' ).closest( '.pwp-field-group' );
+				let selectedValues = ( responseData[ 'dmfwc_discount_actions_products' ] || {} )[ rowKey ] || [];
+
+				$.each( selectedValues, function( key, value ) {
+					let returnValue = '(' + key + ') ' + value;
+
+					if( 0 === key ) {
+						returnValue = '(all) all';
+
+						DMFWCFields.Events.searchUpdateValues( elFormGroup, 'all', 'add' );
+					}
+					else {
+						DMFWCFields.Events.searchUpdateValues( elFormGroup, key, 'add' );
+					}
+
+					DMFWCFields.Events.searchUpdateSelectedValues( elFormGroup, key, 'add', returnValue );
+				} );
+			}
+			else if( 'categories' === targetType || 'tags' === targetType ) {
+				let name = ( 'categories' === targetType ) ? 'dmfwc_discount_actions_product_categories' : 'dmfwc_discount_actions_product_tags';
+				let elFormGroup = row.find( '[name="' + name + '[]"]' ).closest( '.pwp-field-group' );
+				let selectedValues = ( responseData[ name ] || {} )[ rowKey ] || [];
+
+				$.each( selectedValues, function( key, value ) {
+					let termId = Object.keys( value );
+					let termName = Object.values( value );
+
+					DMFWCFields.Events.searchUpdateValues( elFormGroup, termId, 'add' );
+					DMFWCFields.Events.searchUpdateSelectedValues( elFormGroup, termId, 'add', '(' + termId + ') ' + termName );
+				} );
+			}
+
+			DMFWCFields.Events.actionTargetSync( row );
+		},
 		discountActionsChanged: function( e ) {
 			let el = $( this );
 			let elParentRow = el.closest( '.row' );
-			
+
 			elParentRow.find( '.pwp-field-group' ).addClass( 'hide' );
 			elParentRow.find( '[name="dmfwc_discount_actions[]"]' ).closest( '.pwp-field-group' ).removeClass( 'hide' );
 
 			elParentRow.find( '[name="dmfwc_discount_actions_amount[]"]' ).closest( '.pwp-field-group' ).removeClass( 'col-sm-3' ).addClass( 'col-sm-6' );
 			elParentRow.find( '[name="dmfwc_discount_actions_bogo_quantity[]"]' ).closest( '.pwp-field-group' ).removeClass( 'col-sm-3' ).addClass( 'col-sm-6' );
+
+			let amountCopy = DMFWCAdmin[ 'ajaxObj' ][ 'i18n' ][ 'actionAmountCopy' ] || {};
+			let copy = amountCopy[ el.val() ] || amountCopy[ 'default' ];
+
+			if( copy ) {
+				let elAmountGroup = elParentRow.find( '[name="dmfwc_discount_actions_amount[]"]' ).closest( '.pwp-field-group' );
+
+				elAmountGroup.find( '.pwp-field-label' ).text( copy[ 'label' ] );
+				elAmountGroup.find( '.pwp-field-desc' ).text( copy[ 'description' ] );
+			}
 
 			switch( el.val() ) {
 				case 'cart-percentage-subtotal':
@@ -1823,8 +2161,10 @@ jQuery( document ).ready( function( $ ) {
 					break;
 				case 'product-percentage':
 				case 'product-fixed':
+				case 'product-price':
 					elParentRow.find( '[name="dmfwc_discount_actions_amount[]"]' ).closest( '.pwp-field-group' ).removeClass( 'hide' );
-					elParentRow.find( '[name="dmfwc_discount_actions_products[]"]' ).closest( '.pwp-field-group' ).removeClass( 'hide' );
+					elParentRow.find( '[name="dmfwc_discount_actions_target_type[]"]' ).closest( '.pwp-field-group' ).removeClass( 'hide' );
+					DMFWCFields.Events.actionTargetSync( elParentRow );
 
 					break;
 				case 'free-shipping':
@@ -1833,26 +2173,31 @@ jQuery( document ).ready( function( $ ) {
 				case 'bogo-percentage':
 					elParentRow.find( '[name="dmfwc_discount_actions_amount[]"]' ).closest( '.pwp-field-group' ).removeClass( 'hide' ).removeClass( 'col-sm-6' ).addClass( 'col-sm-3' );
 					elParentRow.find( '[name="dmfwc_discount_actions_bogo_quantity[]"]' ).closest( '.pwp-field-group' ).removeClass( 'hide' ).removeClass( 'col-sm-6' ).addClass( 'col-sm-3' );
-					elParentRow.find( '[name="dmfwc_discount_actions_products[]"]' ).closest( '.pwp-field-group' ).removeClass( 'hide' );
+					elParentRow.find( '[name="dmfwc_discount_actions_target_type[]"]' ).closest( '.pwp-field-group' ).removeClass( 'hide' );
+					DMFWCFields.Events.actionTargetSync( elParentRow );
 
 					break;
 				case 'bogo-free':
 					elParentRow.find( '[name="dmfwc_discount_actions_bogo_quantity[]"]' ).closest( '.pwp-field-group' ).removeClass( 'hide' );
-					elParentRow.find( '[name="dmfwc_discount_actions_products[]"]' ).closest( '.pwp-field-group' ).removeClass( 'hide' );
+					elParentRow.find( '[name="dmfwc_discount_actions_target_type[]"]' ).closest( '.pwp-field-group' ).removeClass( 'hide' );
+					DMFWCFields.Events.actionTargetSync( elParentRow );
 
 					break;
 				case 'product-tiered':
 					elParentRow.find( '.dmfwc-tiers' ).removeClass( 'hide' );
-					elParentRow.find( '[name="dmfwc_discount_actions_products[]"]' ).closest( '.pwp-field-group' ).removeClass( 'hide' );
+					elParentRow.find( '[name="dmfwc_discount_actions_target_type[]"]' ).closest( '.pwp-field-group' ).removeClass( 'hide' );
+					DMFWCFields.Events.actionTargetSync( elParentRow );
 
 					break;
 				case 'bogo-tiered':
 					elParentRow.find( '.dmfwc-bogo-tiers' ).removeClass( 'hide' );
-					elParentRow.find( '[name="dmfwc_discount_actions_products[]"]' ).closest( '.pwp-field-group' ).removeClass( 'hide' );
+					elParentRow.find( '[name="dmfwc_discount_actions_target_type[]"]' ).closest( '.pwp-field-group' ).removeClass( 'hide' );
+					DMFWCFields.Events.actionTargetSync( elParentRow );
 
 					break;
 				case 'shipping-percentage':
 				case 'shipping-fixed':
+				case 'shipping-flat':
 					elParentRow.find( '[name="dmfwc_discount_actions_amount[]"]' ).closest( '.pwp-field-group' ).removeClass( 'hide' );
 					elParentRow.find( '[name="dmfwc_discount_actions_shipping_methods[]"]' ).closest( '.pwp-field-group' ).removeClass( 'hide' );
 
@@ -1872,18 +2217,21 @@ jQuery( document ).ready( function( $ ) {
 			switch( el.val() ) {
 				case 'products':
 					elParentRow.find( '[name="dmfwc_discount_conditions_include_exclude[]"]' ).val( 'include' ).closest( '.pwp-field-group' ).removeClass( 'hide' );
-					elParentRow.find( '[name="dmfwc_discount_conditions_products[]"]' ).closest( '.pwp-field-group' ).removeClass( 'col-lg-9' ).addClass( 'col-lg-7' ).removeClass( 'hide' ).find( '.pwp-field-desc' ).html( DMFWCAdmin[ 'ajaxObj' ][ 'i18n' ][ 'productsDescription' ] );
-					
+					elParentRow.find( '[name="dmfwc_discount_conditions_match_mode[]"]' ).val( 'any' ).closest( '.pwp-field-group' ).removeClass( 'hide' );
+					elParentRow.find( '[name="dmfwc_discount_conditions_products[]"]' ).closest( '.pwp-field-group' ).removeClass( 'col-lg-9' ).addClass( 'col-lg-5' ).removeClass( 'hide' ).find( '.pwp-field-desc' ).html( DMFWCAdmin[ 'ajaxObj' ][ 'i18n' ][ 'productsDescription' ] );
+
 					break;
 				case 'product-category':
 					elParentRow.find( '[name="dmfwc_discount_conditions_include_exclude[]"]' ).val( 'include' ).closest( '.pwp-field-group' ).removeClass( 'hide' );
+					elParentRow.find( '[name="dmfwc_discount_conditions_match_mode[]"]' ).val( 'any' ).closest( '.pwp-field-group' ).removeClass( 'hide' );
 					elParentRow.find( '[name="dmfwc_discount_conditions_product_categories[]"]' ).closest( '.pwp-field-group' ).removeClass( 'hide' );
-					
+
 					break;
 				case 'product-tag':
 					elParentRow.find( '[name="dmfwc_discount_conditions_include_exclude[]"]' ).val( 'include' ).closest( '.pwp-field-group' ).removeClass( 'hide' );
+					elParentRow.find( '[name="dmfwc_discount_conditions_match_mode[]"]' ).val( 'any' ).closest( '.pwp-field-group' ).removeClass( 'hide' );
 					elParentRow.find( '[name="dmfwc_discount_conditions_product_tags[]"]' ).closest( '.pwp-field-group' ).removeClass( 'hide' );
-					
+
 					break;
 				case 'cart-subtotal':
 					elParentRow.find( '[name="dmfwc_discount_conditions_cart_subtotal_operator[]"]' ).closest( '.pwp-field-group' ).removeClass( 'hide' );
@@ -2186,16 +2534,18 @@ jQuery( document ).ready( function( $ ) {
 				data: elForm.serialize(),
 			}
 			
+			DMFWCFields.clearSaveErrors( elForm );
+
 			el.addClass( 'loading' ).attr( 'disabled', 'disabled' );
-			
+
 			$.post( DMFWCAdmin[ 'ajaxObj' ][ 'ajaxUrl' ], data, function( response ) {
 				el.removeClass( 'loading' ).removeAttr( 'disabled' );
-				
+
 				if( response[ 'success' ] ) {
 					dmfwcShowToast( 'success', response[ 'data' ][ 'message' ] );
 				}
 				else {
-					dmfwcShowToast( 'error', response[ 'data' ][ 0 ][ 'message' ] );
+					DMFWCFields.showSettingsErrors( elForm, response[ 'data' ][ 0 ] );
 				}
 			} );
 		},
@@ -2340,7 +2690,7 @@ jQuery( document ).ready( function( $ ) {
 		}
 	} );
 
-	const DMFWC_PRODUCT_SCOPE_ACTIONS = [ 'product-percentage', 'product-fixed', 'product-tiered', 'bogo-percentage', 'bogo-tiered', 'bogo-free', 'bogo-cross-percentage' ];
+	const DMFWC_PRODUCT_SCOPE_ACTIONS = [ 'product-percentage', 'product-fixed', 'product-price', 'product-tiered', 'bogo-percentage', 'bogo-tiered', 'bogo-free', 'bogo-cross-percentage' ];
 	const DMFWC_CART_SCOPE_ACTIONS    = [ 'cart-percentage-subtotal', 'cart-fixed-subtotal', 'cart-percentage-total', 'cart-fixed-total' ];
 
 	function dmfwcRefreshDisplayScopes() {

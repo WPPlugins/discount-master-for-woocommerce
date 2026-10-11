@@ -28,6 +28,43 @@ if( !defined( 'ABSPATH' ) ) {
 		<?php
 		do_action( 'dmfwc_before_actions_repeater' );
 		?>
+
+        <div class="row animated fadeInUp dmfwc-discount-limits">
+			<?php
+			$args = [
+				'type'          => 'text',
+				'name'          => 'discount_max_discount',
+				'id'            => 'discount_max_discount',
+				'wrapper_class' => 'col-sm-6 col-xs-12',
+				'class'         => 'only-numeric',
+				'label'         => __( 'Maximum discount', 'discount-master-for-woocommerce' ),
+				'attributes'    => [
+					'inputmode' => 'decimal',
+				],
+				'description'   => __( 'The most this rule may take off. On product actions it is the largest saving per item; on cart actions it is the largest saving on the whole cart. Leave empty for no limit.', 'discount-master-for-woocommerce' ),
+				'value'         => '',
+			];
+
+			DMFWC_Admin::render_field( $args );
+
+			$args = [
+				'type'          => 'text',
+				'name'          => 'discount_min_price',
+				'id'            => 'discount_min_price',
+				'wrapper_class' => 'col-sm-6 col-xs-12',
+				'class'         => 'only-numeric',
+				'label'         => __( 'Minimum price', 'discount-master-for-woocommerce' ),
+				'attributes'    => [
+					'inputmode' => 'decimal',
+				],
+				'description'   => __( 'The lowest price this rule may leave an item at. Applies to product actions only. Leave empty for no limit.', 'discount-master-for-woocommerce' ),
+				'value'         => '',
+			];
+
+			DMFWC_Admin::render_field( $args );
+			?>
+        </div>
+
         <div class="row dmfwc-repeater">
             <div class="col-xs-12">
                 <div class="row reverse-xs animated fadeInUp dmfwc-repeater-template">
@@ -51,6 +88,9 @@ if( !defined( 'ABSPATH' ) ) {
 											],
 											'product-fixed'      => [
 												'name' => __( 'Fixed amount off product price', 'discount-master-for-woocommerce' ),
+											],
+											'product-price'      => [
+												'name' => __( 'Set product price to a fixed amount', 'discount-master-for-woocommerce' ),
 											],
 											'product-tiered'     => [
 												'name'     => __( 'Product tiered discount', 'discount-master-for-woocommerce' ),
@@ -82,7 +122,7 @@ if( !defined( 'ABSPATH' ) ) {
 												'name' => __( 'Buy X get 1 at % off (BOGO)', 'discount-master-for-woocommerce' ),
 											],
 											'bogo-tiered'           => [
-												'name'     => __( 'Tiered: Buy X get 1 at % off (BOGO)', 'discount-master-for-woocommerce' ),
+												'name'     => __( 'Tiered: Buy X get 1 at % or fixed amount off (BOGO)', 'discount-master-for-woocommerce' ),
 												'disabled' => true,
 											],
 											'bogo-free'             => [
@@ -100,6 +140,9 @@ if( !defined( 'ABSPATH' ) ) {
 										'options' => [
 											'free-shipping'       => [
 												'name' => __( 'Free shipping', 'discount-master-for-woocommerce' ),
+											],
+											'shipping-flat'       => [
+												'name' => __( 'Flat shipping rate', 'discount-master-for-woocommerce' ),
 											],
 											'shipping-percentage' => [
 												'name'     => __( 'Percentage off shipping cost', 'discount-master-for-woocommerce' ),
@@ -187,6 +230,59 @@ if( !defined( 'ABSPATH' ) ) {
 							DMFWC_Admin::render_field( $args );
 							
 							$args = [
+								'type'          => 'select',
+								'name'          => 'discount_actions_target_type[]',
+								'wrapper_class' => 'col-sm-6 col-xs-12 hide',
+								'label'         => __( 'Target', 'discount-master-for-woocommerce' ),
+								'options'       => [
+									DMFWC_Abstract_Action::TARGET_ALL        => __( 'All products', 'discount-master-for-woocommerce' ),
+									DMFWC_Abstract_Action::TARGET_PRODUCTS   => __( 'Specific products', 'discount-master-for-woocommerce' ),
+									DMFWC_Abstract_Action::TARGET_CATEGORIES => __( 'Product categories', 'discount-master-for-woocommerce' ),
+									DMFWC_Abstract_Action::TARGET_TAGS       => __( 'Product tags', 'discount-master-for-woocommerce' ),
+								],
+								'value'         => DMFWC_Abstract_Action::TARGET_PRODUCTS,
+								'description'   => __( 'What this action discounts. Categories and tags cover every product in them, including ones added later.', 'discount-master-for-woocommerce' ),
+							];
+
+							DMFWC_Admin::render_field( $args );
+
+							$args = [
+								'type'               => 'search',
+								'name'               => 'discount_actions_product_categories[]',
+								'wrapper_class'      => 'col-xs-12 flex flex-column hide',
+								'label'              => __( 'Product categories', 'discount-master-for-woocommerce' ),
+								'attributes'         => [
+									'data-callback' => 'search',
+									'data-search'   => 'product_cat',
+									'data-delay'    => '500',
+									'data-multiple' => 'true',
+									'data-security' => wp_create_nonce( DMFWC::$DMFWC_PLUGIN_SLUG . '_ajax_get_product_cat' ),
+								],
+								'description'        => __( 'Apply discount to any product in the selected categories.', 'discount-master-for-woocommerce' ),
+								'show_all_results'   => true,
+							];
+
+							DMFWC_Admin::render_field( $args );
+
+							$args = [
+								'type'               => 'search',
+								'name'               => 'discount_actions_product_tags[]',
+								'wrapper_class'      => 'col-xs-12 flex flex-column hide',
+								'label'              => __( 'Product tags', 'discount-master-for-woocommerce' ),
+								'attributes'         => [
+									'data-callback' => 'search',
+									'data-search'   => 'product_tag',
+									'data-delay'    => '500',
+									'data-multiple' => 'true',
+									'data-security' => wp_create_nonce( DMFWC::$DMFWC_PLUGIN_SLUG . '_ajax_get_product_tag' ),
+								],
+								'description'        => __( 'Apply discount to any product carrying the selected tags.', 'discount-master-for-woocommerce' ),
+								'show_all_results'   => true,
+							];
+
+							DMFWC_Admin::render_field( $args );
+
+							$args = [
 								'type'               => 'search',
 								'name'               => 'discount_actions_products[]',
 								'wrapper_class'      => 'col-xs-12 flex flex-column hide',
@@ -267,7 +363,7 @@ if( !defined( 'ABSPATH' ) ) {
 								<span class="pwp-field-label"><?php esc_html_e( 'BOGO Tiers', 'discount-master-for-woocommerce' ); ?></span>
 
 								<p class="pwp-field-desc">
-									<?php esc_html_e( 'Add escalating tiers, e.g. Buy 2 get 1 at 10% off, Buy 3 get 1 at 20% off. The highest tier the cart qualifies for is applied, and the top tier acts as "or more".', 'discount-master-for-woocommerce' ); ?>
+									<?php esc_html_e( 'Add escalating tiers, e.g. Buy 2 get 1 at 10% off, Buy 3 get 1 at 20% off. Each tier can take a percentage or a fixed amount off, so "Buy 3 get 1 at 5 off" works too. The highest tier the cart qualifies for is applied, and the top tier acts as "or more".', 'discount-master-for-woocommerce' ); ?>
 								</p>
 
 								<div class="dmfwc-bogo-tiers-repeater">
@@ -283,14 +379,20 @@ if( !defined( 'ABSPATH' ) ) {
 												class="pwp-field-input dmfwc-bogo-tier-qty"
 												aria-label="<?php esc_attr_e( 'Tier buy quantity', 'discount-master-for-woocommerce' ); ?>" />
 											<span class="dmfwc-bogo-tier-mid"><?php esc_html_e( 'get 1 at', 'discount-master-for-woocommerce' ); ?></span>
+											<select name="<?php echo esc_attr( DMFWC::$DMFWC_PLUGIN_SLUG ); ?>_discount_actions_bogo_tier_type[][]"
+												class="pwp-field-select dmfwc-bogo-tier-type"
+												aria-label="<?php esc_attr_e( 'Tier discount type', 'discount-master-for-woocommerce' ); ?>">
+												<option value="percentage"><?php esc_html_e( '%', 'discount-master-for-woocommerce' ); ?></option>
+												<option value="fixed"><?php esc_html_e( 'Fixed', 'discount-master-for-woocommerce' ); ?></option>
+											</select>
 											<input type="number"
 												name="<?php echo esc_attr( DMFWC::$DMFWC_PLUGIN_SLUG ); ?>_discount_actions_bogo_tier_amount[][]"
-												placeholder="<?php esc_attr_e( '% off', 'discount-master-for-woocommerce' ); ?>"
+												placeholder="<?php esc_attr_e( 'Amount', 'discount-master-for-woocommerce' ); ?>"
 												step="0.01"
 												min="0"
 												max="100"
 												class="pwp-field-input dmfwc-bogo-tier-amount"
-												aria-label="<?php esc_attr_e( 'Tier discount percentage', 'discount-master-for-woocommerce' ); ?>" />
+												aria-label="<?php esc_attr_e( 'Tier discount amount', 'discount-master-for-woocommerce' ); ?>" />
 											<span class="dmfwc-bogo-tier-suffix"><?php esc_html_e( '% off', 'discount-master-for-woocommerce' ); ?></span>
 											<button type="button"
 												class="dmfwc-bogo-tier-remove pwp-btn pwp-btn-sm pwp-btn-secondary"

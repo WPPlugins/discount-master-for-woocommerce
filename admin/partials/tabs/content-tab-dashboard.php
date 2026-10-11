@@ -20,7 +20,7 @@ $feature_tables = [
 			[ __( 'Buy X get 1 at % off (BOGO)', 'discount-master-for-woocommerce' ), true ],
 			[ __( 'Free shipping', 'discount-master-for-woocommerce' ), true ],
 			[ __( 'Product tiered discount', 'discount-master-for-woocommerce' ), false ],
-			[ __( 'Tiered: Buy X get 1 at % off (BOGO)', 'discount-master-for-woocommerce' ), false ],
+			[ __( 'Tiered: Buy X get 1 at % or fixed amount off (BOGO)', 'discount-master-for-woocommerce' ), false ],
 			[ __( 'Buy X get 1 free (BOGO)', 'discount-master-for-woocommerce' ), false ],
 			[ __( 'Buy X get Y at % off (mix and match)', 'discount-master-for-woocommerce' ), false ],
 			[ __( 'Percentage / fixed amount off shipping cost', 'discount-master-for-woocommerce' ), false ],

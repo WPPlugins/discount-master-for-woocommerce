@@ -29,7 +29,7 @@ interface DMFWC_Condition_Type {
 	 *
 	 * @param int|string $key        Index of the condition row being processed.
 	 * @param array      $form_data  The full sanitized submitted form data.
-	 * @param string     $slug       The condition slug (matches slug()).
+	 * @param string     $slug       The plugin's form field prefix, not the condition slug.
 	 * @param array      $conditions The processed conditions array to write into.
 	 *
 	 * @return void

@@ -3,7 +3,7 @@ if( !defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-if( !current_user_can( 'edit_posts' ) ) {
+if( !current_user_can( 'manage_woocommerce' ) ) {
 	return;
 }
 ?>

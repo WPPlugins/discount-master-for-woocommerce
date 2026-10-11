@@ -20,8 +20,17 @@ if( !defined( 'ABSPATH' ) ) {
 $action_allowed_html        = wp_kses_allowed_html( 'post' );
 $action_allowed_html['bdi'] = [];
 
+/*
+ * The Priority column numbers the rules the way the engine reads them, counting from the start of
+ * the list rather than the start of the page. Both callers put the current page and page size in
+ * scope before including this file.
+ */
+$row_offset = ( max( 1, (int) ( $paged ?? 1 ) ) - 1 ) * max( 1, (int) ( $per_page ?? 10 ) );
+$row_index  = 0;
+
 if( !empty( $discounts ) ) {
 	foreach( $discounts as $discount ) {
+		$row_index++;
 		$discount_id   = $discount->ID;
 		$discount_meta = get_post_meta( $discount_id );
 		$discount_url  = admin_url( 'admin.php?page=' . DMFWC::$DMFWC_PLUGIN_SLUG . '-discounts&tab=edit-discount&post_id=' . $discount_id );
@@ -32,6 +41,8 @@ if( !empty( $discounts ) ) {
                     <input type="checkbox" name="cb[]" id="cb<?php echo '-' . esc_attr( $discount_id ); ?>" value="<?php echo esc_attr( $discount_id ); ?>">
                 </label>
             </td>
+
+            <td class="d-menu-order" data-label="<?php echo esc_attr__( 'Priority', 'discount-master-for-woocommerce' ); ?>"><?php echo esc_html( number_format_i18n( $row_offset + $row_index ) ); ?></td>
 
             <td class="d-title" data-label="<?php echo esc_attr__( 'Title', 'discount-master-for-woocommerce' ); ?>">
                 <a href="<?php echo esc_url( $discount_url ); ?>">
@@ -101,6 +112,8 @@ if( !empty( $discounts ) ) {
 							$actions['shipping-percentage'] = '<strong>' . __( 'Percentage off shipping cost', 'discount-master-for-woocommerce' ) . '</strong>: ' . $discount_action_amount . '%';
 						} elseif ( 'free-shipping' === $discount_action ) {
 							$actions['free-shipping'] = '<strong>' . __( 'Free shipping', 'discount-master-for-woocommerce' ) . '</strong>';
+						} elseif ( 'shipping-flat' === $discount_action ) {
+							$actions['shipping-flat'] = '<strong>' . __( 'Flat shipping rate', 'discount-master-for-woocommerce' ) . '</strong>: ' . wc_price( $discount_action_amount );
 						} elseif ( 'bogo-percentage' === $discount_action ) {
 							$discount_action_bogo_qty   = maybe_unserialize( $discount_meta[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_actions_bogo_quantity' ][0] ?? [] );
 							$discount_action_bogo_qty   = $discount_action_bogo_qty[ $discount_actions_key ] ?? '';
@@ -116,8 +129,10 @@ if( !empty( $discounts ) ) {
 						} elseif ( 'bogo-tiered' === $discount_action ) {
 							$discount_action_tier_qty    = maybe_unserialize( $discount_meta[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_actions_bogo_tier_qty' ][0] ?? [] );
 							$discount_action_tier_amount = maybe_unserialize( $discount_meta[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_actions_bogo_tier_amount' ][0] ?? [] );
+							$discount_action_tier_type   = maybe_unserialize( $discount_meta[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_actions_bogo_tier_type' ][0] ?? [] );
 							$discount_action_tier_qty    = is_array( $discount_action_tier_qty ) ? ( $discount_action_tier_qty[ $discount_actions_key ] ?? [] ) : [];
 							$discount_action_tier_amount = is_array( $discount_action_tier_amount ) ? ( $discount_action_tier_amount[ $discount_actions_key ] ?? [] ) : [];
+							$discount_action_tier_type   = is_array( $discount_action_tier_type ) ? ( $discount_action_tier_type[ $discount_actions_key ] ?? [] ) : [];
 							$discount_action_tiers       = [];
 
 							if( is_array( $discount_action_tier_qty ) && is_array( $discount_action_tier_amount ) ) {
@@ -126,12 +141,17 @@ if( !empty( $discounts ) ) {
 										continue;
 									}
 
-									$discount_action_tiers[] = esc_html( $tier_quantity ) . ' × ' . esc_html( $discount_action_tier_amount[ $tier_key ] ) . '%';
+									$tier_type  = is_array( $discount_action_tier_type ) ? ( $discount_action_tier_type[ $tier_key ] ?? 'percentage' ) : 'percentage';
+									$tier_value = ( 'fixed' === $tier_type )
+										? wc_price( (float) $discount_action_tier_amount[ $tier_key ] )
+										: esc_html( $discount_action_tier_amount[ $tier_key ] ) . '%';
+
+									$discount_action_tiers[] = esc_html( $tier_quantity ) . ' × ' . $tier_value;
 								}
 							}
 
 							if( !empty( $discount_action_tiers ) ) {
-								$actions['bogo-tiered'] = '<strong>' . __( 'Tiered: Buy X get 1 at % off (BOGO)', 'discount-master-for-woocommerce' ) . '</strong>: ' . implode( ', ', $discount_action_tiers );
+								$actions['bogo-tiered'] = '<strong>' . __( 'Tiered: Buy X get 1 at % or fixed amount off (BOGO)', 'discount-master-for-woocommerce' ) . '</strong>: ' . implode( ', ', $discount_action_tiers );
 							}
 						} elseif ( 'product-tiered' === $discount_action ) {
 							$discount_action_tier_min    = maybe_unserialize( $discount_meta[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_actions_tier_min_qty' ][0] ?? [] );
@@ -231,7 +251,7 @@ if( !empty( $discounts ) ) {
 } else {
 	?>
     <tr>
-        <td class="dmfwc-no-discounts" colspan="7"><?php esc_html_e( 'No discounts found.', 'discount-master-for-woocommerce' ); ?></td>
+        <td class="dmfwc-no-discounts" colspan="8"><?php esc_html_e( 'No discounts found.', 'discount-master-for-woocommerce' ); ?></td>
     </tr>
 	<?php
 }

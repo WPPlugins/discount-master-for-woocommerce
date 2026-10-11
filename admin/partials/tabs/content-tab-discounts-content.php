@@ -4,7 +4,7 @@ if( !defined( 'ABSPATH' ) ) {
 }
 // phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Template partial, included within function/method scope.
 
-if( !current_user_can( 'edit_posts' ) ) {
+if( !current_user_can( 'manage_woocommerce' ) ) {
 	return;
 }
 ?>
@@ -170,7 +170,7 @@ if( !current_user_can( 'edit_posts' ) ) {
 				<?php
 				/*
 				 * Read-only list controls. No nonce: nothing here changes state, the whole partial
-				 * is already behind current_user_can( 'edit_posts' ), and a nonce on a GET filter
+				 * is already behind current_user_can( 'manage_woocommerce' ), and a nonce on a GET filter
 				 * would break bookmarking and the browser back button.
 				 */
 				// phpcs:disable WordPress.Security.NonceVerification.Recommended
@@ -257,7 +257,9 @@ if( !current_user_can( 'edit_posts' ) ) {
                              data-deactivate_security="<?php echo esc_attr( wp_create_nonce( DMFWC::$DMFWC_PLUGIN_SLUG . '_ajax_deactivate_discounts' ) ); ?>"
                              data-menu_order_security="<?php echo esc_attr( wp_create_nonce( DMFWC::$DMFWC_PLUGIN_SLUG . '_ajax_menu_order_security' ) ); ?>"
                              data-duplicate_security="<?php echo esc_attr( wp_create_nonce( DMFWC::$DMFWC_PLUGIN_SLUG . '_ajax_duplicate_discount' ) ); ?>"
-                             data-list_security="<?php echo esc_attr( wp_create_nonce( DMFWC::$DMFWC_PLUGIN_SLUG . '_ajax_list_discounts' ) ); ?>">
+                             data-list_security="<?php echo esc_attr( wp_create_nonce( DMFWC::$DMFWC_PLUGIN_SLUG . '_ajax_list_discounts' ) ); ?>"
+                             data-reorder_offset="<?php echo esc_attr( ( $paged - 1 ) * $per_page ); ?>"
+                             data-reorder_locked="<?php echo esc_attr( ( '' !== $search_term ) ? 1 : 0 ); ?>">
                             <table class="pwp-data-table">
                                 <thead>
                                 <tr>
@@ -266,6 +268,7 @@ if( !current_user_can( 'edit_posts' ) ) {
                                             <input type="checkbox" name="cb-all" id="cb-all" value="">
                                         </label>
                                     </th>
+                                    <th scope="col" id="d-menu-order" title="<?php echo esc_attr__( 'Rules are checked from 1 downwards. Drag a row by its Move handle to change the order.', 'discount-master-for-woocommerce' ); ?>"><?php esc_html_e( 'Priority', 'discount-master-for-woocommerce' ); ?></th>
                                     <th scope="col" id="d-title"><?php esc_html_e( 'Title', 'discount-master-for-woocommerce' ); ?></th>
                                     <th scope="col" id="d-start-date"><?php esc_html_e( 'Start date', 'discount-master-for-woocommerce' ); ?></th>
                                     <th scope="col" id="d-end-date"><?php esc_html_e( 'End date', 'discount-master-for-woocommerce' ); ?></th>

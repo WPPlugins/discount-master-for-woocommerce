@@ -41,10 +41,34 @@ final class DMFWC_Action_Bogo_Percentage extends DMFWC_Abstract_Action implement
 	/**
 	 * {@inheritDoc}
 	 */
-	public function apply_to_item( array $action_data, DMFWC_Item_Context $context ): ?float {
-		$rows = $action_data['all'] ?? $action_data[ $context->product_id ] ?? null;
+	public function parse( $key, array $form_data, string $slug, array &$actions ): void {
+		$amount        = $form_data[ $slug . '_discount_actions_amount' ][ $key ] ?? '';
+		$bogo_quantity = $form_data[ $slug . '_discount_actions_bogo_quantity' ][ $key ] ?? 1;
+		$target_keys   = $this->read_target_keys( $key, $form_data, $slug );
 
-		if ( null === $rows ) {
+		if ( '' === $amount || empty( $target_keys ) ) {
+			return;
+		}
+
+		if ( ! isset( $actions['bogo-percentage'] ) ) {
+			$actions['bogo-percentage'] = [];
+		}
+
+		foreach ( $target_keys as $entry_key ) {
+			$actions['bogo-percentage'][ $entry_key ][] = [
+				'amount'        => (float) $amount,
+				'bogo_quantity' => max( 1, intval( $bogo_quantity ) ),
+			];
+		}
+	}
+
+	/**
+	 * {@inheritDoc}
+	 */
+	public function apply_to_item( array $action_data, DMFWC_Item_Context $context ): ?float {
+		$rows = $this->scope_for_item( $action_data, $context );
+
+		if ( ! is_array( $rows ) ) {
 			return null;
 		}
 
@@ -59,7 +83,12 @@ final class DMFWC_Action_Bogo_Percentage extends DMFWC_Abstract_Action implement
 	 * whole line quantity. Shared by both the single-tier (`bogo-percentage`) and multi-tier
 	 * (`bogo-tiered`) handlers so the math and the repeat behaviour have one source of truth.
 	 *
-	 * @param array             $rows    List of rows, each with `amount` + `bogo_quantity`.
+	 * A row's `type` decides what `amount` means: `percentage` takes that share off the
+	 * discounted unit, `fixed` takes that many currency units off it. Only `bogo-tiered` writes
+	 * the key - `bogo-percentage` and `bogo-free` have no type field and never will - so an
+	 * absent value means percentage, which is what every row saved before the field existed is.
+	 *
+	 * @param array             $rows    List of rows, each with `amount` + `bogo_quantity`, optionally `type`.
 	 * @param DMFWC_Item_Context $context The item context (quantity, price, repeat flag).
 	 *
 	 * @return float|null The effective per-unit price, or null when no tier qualifies.
@@ -71,15 +100,39 @@ final class DMFWC_Action_Bogo_Percentage extends DMFWC_Abstract_Action implement
 			return null;
 		}
 
-		$bogo_quantity       = (int) $best['bogo_quantity'];
-		$group_size          = $bogo_quantity + 1;
-		$bundles             = (int) floor( $context->quantity / $group_size );
-		$free_count          = $context->bogo_repeat ? $bundles : 1;
-		$discount_percentage = $best['amount'];
-		$full_count          = $context->quantity - $free_count;
-		$effective_price     = ( ( $full_count * $context->current_price ) + ( $free_count * $context->current_price * ( 1 - $discount_percentage / 100 ) ) ) / $context->quantity;
+		$bogo_quantity   = (int) $best['bogo_quantity'];
+		$group_size      = $bogo_quantity + 1;
+		$bundles         = (int) floor( $context->quantity / $group_size );
+		$free_count      = $context->bogo_repeat ? $bundles : 1;
+		$amount          = (float) $best['amount'];
+		$full_count      = $context->quantity - $free_count;
+		$discounted_unit = self::discounted_unit_price( $context->current_price, $amount, $best['type'] ?? 'percentage' );
+		$effective_price = ( ( $full_count * $context->current_price ) + ( $free_count * $discounted_unit ) ) / $context->quantity;
 
 		return max( 0, $effective_price );
+	}
+
+	/**
+	 * Prices one discounted unit under a tier.
+	 *
+	 * The fixed branch is floored at zero on its own rather than only at the blended figure: an
+	 * amount larger than the unit price would otherwise turn the discounted unit negative and pay
+	 * for part of the units the customer is meant to be charged full price for. The percentage
+	 * branch is left exactly as the legacy cascade wrote it, floor and all applied once at the end,
+	 * so no rule priced by the old code changes what it charges.
+	 *
+	 * @param float  $unit_price The undiscounted per-unit price.
+	 * @param float  $amount     The tier's amount.
+	 * @param string $type       Either `percentage` or `fixed`; anything else is read as percentage.
+	 *
+	 * @return float
+	 */
+	private static function discounted_unit_price( float $unit_price, float $amount, string $type ): float {
+		if ( 'fixed' === $type ) {
+			return max( 0, $unit_price - $amount );
+		}
+
+		return $unit_price * ( 1 - $amount / 100 );
 	}
 
 	/**

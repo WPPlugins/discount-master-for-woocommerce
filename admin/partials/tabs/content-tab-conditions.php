@@ -228,9 +228,24 @@ if( !defined( 'ABSPATH' ) ) {
 								],
 								'value'         => 'include',
 							];
-							
+
 							DMFWC_Admin::render_field( $args );
-							
+
+							$args = [
+								'type'          => 'select',
+								'name'          => 'discount_conditions_match_mode[]',
+								'wrapper_class' => 'col-lg-2 col-xs-12 hide',
+								'label'         => __( 'Match', 'discount-master-for-woocommerce' ),
+								'options'       => [
+									'any' => __( 'Any of these', 'discount-master-for-woocommerce' ),
+									'all' => __( 'All of these', 'discount-master-for-woocommerce' ),
+								],
+								'value'         => 'any',
+								'description'   => __( 'Whether one of the items you pick is enough on its own, or every one of them is needed.', 'discount-master-for-woocommerce' ),
+							];
+
+							DMFWC_Admin::render_field( $args );
+
 							$args = [
 								'type'          => 'select',
 								'name'          => 'discount_conditions_user_login_status[]',
@@ -249,7 +264,7 @@ if( !defined( 'ABSPATH' ) ) {
 							$args = [
 								'type'             => 'search',
 								'name'             => 'discount_conditions_products[]',
-								'wrapper_class'    => 'col-lg-7 col-xs-12 flex flex-column hide',
+								'wrapper_class'    => 'col-lg-5 col-xs-12 flex flex-column hide',
 								'label'            => __( 'Products', 'discount-master-for-woocommerce' ),
 								'attributes'       => [
 									'data-callback' => 'search',
@@ -267,7 +282,7 @@ if( !defined( 'ABSPATH' ) ) {
 							$args = [
 								'type'             => 'search',
 								'name'             => 'discount_conditions_product_categories[]',
-								'wrapper_class'    => 'col-lg-7 col-xs-12 flex flex-column hide',
+								'wrapper_class'    => 'col-lg-5 col-xs-12 flex flex-column hide',
 								'label'            => __( 'Product categories', 'discount-master-for-woocommerce' ),
 								'attributes'       => [
 									'data-callback' => 'search',
@@ -285,7 +300,7 @@ if( !defined( 'ABSPATH' ) ) {
 							$args = [
 								'type'             => 'search',
 								'name'             => 'discount_conditions_product_tags[]',
-								'wrapper_class'    => 'col-lg-7 col-xs-12 flex flex-column hide',
+								'wrapper_class'    => 'col-lg-5 col-xs-12 flex flex-column hide',
 								'label'            => __( 'Product tags', 'discount-master-for-woocommerce' ),
 								'attributes'       => [
 									'data-callback' => 'search',
@@ -462,4 +477,51 @@ if( !defined( 'ABSPATH' ) ) {
 			</div>
 		</div>
 	</footer>
+</section>
+
+<section class="pwp-form-card dmfwc-rule-tester" data-preview_security="<?php echo esc_attr( wp_create_nonce( DMFWC::$DMFWC_PLUGIN_SLUG . '_ajax_preview_discount_conditions' ) ); ?>">
+	<header class="pwp-form-card-head">
+		<div class="row animated fadeInUp">
+			<div class="col-xs-12">
+				<h2><?php esc_html_e( 'Test this rule', 'discount-master-for-woocommerce' ); ?></h2>
+
+				<p class="pwp-field-desc"><?php esc_html_e( 'Pick a product and see which conditions it passes, without saving first. The product is checked as if it were the only item in the cart.', 'discount-master-for-woocommerce' ); ?></p>
+			</div>
+		</div>
+	</header>
+
+	<article class="pwp-form-card-body">
+		<div class="row animated fadeInUp">
+			<div class="col-lg-5 col-xs-12">
+				<div class="pwp-field-group flex flex-column">
+					<input type="hidden" class="dmfwc-tester-product" />
+
+					<label class="pwp-field-label">
+						<?php esc_html_e( 'Product', 'discount-master-for-woocommerce' ); ?>
+						<span class="show-all-results pwp-badge pwp-badge-success"><?php esc_html_e( 'Show all', 'discount-master-for-woocommerce' ); ?></span>
+					</label>
+
+					<input type="search" data-callback="search" data-search="products" data-delay="500" data-multiple="false" data-security="<?php echo esc_attr( wp_create_nonce( DMFWC::$DMFWC_PLUGIN_SLUG . '_ajax_get_products' ) ); ?>" />
+
+					<div class="search-results"></div>
+
+					<ul class="selected-values"></ul>
+				</div>
+			</div>
+
+			<div class="col-lg-3 col-xs-12">
+				<div class="pwp-field-group">
+					<button type="button" class="pwp-btn pwp-btn-secondary dmfwc-tester-run">
+						<?php esc_html_e( 'Run test', 'discount-master-for-woocommerce' ); ?>
+					</button>
+				</div>
+			</div>
+		</div>
+
+		<div class="row animated fadeInUp">
+			<div class="col-xs-12">
+				<div class="dmfwc-tester-results" aria-live="polite"></div>
+			</div>
+		</div>
+	</article>
 </section>

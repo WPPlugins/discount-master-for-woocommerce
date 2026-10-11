@@ -1,0 +1,24 @@
+<?php
+/**
+ * Action: Percentage off the cart total.
+ *
+ * @package    DMFWC
+ * @subpackage DMFWC/includes/engine/actions
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Percentage off the cart total. Stores one amount; DMFWC_Public applies it to the cart totals.
+ */
+final class DMFWC_Action_Cart_Percentage_Total extends DMFWC_Abstract_Cart_Amount_Action {
+
+	/**
+	 * {@inheritDoc}
+	 */
+	public function slug(): string {
+		return 'cart-percentage-total';
+	}
+}

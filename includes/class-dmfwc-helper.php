@@ -717,6 +717,7 @@ class DMFWC_Helper {
 				
 				break;
 			}
+			case 'dmfwc_discount_actions_product_categories':
 			case 'dmfwc_discount_conditions_product_categories':
 			{
 				$new_returned_value = [];
@@ -763,6 +764,7 @@ class DMFWC_Helper {
 
 				break;
 			}
+			case 'dmfwc_discount_actions_product_tags':
 			case 'dmfwc_discount_conditions_product_tags':
 			{
 				$new_returned_value = [];
@@ -1219,6 +1221,13 @@ class DMFWC_Helper {
 	 * of a type overwrites the first. 'conditions' is kept, unchanged and last-row-wins, only
 	 * so an older PRO build that still reads it keeps working. Evaluators must go through
 	 * get_condition_rows().
+	 *
+	 * Reading a row is delegated to its registered handler's parse(). This method used to carry a
+	 * switch with a case per condition type and per action type, PRO's included, which meant every
+	 * type was written twice: once here to read the form and once in the handler to score it. The
+	 * two copies were free to drift, and a type whose handler lived in PRO could not be read at all
+	 * unless the free plugin was changed to know about it. A row whose type has no registered
+	 * handler is skipped, which is what an unrecognised type did before.
 	 */
 	public static function process_discount_meta( int $post_id, array $raw_meta ): array {
 		$slug      = DMFWC::$DMFWC_PLUGIN_SLUG;
@@ -1265,6 +1274,8 @@ class DMFWC_Helper {
 			'stop_processing'  => ! empty( $form_data[ $slug . '_discount_stop_processing' ] ),
 			'bogo_repeat'      => ! empty( $form_data[ $slug . '_discount_bogo_repeat' ] ),
 			'on_sale_products' => (string) ( $form_data[ $slug . '_discount_on_sale_products' ] ?? '' ),
+			'max_discount'     => self::read_optional_amount( $form_data[ $slug . '_discount_max_discount' ] ?? '' ),
+			'min_price'        => self::read_optional_amount( $form_data[ $slug . '_discount_min_price' ] ?? '' ),
 		];
 
 		if ( ! empty( $form_data[ $slug . '_discount_start_date' ] ) ) {
@@ -1292,564 +1303,10 @@ class DMFWC_Helper {
 				}
 
 				$row_conditions = [];
+				$handler        = DMFWC_Engine_Bootstrap::conditions()->get( $condition_type );
 
-				switch ( $condition_type ) {
-					case 'products':
-					{
-						$products_raw    = (string) ( $form_data[ $slug . '_discount_conditions_products' ][ $k ] ?? '' );
-						$include_exclude = $form_data[ $slug . '_discount_conditions_include_exclude' ][ $k ] ?? 'include';
-
-						if ( empty( $products_raw ) ) {
-							break;
-						}
-
-						$product_ids = false !== strpos( $products_raw, ',' )
-							? explode( ',', $products_raw )
-							: [ $products_raw ];
-
-						if ( in_array( 'all', $product_ids, true ) && 'include' === $include_exclude ) {
-							break;
-						}
-
-						$entry = [];
-
-						foreach ( $product_ids as $pid ) {
-							$pid = trim( $pid );
-
-							if ( 'all' === $pid ) {
-								$entry['all'] = 1;
-							} else {
-								$entry[ intval( $pid ) ] = 1;
-							}
-						}
-
-						$entry['mode'] = $include_exclude;
-
-						$row_conditions['products'] = $entry;
-
-						break;
-					}
-					case 'product-category':
-					{
-						$cats_raw        = (string) ( $form_data[ $slug . '_discount_conditions_product_categories' ][ $k ] ?? '' );
-						$include_exclude = $form_data[ $slug . '_discount_conditions_include_exclude' ][ $k ] ?? 'include';
-
-						if ( empty( $cats_raw ) ) {
-							break;
-						}
-
-						$cat_ids = false !== strpos( $cats_raw, ',' )
-							? explode( ',', $cats_raw )
-							: [ $cats_raw ];
-
-						$entry = [];
-
-						foreach ( $cat_ids as $cat_id ) {
-							$entry[ intval( trim( $cat_id ) ) ] = $include_exclude;
-						}
-
-						$row_conditions['product-category'] = $entry;
-
-						break;
-					}
-					case 'product-tag':
-					{
-						$tags_raw        = (string) ( $form_data[ $slug . '_discount_conditions_product_tags' ][ $k ] ?? '' );
-						$include_exclude = $form_data[ $slug . '_discount_conditions_include_exclude' ][ $k ] ?? 'include';
-
-						if ( empty( $tags_raw ) ) {
-							break;
-						}
-
-						$tag_ids = false !== strpos( $tags_raw, ',' )
-							? explode( ',', $tags_raw )
-							: [ $tags_raw ];
-
-						$entry = [];
-
-						foreach ( $tag_ids as $tag_id ) {
-							$entry[ intval( trim( $tag_id ) ) ] = $include_exclude;
-						}
-
-						$row_conditions['product-tag'] = $entry;
-
-						break;
-					}
-					case 'cart-subtotal':
-					{
-						$operator = $form_data[ $slug . '_discount_conditions_cart_subtotal_operator' ][ $k ] ?? '';
-						$value    = $form_data[ $slug . '_discount_conditions_cart_subtotal_value' ][ $k ] ?? '';
-
-						if ( empty( $operator ) || '' === $value ) {
-							break;
-						}
-
-						$row_conditions['cart-subtotal'] = [
-							'operator' => $operator,
-							'value'    => $value,
-						];
-
-						break;
-					}
-					case 'cart-total':
-					{
-						$operator = $form_data[ $slug . '_discount_conditions_cart_total_operator' ][ $k ] ?? '';
-						$value    = $form_data[ $slug . '_discount_conditions_cart_total_value' ][ $k ] ?? '';
-
-						if ( empty( $operator ) || '' === $value ) {
-							break;
-						}
-
-						$row_conditions['cart-total'] = [
-							'operator' => $operator,
-							'value'    => $value,
-						];
-
-						break;
-					}
-					case 'user-logged-in':
-					{
-						$row_conditions['user-logged-in'] = [
-							'include_exclude' => $form_data[ $slug . '_discount_conditions_include_exclude' ][ $k ] ?? 'include',
-							'login_status'    => $form_data[ $slug . '_discount_conditions_user_login_status' ][ $k ] ?? 'logged-in',
-						];
-
-						break;
-					}
-					case 'cart-quantity':
-					{
-						$operator = $form_data[ $slug . '_discount_conditions_cart_quantity_operator' ][ $k ] ?? '';
-						$value    = $form_data[ $slug . '_discount_conditions_cart_quantity_value' ][ $k ] ?? '';
-
-						if ( empty( $operator ) || '' === $value ) {
-							break;
-						}
-
-						$row_conditions['cart-quantity'] = [
-							'operator' => $operator,
-							'value'    => $value,
-						];
-
-						break;
-					}
-					case 'cart-distinct-items':
-					{
-						$operator = $form_data[ $slug . '_discount_conditions_cart_distinct_items_operator' ][ $k ] ?? '';
-						$value    = $form_data[ $slug . '_discount_conditions_cart_distinct_items_value' ][ $k ] ?? '';
-
-						if ( empty( $operator ) || '' === $value ) {
-							break;
-						}
-
-						$row_conditions['cart-distinct-items'] = [
-							'operator' => $operator,
-							'value'    => $value,
-						];
-
-						break;
-					}
-					case 'url-landing':
-					case 'url-query-param':
-					case 'url-visited':
-					case 'url-referrer':
-					{
-						$operator = (string) ( $form_data[ $slug . '_discount_conditions_url_operator' ][ $k ] ?? '' );
-						$value    = (string) ( $form_data[ $slug . '_discount_conditions_url_value' ][ $k ] ?? '' );
-						$param    = sanitize_key( (string) ( $form_data[ $slug . '_discount_conditions_url_param' ][ $k ] ?? '' ) );
-
-						if ( '' === $operator ) {
-							break;
-						}
-
-						if ( '' === $value && ! DMFWC_String_Comparator::is_valueless( $operator ) ) {
-							break;
-						}
-
-						$row_conditions[ $condition_type ] = [
-							'operator' => $operator,
-							'value'    => $value,
-							'param'    => $param,
-						];
-
-						break;
-					}
-					case 'user-roles':
-					{
-						$roles = $form_data[ $slug . '_discount_conditions_user_roles' ][ $k ] ?? '';
-
-						if ( empty( $roles ) ) {
-							break;
-						}
-
-						$roles = is_array( $roles ) ? $roles : explode( ',', (string) $roles );
-						$roles = array_filter( array_map( 'sanitize_key', $roles ) );
-
-						if ( empty( $roles ) ) {
-							break;
-						}
-
-						$row_conditions['user-roles'] = [
-							'user_roles' => array_values( $roles ),
-						];
-
-						break;
-					}
-					case 'users':
-					{
-						$users = $form_data[ $slug . '_discount_conditions_users' ][ $k ] ?? '';
-
-						if ( empty( $users ) ) {
-							break;
-						}
-
-						$users = is_array( $users ) ? $users : explode( ',', (string) $users );
-						$users = array_filter( array_map( 'absint', $users ) );
-
-						if ( empty( $users ) ) {
-							break;
-						}
-
-						$row_conditions['users'] = [
-							'users' => array_values( $users ),
-						];
-
-						break;
-					}
-					case 'first-purchase':
-					{
-						$users = $form_data[ $slug . '_discount_conditions_users' ][ $k ] ?? '';
-						$users = ! empty( $users ) ? ( is_array( $users ) ? $users : explode( ',', (string) $users ) ) : [ 'all' ];
-
-						if ( empty( $users ) ) {
-							$users = [ 'all' ];
-						}
-
-						$row_conditions['first-purchase'] = [
-							'users' => $users,
-						];
-
-						break;
-					}
-					case 'total-orders-made':
-					{
-						$operator      = $form_data[ $slug . '_discount_conditions_total_orders_made_operator' ][ $k ] ?? '';
-						$value         = $form_data[ $slug . '_discount_conditions_total_orders_made_value' ][ $k ] ?? '';
-						$statuses      = $form_data[ $slug . '_discount_conditions_total_orders_made_statuses' ][ $k ] ?? [];
-						$user_or_email = $form_data[ $slug . '_discount_conditions_total_orders_made_user_or_email' ][ $k ] ?? 'user';
-						$billing_email = $form_data[ $slug . '_discount_conditions_total_orders_made_billing_email' ][ $k ] ?? '';
-
-						$users = $form_data[ $slug . '_discount_conditions_users' ][ $k ] ?? '';
-
-						if ( empty( $operator ) || '' === $value ) {
-							break;
-						}
-
-						$row_conditions['total-orders-made'] = [
-							'operator'      => $operator,
-							'value'         => $value,
-							'statuses'      => is_array( $statuses ) ? $statuses : explode( ',', (string) $statuses ),
-							'user_or_email' => $user_or_email,
-							'users'         => is_array( $users ) ? $users : explode( ',', (string) $users ),
-							'billing_email' => sanitize_email( $billing_email ),
-						];
-
-						break;
-					}
-					case 'total-spent':
-					{
-						$operator = $form_data[ $slug . '_discount_conditions_total_spent_operator' ][ $k ] ?? '';
-						$value    = $form_data[ $slug . '_discount_conditions_total_spent_value' ][ $k ] ?? '';
-
-						if ( empty( $operator ) || '' === $value ) {
-							break;
-						}
-
-						$row_conditions['total-spent'] = [
-							'operator' => $operator,
-							'value'    => $value,
-						];
-
-						break;
-					}
-					case 'purchased-products':
-					{
-						$products_raw = (string) ( $form_data[ $slug . '_discount_conditions_products' ][ $k ] ?? '' );
-
-						if ( empty( $products_raw ) ) {
-							break;
-						}
-
-						$product_ids = false !== strpos( $products_raw, ',' )
-							? explode( ',', $products_raw )
-							: [ $products_raw ];
-
-						$product_ids = array_values( array_filter( array_map( 'intval', $product_ids ) ) );
-
-						if ( empty( $product_ids ) ) {
-							break;
-						}
-
-						$row_conditions['purchased-products'] = [
-							'products' => $product_ids,
-						];
-
-						break;
-					}
-					case 'shipping-methods':
-					{
-						$include_exclude  = $form_data[ $slug . '_discount_conditions_include_exclude' ][ $k ] ?? 'include';
-						$shipping_methods = $form_data[ $slug . '_discount_conditions_shipping_methods' ][ $k ] ?? '';
-
-						if ( empty( $shipping_methods ) ) {
-							break;
-						}
-
-						$shipping_methods = is_array( $shipping_methods ) ? $shipping_methods : explode( ',', (string) $shipping_methods );
-						$shipping_methods = array_filter( array_map( 'sanitize_text_field', $shipping_methods ) );
-
-						if ( empty( $shipping_methods ) ) {
-							break;
-						}
-
-						$row_conditions['shipping-methods'] = [
-							'methods'            => array_values( $shipping_methods ),
-							'include_or_exclude' => $include_exclude,
-						];
-
-						break;
-					}
-					case 'payment-gateways':
-					{
-						$include_exclude = $form_data[ $slug . '_discount_conditions_include_exclude' ][ $k ] ?? 'include';
-						$gateways        = $form_data[ $slug . '_discount_conditions_payment_gateways' ][ $k ] ?? '';
-
-						if ( empty( $gateways ) ) {
-							break;
-						}
-
-						$gateways = is_array( $gateways ) ? $gateways : explode( ',', (string) $gateways );
-						$gateways = array_filter( array_map( 'sanitize_key', $gateways ) );
-
-						if ( empty( $gateways ) ) {
-							break;
-						}
-
-						$row_conditions['payment-gateways'] = [
-							'gateways'           => array_values( $gateways ),
-							'include_or_exclude' => $include_exclude,
-						];
-
-						break;
-					}
-					case 'coupon-applied':
-					case 'coupon-not-applied':
-					{
-						$coupon_field = ( 'coupon-applied' === $condition_type ) ? '_discount_conditions_shop_coupon_applied' : '_discount_conditions_shop_coupon_not_applied';
-						$coupon_ids   = $form_data[ $slug . $coupon_field ][ $k ] ?? '';
-
-						if ( empty( $coupon_ids ) ) {
-							break;
-						}
-
-						$coupon_ids = is_array( $coupon_ids ) ? $coupon_ids : explode( ',', (string) $coupon_ids );
-						$coupon_ids = array_filter( array_map( 'absint', $coupon_ids ) );
-
-						if ( empty( $coupon_ids ) ) {
-							break;
-						}
-
-						$coupon_codes = [];
-						foreach ( $coupon_ids as $coupon_id ) {
-							$coupon = get_post( $coupon_id );
-							if ( $coupon && 'shop_coupon' === $coupon->post_type ) {
-								$coupon_codes[] = strtolower( $coupon->post_title );
-							}
-						}
-
-						if ( empty( $coupon_codes ) ) {
-							break;
-						}
-
-						$row_conditions[ $condition_type ] = [
-							'codes' => $coupon_codes,
-						];
-
-						break;
-					}
-					case 'product-taxonomy':
-					{
-						$taxonomy = $form_data[ $slug . '_discount_conditions_product_taxonomies' ][ $k ] ?? '';
-						$values   = $form_data[ $slug . '_discount_conditions_product_taxonomies_values' ][ $k ] ?? '';
-
-						if ( empty( $taxonomy ) || empty( $values ) ) {
-							break;
-						}
-
-						$values = is_array( $values ) ? $values : explode( ',', (string) $values );
-						$values = array_filter( array_map( 'sanitize_text_field', $values ) );
-
-						if ( empty( $values ) ) {
-							break;
-						}
-
-						$row_conditions['product-taxonomy'] = [
-							'product_taxonomy'        => sanitize_key( $taxonomy ),
-							'product_taxonomy_values' => array_values( $values ),
-							'include_exclude'         => $form_data[ $slug . '_discount_conditions_include_exclude' ][ $k ] ?? 'include',
-						];
-
-						break;
-					}
-					case 'product-meta':
-					{
-						$meta_key = $form_data[ $slug . '_discount_conditions_product_meta_key' ][ $k ] ?? '';
-
-						if ( empty( $meta_key ) ) {
-							break;
-						}
-
-						$row_conditions['product-meta'] = [
-							'product_meta_key'      => sanitize_text_field( $meta_key ),
-							'product_meta_operator' => $form_data[ $slug . '_discount_conditions_product_meta_operator' ][ $k ] ?? 'equals',
-							'product_meta_value'    => sanitize_text_field( $form_data[ $slug . '_discount_conditions_product_meta_value' ][ $k ] ?? '' ),
-						];
-
-						break;
-					}
-					case 'user-not-loggedin':
-					{
-						$row_conditions['user-not-loggedin'] = [
-							'is_logged_in' => false,
-						];
-
-						break;
-					}
-					case 'user-email':
-					{
-						$emails = $form_data[ $slug . '_discount_conditions_user_email_value' ][ $k ] ?? '';
-
-						if ( empty( $emails ) ) {
-							break;
-						}
-
-						$emails = is_array( $emails ) ? $emails : explode( ',', (string) $emails );
-						$emails = array_filter( array_map( 'sanitize_email', $emails ) );
-
-						if ( empty( $emails ) ) {
-							break;
-						}
-
-						$row_conditions['user-email'] = [
-							'user_email_value'    => array_values( $emails ),
-							'user_email_operator' => $form_data[ $slug . '_discount_conditions_user_email_operator' ][ $k ] ?? 'in',
-						];
-
-						break;
-					}
-					case 'user-meta':
-					{
-						$meta_key = $form_data[ $slug . '_discount_conditions_user_meta_key' ][ $k ] ?? '';
-
-						if ( empty( $meta_key ) ) {
-							break;
-						}
-
-						$row_conditions['user-meta'] = [
-							'user_meta_key'      => sanitize_text_field( $meta_key ),
-							'user_meta_operator' => $form_data[ $slug . '_discount_conditions_user_meta_operator' ][ $k ] ?? 'equals',
-							'user_meta_value'    => sanitize_text_field( $form_data[ $slug . '_discount_conditions_user_meta_value' ][ $k ] ?? '' ),
-						];
-
-						break;
-					}
-					case 'reviewed-products':
-					{
-						$products_raw = (string) ( $form_data[ $slug . '_discount_conditions_products' ][ $k ] ?? '' );
-
-						if ( empty( $products_raw ) ) {
-							break;
-						}
-
-						$product_ids = array_values( array_filter( array_map( 'intval', explode( ',', $products_raw ) ) ) );
-
-						if ( empty( $product_ids ) ) {
-							break;
-						}
-
-						$row_conditions['reviewed-products'] = [
-							'products' => $product_ids,
-						];
-
-						break;
-					}
-					case 'num-of-reviews':
-					{
-						$operator = $form_data[ $slug . '_discount_conditions_num_of_reviews_operator' ][ $k ] ?? '';
-						$value    = $form_data[ $slug . '_discount_conditions_num_of_reviews_value' ][ $k ] ?? '';
-
-						if ( empty( $operator ) || '' === $value ) {
-							break;
-						}
-
-						$row_conditions['num-of-reviews'] = [
-							'operator' => $operator,
-							'value'    => $value,
-						];
-
-						break;
-					}
-					case 'shipping-zones':
-					{
-						$zones = $form_data[ $slug . '_discount_conditions_shipping_zones' ][ $k ] ?? '';
-						$zones = is_array( $zones ) ? $zones : explode( ',', (string) $zones );
-						$zones = array_filter( array_map( 'trim', array_map( 'strval', $zones ) ), 'is_numeric' );
-						$zones = array_map( 'absint', $zones );
-
-						if ( empty( $zones ) ) {
-							break;
-						}
-
-						$row_conditions['shipping-zones'] = [
-							'shipping_zones'  => array_values( $zones ),
-							'include_exclude' => $form_data[ $slug . '_discount_conditions_include_exclude' ][ $k ] ?? 'include',
-						];
-
-						break;
-					}
-					case 'product-attribute':
-					{
-						$include_exclude = $form_data[ $slug . '_discount_conditions_include_exclude' ][ $k ] ?? 'include';
-						$taxonomy        = $form_data[ $slug . '_discount_conditions_product_attributes' ][ $k ] ?? '';
-						$terms           = $form_data[ $slug . '_discount_conditions_product_attribute_values' ][ $k ] ?? '';
-
-						if ( empty( $taxonomy ) || empty( $terms ) ) {
-							break;
-						}
-
-						$taxonomy_ids  = wc_get_attribute_taxonomy_ids();
-						$taxonomy_name = (string) array_search( (int) $taxonomy, $taxonomy_ids, true );
-
-						if ( empty( $taxonomy_name ) ) {
-							break;
-						}
-
-						$taxonomy_name = wc_attribute_taxonomy_name( $taxonomy_name );
-
-						$terms = is_array( $terms ) ? $terms : explode( ',', (string) $terms );
-						$terms = array_filter( array_map( 'absint', $terms ) );
-
-						if ( empty( $terms ) ) {
-							break;
-						}
-
-						$row_conditions['product-attribute'] = [
-							'taxonomy'           => sanitize_key( $taxonomy_name ),
-							'terms'              => array_values( $terms ),
-							'include_or_exclude' => $include_exclude,
-						];
-
-						break;
-					}
+				if ( null !== $handler ) {
+					$handler->parse( $k, $form_data, $slug, $row_conditions );
 				}
 
 				foreach ( $row_conditions as $row_type => $row_values ) {
@@ -1871,296 +1328,10 @@ class DMFWC_Helper {
 					continue;
 				}
 
-				switch ( $action_type ) {
-					case 'product-percentage':
-					case 'product-fixed':
-					{
-						$amount       = $form_data[ $slug . '_discount_actions_amount' ][ $k ] ?? '';
-						$products_raw = (string) ( $form_data[ $slug . '_discount_actions_products' ][ $k ] ?? '' );
+				$handler = DMFWC_Engine_Bootstrap::actions()->get( $action_type );
 
-						if ( '' === $amount || empty( $products_raw ) ) {
-							break;
-						}
-
-						$product_ids = false !== strpos( $products_raw, ',' )
-							? explode( ',', $products_raw )
-							: [ $products_raw ];
-
-						if ( ! isset( $discount['actions'][ $action_type ] ) ) {
-							$discount['actions'][ $action_type ] = [];
-						}
-
-						foreach ( $product_ids as $pid ) {
-							$pid = trim( $pid );
-
-							if ( 'all' === $pid ) {
-								$discount['actions'][ $action_type ]['all'] = [
-									'amount' => (float) $amount,
-								];
-							} else {
-								$product_id = intval( $pid );
-
-								$discount['actions'][ $action_type ][ $product_id ] = [
-									'amount'        => (float) $amount,
-								];
-							}
-						}
-
-						break;
-					}
-					case 'cart-percentage-subtotal':
-					case 'cart-fixed-subtotal':
-					case 'cart-percentage-total':
-					case 'cart-fixed-total':
-					{
-						$amount = $form_data[ $slug . '_discount_actions_amount' ][ $k ] ?? '';
-
-						if ( '' === $amount ) {
-							break;
-						}
-
-						$discount['actions'][ $action_type ] = (float) $amount;
-
-						break;
-					}
-					case 'free-shipping':
-					{
-						$shipping_methods_raw = (string) ( $form_data[ $slug . '_discount_actions_shipping_methods' ][ $k ] ?? '' );
-						$shipping_methods     = [];
-
-						if ( ! empty( $shipping_methods_raw ) ) {
-							$raw              = false !== strpos( $shipping_methods_raw, ',' )
-								? explode( ',', $shipping_methods_raw )
-								: [ $shipping_methods_raw ];
-							$shipping_methods = array_values( array_filter( array_map( 'sanitize_text_field', $raw ) ) );
-						}
-
-						$discount['actions']['free-shipping'] = $shipping_methods;
-
-						break;
-					}
-					case 'bogo-percentage':
-					{
-						$amount        = $form_data[ $slug . '_discount_actions_amount' ][ $k ] ?? '';
-						$bogo_quantity = $form_data[ $slug . '_discount_actions_bogo_quantity' ][ $k ] ?? 1;
-						$products_raw  = (string) ( $form_data[ $slug . '_discount_actions_products' ][ $k ] ?? '' );
-
-						if ( '' === $amount || empty( $products_raw ) ) {
-							break;
-						}
-
-						$product_ids = false !== strpos( $products_raw, ',' )
-							? explode( ',', $products_raw )
-							: [ $products_raw ];
-
-						if ( ! isset( $discount['actions']['bogo-percentage'] ) ) {
-							$discount['actions']['bogo-percentage'] = [];
-						}
-
-						foreach ( $product_ids as $pid ) {
-							$pid = trim( $pid );
-
-							if ( 'all' === $pid ) {
-								$discount['actions']['bogo-percentage']['all'][] = [
-									'amount'        => (float) $amount,
-									'bogo_quantity' => max( 1, intval( $bogo_quantity ) ),
-								];
-							} else {
-								$product_id = intval( $pid );
-
-								$discount['actions']['bogo-percentage'][ $product_id ][] = [
-									'amount'        => (float) $amount,
-									'bogo_quantity' => max( 1, intval( $bogo_quantity ) ),
-								];
-							}
-						}
-
-						break;
-					}
-					case 'bogo-tiered':
-					{
-						$tier_qty_raw    = $form_data[ $slug . '_discount_actions_bogo_tier_qty' ][ $k ] ?? [];
-						$tier_amount_raw = $form_data[ $slug . '_discount_actions_bogo_tier_amount' ][ $k ] ?? [];
-						$products_raw    = (string) ( $form_data[ $slug . '_discount_actions_products' ][ $k ] ?? '' );
-
-						if ( empty( $products_raw ) ) {
-							break;
-						}
-
-						$tier_qty    = is_array( $tier_qty_raw ) ? $tier_qty_raw : [];
-						$tier_amount = is_array( $tier_amount_raw ) ? $tier_amount_raw : [];
-
-						$tiers = [];
-
-						foreach ( $tier_qty as $t => $qty ) {
-							if ( '' === $qty || ! isset( $tier_amount[ $t ] ) || '' === $tier_amount[ $t ] ) {
-								continue;
-							}
-
-							$tiers[] = [
-								'bogo_quantity' => max( 1, absint( $qty ) ),
-								'amount'        => (float) $tier_amount[ $t ],
-							];
-						}
-
-						if ( empty( $tiers ) ) {
-							break;
-						}
-
-						usort(
-							$tiers,
-							static function ( array $a, array $b ): int {
-								return $a['bogo_quantity'] <=> $b['bogo_quantity'];
-							}
-						);
-
-						$product_ids = false !== strpos( $products_raw, ',' )
-							? explode( ',', $products_raw )
-							: [ $products_raw ];
-
-						if ( ! isset( $discount['actions']['bogo-tiered'] ) ) {
-							$discount['actions']['bogo-tiered'] = [];
-						}
-
-						foreach ( $product_ids as $pid ) {
-							$pid = trim( $pid );
-
-							if ( 'all' === $pid ) {
-								$discount['actions']['bogo-tiered']['all'] = [ 'tiers' => $tiers ];
-							} else {
-								$discount['actions']['bogo-tiered'][ intval( $pid ) ] = [ 'tiers' => $tiers ];
-							}
-						}
-
-						break;
-					}
-					case 'bogo-free':
-					{
-						$bogo_quantity = $form_data[ $slug . '_discount_actions_bogo_quantity' ][ $k ] ?? 1;
-						$products_raw  = (string) ( $form_data[ $slug . '_discount_actions_products' ][ $k ] ?? '' );
-
-						if ( empty( $products_raw ) ) {
-							break;
-						}
-
-						$product_ids = false !== strpos( $products_raw, ',' )
-							? explode( ',', $products_raw )
-							: [ $products_raw ];
-
-						if ( ! isset( $discount['actions']['bogo-free'] ) ) {
-							$discount['actions']['bogo-free'] = [];
-						}
-
-						foreach ( $product_ids as $pid ) {
-							$pid = trim( $pid );
-
-							if ( 'all' === $pid ) {
-								$discount['actions']['bogo-free']['all'][] = [
-									'amount'        => 100.0,
-									'bogo_quantity' => max( 1, intval( $bogo_quantity ) ),
-								];
-							} else {
-								$product_id = intval( $pid );
-
-								$discount['actions']['bogo-free'][ $product_id ][] = [
-									'amount'        => 100.0,
-									'bogo_quantity' => max( 1, intval( $bogo_quantity ) ),
-								];
-							}
-						}
-
-						break;
-					}
-					case 'product-tiered':
-					{
-						$tier_min_qty_raw = $form_data[ $slug . '_discount_actions_tier_min_qty' ][ $k ] ?? [];
-						$tier_type_raw    = $form_data[ $slug . '_discount_actions_tier_type' ][ $k ] ?? [];
-						$tier_amount_raw  = $form_data[ $slug . '_discount_actions_tier_amount' ][ $k ] ?? [];
-						$products_raw     = (string) ( $form_data[ $slug . '_discount_actions_products' ][ $k ] ?? '' );
-
-						if ( empty( $products_raw ) ) {
-							break;
-						}
-
-						$tier_min_qty = is_array( $tier_min_qty_raw ) ? $tier_min_qty_raw : [];
-						$tier_type    = is_array( $tier_type_raw ) ? $tier_type_raw : [];
-						$tier_amount  = is_array( $tier_amount_raw ) ? $tier_amount_raw : [];
-
-						$tiers = [];
-						foreach ( $tier_min_qty as $t => $min_qty ) {
-							if ( ! empty( $min_qty ) && isset( $tier_amount[ $t ] ) && '' !== $tier_amount[ $t ] ) {
-								$tiers[] = [
-									'min_qty' => max( 1, intval( $min_qty ) ),
-									'type'    => sanitize_key( $tier_type[ $t ] ?? 'percentage' ),
-									'amount'  => (float) $tier_amount[ $t ],
-								];
-							}
-						}
-
-						if ( ! empty( $tiers ) ) {
-							usort(
-								$tiers,
-								function ( $a, $b ) {
-									return $a['min_qty'] - $b['min_qty'];
-								}
-							);
-						}
-
-						if ( empty( $tiers ) ) {
-							break;
-						}
-
-						$product_ids = false !== strpos( $products_raw, ',' )
-							? explode( ',', $products_raw )
-							: [ $products_raw ];
-
-						if ( ! isset( $discount['actions']['product-tiered'] ) ) {
-							$discount['actions']['product-tiered'] = [];
-						}
-
-						foreach ( $product_ids as $pid ) {
-							$pid = trim( $pid );
-
-							if ( 'all' === $pid ) {
-								$discount['actions']['product-tiered']['all'] = [
-									'tiers' => $tiers,
-								];
-							} else {
-								$product_id = intval( $pid );
-								$discount['actions']['product-tiered'][ $product_id ] = [
-									'tiers' => $tiers,
-								];
-							}
-						}
-
-						break;
-					}
-					case 'shipping-percentage':
-					case 'shipping-fixed':
-					{
-						$amount               = isset( $form_data[ $slug . '_discount_actions_amount' ][ $k ] ) ? (float) $form_data[ $slug . '_discount_actions_amount' ][ $k ] : 0;
-						$shipping_methods_raw = (string) ( $form_data[ $slug . '_discount_actions_shipping_methods' ][ $k ] ?? '' );
-
-						if ( empty( $amount ) ) {
-							break;
-						}
-
-						$shipping_methods = [];
-
-						if ( ! empty( $shipping_methods_raw ) ) {
-							$raw              = false !== strpos( $shipping_methods_raw, ',' )
-								? explode( ',', $shipping_methods_raw )
-								: [ $shipping_methods_raw ];
-							$shipping_methods = array_values( array_filter( array_map( 'trim', $raw ) ) );
-						}
-
-						$discount['actions'][ $action_type ] = [
-							'amount'           => $amount,
-							'shipping_methods' => $shipping_methods,
-						];
-
-						break;
-					}
+				if ( null !== $handler ) {
+					$handler->parse( $k, $form_data, $slug, $discount['actions'] );
 				}
 			}
 		}
@@ -2268,97 +1439,211 @@ class DMFWC_Helper {
 	}
 
 	/**
+	 * Reads an optional money field into a float, or null when the admin left it blank.
+	 *
+	 * Blank and zero have to stay distinct. A blank cap means "no cap", while a cap of zero means
+	 * the rule may take nothing off - reading both as 0.0 would turn every rule that has never
+	 * been given a cap into one that discounts nothing.
+	 *
+	 * @param mixed $raw The submitted value.
+	 *
+	 * @return float|null
+	 */
+	private static function read_optional_amount( $raw ): ?float {
+		if ( is_array( $raw ) || null === $raw || '' === trim( (string) $raw ) ) {
+			return null;
+		}
+
+		return max( 0, (float) $raw );
+	}
+
+	/**
+	 * Applies a rule's discount cap and price floor to a price one of its actions produced.
+	 *
+	 * The cap is a saving per unit and the floor is a unit price, so both read the same way on a
+	 * single item and on a line of twenty. Blended per-unit prices - what the BOGO handlers
+	 * return - are covered by the same arithmetic: the saving is still the gap between the price
+	 * the rule started from and the price it produced.
+	 *
+	 * Called from every place a product action's price is taken, so the cart price and the
+	 * catalog price a shopper is quoted cannot disagree about the limits.
+	 *
+	 * @param float $baseline  The price the action computed from.
+	 * @param float $new_price The price the action returned.
+	 * @param array $discount  Processed discount array (as returned by process_discount_meta()).
+	 *
+	 * @return float The price after the rule's limits, never above the baseline or below zero.
+	 */
+	public static function clamp_product_price( float $baseline, float $new_price, array $discount ): float {
+		$max_discount = $discount['max_discount'] ?? null;
+		$min_price    = $discount['min_price'] ?? null;
+
+		if ( null !== $max_discount && $baseline - $new_price > (float) $max_discount ) {
+			$new_price = $baseline - (float) $max_discount;
+		}
+
+		if ( null !== $min_price && $new_price < (float) $min_price ) {
+			$new_price = (float) $min_price;
+		}
+
+		return max( 0, min( $baseline, $new_price ) );
+	}
+
+	/**
+	 * Picks the product action a label should describe.
+	 *
+	 * A rule may hold several product actions, but only one of them ever prices an item:
+	 * apply_product_discount() walks product_actions_by_priority() and stops at the first handler
+	 * that returns a price. A label written from any other action names a discount the customer
+	 * did not get - a rule holding both a percentage and a fixed amount used to read "50% off"
+	 * while charging the fixed amount, because the old label chain tested percentage first and the
+	 * cascade runs fixed first.
+	 *
+	 * $applied is the slug that actually won, passed in by the cart path, and is authoritative.
+	 * Callers with no item in hand - the order-level row, anything reading a rule outside a cart -
+	 * pass an empty string and get the first action present in cascade order, which is the one that
+	 * wins in every case except where an earlier handler declines by returning null.
+	 *
+	 * @param array  $actions The `$discount['actions']` map.
+	 * @param string $applied Slug of the action that priced the item, or '' when not known.
+	 *
+	 * @return string Action slug, or '' when the rule carries no product action.
+	 */
+	private static function resolve_labelled_product_action( array $actions, string $applied ): string {
+		if ( '' !== $applied && isset( $actions[ $applied ] ) ) {
+			return $applied;
+		}
+
+		foreach ( DMFWC_Engine_Bootstrap::actions()->product_actions_by_priority() as $slug => $handler ) {
+			if ( isset( $actions[ $slug ] ) ) {
+				return $slug;
+			}
+		}
+
+		return '';
+	}
+
+	/**
 	 * Returns a human-readable one-line summary of the discount's action for the requested scope.
 	 * Used as the value rendered in cart-item / order-item / order-level "Discount:" meta rows.
 	 *
 	 * @param array  $discount Processed discount array (as returned by process_discount_meta()).
 	 * @param string $scope    Either 'product' (product-level actions: percentage, fixed, tiered, BOGO)
 	 *                         or 'cart' (cart-level actions: subtotal / total, percentage / fixed).
+	 * @param int    $quantity Cart-item quantity, so tiered and BOGO wording names the tier the
+	 *                         customer actually hit.
+	 * @param string $applied  Slug of the product action that priced the item, when the caller knows
+	 *                         it. See resolve_labelled_product_action().
 	 *
 	 * @return string Human-readable label - e.g. "10% off", "Buy 2, get 1 free", "10% off subtotal".
 	 *                Returns the discount post title as a fallback when no matching action is present.
 	 */
-	public static function get_discount_action_label( array $discount, string $scope, int $quantity = 0 ): string {
+	public static function get_discount_action_label( array $discount, string $scope, int $quantity = 0, string $applied = '' ): string {
 		$actions = $discount['actions'] ?? [];
 		$label   = '';
 
 		if ( 'product' === $scope ) {
-			if ( isset( $actions['product-percentage'] ) ) {
-				$entry = reset( $actions['product-percentage'] );
-				$pct   = isset( $entry['amount'] ) ? (float) $entry['amount'] : 0.0;
+			switch ( self::resolve_labelled_product_action( $actions, $applied ) ) {
+				case 'product-price':
+					$entry  = reset( $actions['product-price'] );
+					$amount = isset( $entry['amount'] ) ? (float) $entry['amount'] : 0.0;
 
-				if ( $pct > 0 ) {
-					/* translators: %s: percentage amount. */
-					$label = sprintf( __( '%s%% off', 'discount-master-for-woocommerce' ), self::format_percentage( $pct ) );
-				}
-			} elseif ( isset( $actions['product-fixed'] ) ) {
-				$entry  = reset( $actions['product-fixed'] );
-				$amount = isset( $entry['amount'] ) ? (float) $entry['amount'] : 0.0;
+					/* translators: %s: formatted money amount. */
+					$label = sprintf( __( 'Now %s', 'discount-master-for-woocommerce' ), wp_strip_all_tags( wc_price( $amount ) ) );
 
-				if ( $amount > 0 ) {
-					$label = wp_strip_all_tags( wc_price( $amount ) ) . ' ' . __( 'off', 'discount-master-for-woocommerce' );
-				}
-			} elseif ( isset( $actions['product-tiered'] ) ) {
-				$entry = reset( $actions['product-tiered'] );
+					break;
+				case 'product-percentage':
+					$entry = reset( $actions['product-percentage'] );
+					$pct   = isset( $entry['amount'] ) ? (float) $entry['amount'] : 0.0;
 
-				if ( ! empty( $entry['tiers'] ) ) {
-					$tier = reset( $entry['tiers'] );
-
-					if ( 'percentage' === ( $tier['type'] ?? '' ) ) {
-						/* translators: 1: minimum quantity, 2: percentage amount. */
-						$label = sprintf( __( 'Tiered: buy %1$d+ for %2$s%% off', 'discount-master-for-woocommerce' ), (int) $tier['min_qty'], self::format_percentage( (float) $tier['amount'] ) );
-					} elseif ( 'fixed' === ( $tier['type'] ?? '' ) ) {
-						/* translators: 1: minimum quantity, 2: formatted money amount. */
-						$label = sprintf( __( 'Tiered: buy %1$d+ for %2$s off', 'discount-master-for-woocommerce' ), (int) $tier['min_qty'], wp_strip_all_tags( wc_price( (float) $tier['amount'] ) ) );
+					if ( $pct > 0 ) {
+						/* translators: %s: percentage amount. */
+						$label = sprintf( __( '%s%% off', 'discount-master-for-woocommerce' ), self::format_percentage( $pct ) );
 					}
-				}
-			} elseif ( isset( $actions['bogo-tiered'] ) ) {
-				$rows  = self::flatten_bogo_tier_rows( $actions['bogo-tiered'] );
-				$entry = DMFWC_Action_Bogo_Percentage::select_row( $rows, $quantity );
 
-				if ( null === $entry ) {
-					$entry = reset( $rows );
-				}
+					break;
+				case 'product-fixed':
+					$entry  = reset( $actions['product-fixed'] );
+					$amount = isset( $entry['amount'] ) ? (float) $entry['amount'] : 0.0;
 
-				$qty = ( is_array( $entry ) && isset( $entry['bogo_quantity'] ) ) ? (int) $entry['bogo_quantity'] : 1;
-				$pct = ( is_array( $entry ) && isset( $entry['amount'] ) ) ? (float) $entry['amount'] : 0.0;
+					if ( $amount > 0 ) {
+						$label = wp_strip_all_tags( wc_price( $amount ) ) . ' ' . __( 'off', 'discount-master-for-woocommerce' );
+					}
 
-				if ( 100 === (int) $pct ) {
+					break;
+				case 'product-tiered':
+					$entry = reset( $actions['product-tiered'] );
+
+					if ( ! empty( $entry['tiers'] ) ) {
+						$tier = reset( $entry['tiers'] );
+
+						if ( 'percentage' === ( $tier['type'] ?? '' ) ) {
+							/* translators: 1: minimum quantity, 2: percentage amount. */
+							$label = sprintf( __( 'Tiered: buy %1$d+ for %2$s%% off', 'discount-master-for-woocommerce' ), (int) $tier['min_qty'], self::format_percentage( (float) $tier['amount'] ) );
+						} elseif ( 'fixed' === ( $tier['type'] ?? '' ) ) {
+							/* translators: 1: minimum quantity, 2: formatted money amount. */
+							$label = sprintf( __( 'Tiered: buy %1$d+ for %2$s off', 'discount-master-for-woocommerce' ), (int) $tier['min_qty'], wp_strip_all_tags( wc_price( (float) $tier['amount'] ) ) );
+						}
+					}
+
+					break;
+				case 'bogo-tiered':
+					$rows  = self::flatten_bogo_tier_rows( $actions['bogo-tiered'] );
+					$entry = DMFWC_Action_Bogo_Percentage::select_row( $rows, $quantity );
+
+					if ( null === $entry ) {
+						$entry = reset( $rows );
+					}
+
+					$qty  = ( is_array( $entry ) && isset( $entry['bogo_quantity'] ) ) ? (int) $entry['bogo_quantity'] : 1;
+					$amt  = ( is_array( $entry ) && isset( $entry['amount'] ) ) ? (float) $entry['amount'] : 0.0;
+					$type = ( is_array( $entry ) && isset( $entry['type'] ) ) ? (string) $entry['type'] : 'percentage';
+
+					if ( 'fixed' === $type ) {
+						/* translators: 1: trigger quantity, 2: formatted money amount. */
+						$label = sprintf( __( 'Buy %1$d, get 1 at %2$s off', 'discount-master-for-woocommerce' ), $qty, wp_strip_all_tags( wc_price( $amt ) ) );
+					} elseif ( 100 === (int) $amt ) {
+						/* translators: %d: trigger quantity. */
+						$label = sprintf( __( 'Buy %d, get 1 free', 'discount-master-for-woocommerce' ), $qty );
+					} else {
+						/* translators: 1: trigger quantity, 2: percentage amount. */
+						$label = sprintf( __( 'Buy %1$d, get 1 at %2$s%% off', 'discount-master-for-woocommerce' ), $qty, self::format_percentage( $amt ) );
+					}
+
+					break;
+				case 'bogo-percentage':
+					$rows  = self::flatten_bogo_rows( $actions['bogo-percentage'] );
+					$entry = DMFWC_Action_Bogo_Percentage::select_row( $rows, $quantity );
+
+					if ( null === $entry ) {
+						$entry = reset( $rows );
+					}
+
+					$qty = ( is_array( $entry ) && isset( $entry['bogo_quantity'] ) ) ? (int) $entry['bogo_quantity'] : 1;
+					$pct = ( is_array( $entry ) && isset( $entry['amount'] ) ) ? (float) $entry['amount'] : 0.0;
+
+					if ( (int) $pct === 100 ) {
+						/* translators: %d: trigger quantity. */
+						$label = sprintf( __( 'Buy %d, get 1 free', 'discount-master-for-woocommerce' ), $qty );
+					} else {
+						/* translators: 1: trigger quantity, 2: percentage amount. */
+						$label = sprintf( __( 'Buy %1$d, get 1 at %2$s%% off', 'discount-master-for-woocommerce' ), $qty, self::format_percentage( $pct ) );
+					}
+
+					break;
+				case 'bogo-free':
+					$rows  = self::flatten_bogo_rows( $actions['bogo-free'] );
+					$entry = DMFWC_Action_Bogo_Percentage::select_row( $rows, $quantity );
+
+					if ( null === $entry ) {
+						$entry = reset( $rows );
+					}
+
+					$qty = ( is_array( $entry ) && isset( $entry['bogo_quantity'] ) ) ? (int) $entry['bogo_quantity'] : 1;
 					/* translators: %d: trigger quantity. */
 					$label = sprintf( __( 'Buy %d, get 1 free', 'discount-master-for-woocommerce' ), $qty );
-				} else {
-					/* translators: 1: trigger quantity, 2: percentage amount. */
-					$label = sprintf( __( 'Buy %1$d, get 1 at %2$s%% off', 'discount-master-for-woocommerce' ), $qty, self::format_percentage( $pct ) );
-				}
-			} elseif ( isset( $actions['bogo-percentage'] ) ) {
-				$rows  = self::flatten_bogo_rows( $actions['bogo-percentage'] );
-				$entry = DMFWC_Action_Bogo_Percentage::select_row( $rows, $quantity );
 
-				if ( null === $entry ) {
-					$entry = reset( $rows );
-				}
-
-				$qty = ( is_array( $entry ) && isset( $entry['bogo_quantity'] ) ) ? (int) $entry['bogo_quantity'] : 1;
-				$pct = ( is_array( $entry ) && isset( $entry['amount'] ) ) ? (float) $entry['amount'] : 0.0;
-
-				if ( (int) $pct === 100 ) {
-					/* translators: %d: trigger quantity. */
-					$label = sprintf( __( 'Buy %d, get 1 free', 'discount-master-for-woocommerce' ), $qty );
-				} else {
-					/* translators: 1: trigger quantity, 2: percentage amount. */
-					$label = sprintf( __( 'Buy %1$d, get 1 at %2$s%% off', 'discount-master-for-woocommerce' ), $qty, self::format_percentage( $pct ) );
-				}
-			} elseif ( isset( $actions['bogo-free'] ) ) {
-				$rows  = self::flatten_bogo_rows( $actions['bogo-free'] );
-				$entry = DMFWC_Action_Bogo_Percentage::select_row( $rows, $quantity );
-
-				if ( null === $entry ) {
-					$entry = reset( $rows );
-				}
-
-				$qty = ( is_array( $entry ) && isset( $entry['bogo_quantity'] ) ) ? (int) $entry['bogo_quantity'] : 1;
-				/* translators: %d: trigger quantity. */
-				$label = sprintf( __( 'Buy %d, get 1 free', 'discount-master-for-woocommerce' ), $qty );
+					break;
 			}
 		} elseif ( 'cart' === $scope ) {
 			if ( isset( $actions['cart-percentage-subtotal']['amount'] ) ) {
@@ -2375,6 +1660,9 @@ class DMFWC_Helper {
 				$label = sprintf( __( '%s off total', 'discount-master-for-woocommerce' ), wp_strip_all_tags( wc_price( (float) $actions['cart-fixed-total']['amount'] ) ) );
 			} elseif ( isset( $actions['free-shipping'] ) ) {
 				$label = __( 'Free shipping', 'discount-master-for-woocommerce' );
+			} elseif ( isset( $actions['shipping-flat']['amount'] ) ) {
+				/* translators: %s: formatted money amount. */
+				$label = sprintf( __( 'Shipping for %s', 'discount-master-for-woocommerce' ), wp_strip_all_tags( wc_price( (float) $actions['shipping-flat']['amount'] ) ) );
 			}
 		}
 
@@ -2449,10 +1737,12 @@ class DMFWC_Helper {
 	 * @param string $scope    Either 'product' or 'cart', forwarded to the fallback.
 	 * @param int    $quantity Cart-item quantity, forwarded to the fallback so tiered and BOGO
 	 *                         wording still names the tier the customer actually hit.
+	 * @param string $applied  Slug of the product action that priced the item, forwarded to the
+	 *                         fallback so the wording names the action that actually applied.
 	 *
 	 * @return string
 	 */
-	public static function get_discount_meta_text( array $discount, string $scope, int $quantity = 0 ): string {
+	public static function get_discount_meta_text( array $discount, string $scope, int $quantity = 0, string $applied = '' ): string {
 		$source      = (string) ( $discount['visibility']['meta_source'] ?? 'action' );
 		$discount_id = (int) ( $discount['id'] ?? 0 );
 		$text        = '';
@@ -2468,7 +1758,7 @@ class DMFWC_Helper {
 		$text = trim( $text );
 
 		if ( '' === $text ) {
-			$text = self::get_discount_action_label( $discount, $scope, $quantity );
+			$text = self::get_discount_action_label( $discount, $scope, $quantity, $applied );
 		}
 
 		return (string) apply_filters( 'dmfwc_discount_meta_text', $text, $discount, $scope, $quantity );
@@ -2508,8 +1798,9 @@ class DMFWC_Helper {
 	 * Flattens a stored tiered-BOGO action into a flat list of tier rows.
 	 *
 	 * `process_discount_meta()` stores the tiered action as `[ product_id | 'all' ] =>
-	 * [ 'tiers' => [ [ 'bogo_quantity', 'amount' ], ... ] ]`. This collapses every product's
-	 * tier list into a single flat list of `[ 'amount', 'bogo_quantity' ]` rows.
+	 * [ 'tiers' => [ [ 'bogo_quantity', 'type', 'amount' ], ... ] ]`. This collapses every
+	 * product's tier list into a single flat list, passing each row through whole so the tier's
+	 * `type` reaches the caller - a tier saved before that key existed simply has none.
 	 *
 	 * @param array $bogo_action The `$actions['bogo-tiered']` structure.
 	 *

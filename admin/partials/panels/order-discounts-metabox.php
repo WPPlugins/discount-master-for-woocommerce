@@ -116,8 +116,8 @@ $dmfwc_scope_labels = [
 										<?php if ( '' !== $dmfwc_action['value'] ) { ?>
 											<span class="dmfwc-order-discount-val"><?php echo esc_html( $dmfwc_action['value'] ); ?></span>
 										<?php } ?>
-										<?php if ( '' !== $dmfwc_action['products'] ) { ?>
-											<span class="dmfwc-order-discount-sub"><?php echo esc_html( sprintf( /* translators: %s: comma-separated product names. */ __( 'Products: %s', 'discount-master-for-woocommerce' ), $dmfwc_action['products'] ) ); ?></span>
+										<?php if ( '' !== $dmfwc_action['target'] ) { ?>
+											<span class="dmfwc-order-discount-sub"><?php echo esc_html( $dmfwc_action['target'] ); ?></span>
 										<?php } ?>
 									</li>
 								<?php } ?>

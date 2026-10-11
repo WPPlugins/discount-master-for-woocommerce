@@ -53,10 +53,33 @@ final class DMFWC_Action_Bogo_Free extends DMFWC_Abstract_Action implements DMFW
 	/**
 	 * {@inheritDoc}
 	 */
-	public function apply_to_item( array $action_data, DMFWC_Item_Context $context ): ?float {
-		$rows = $action_data['all'] ?? $action_data[ $context->product_id ] ?? null;
+	public function parse( $key, array $form_data, string $slug, array &$actions ): void {
+		$bogo_quantity = $form_data[ $slug . '_discount_actions_bogo_quantity' ][ $key ] ?? 1;
+		$target_keys   = $this->read_target_keys( $key, $form_data, $slug );
 
-		if ( null === $rows ) {
+		if ( empty( $target_keys ) ) {
+			return;
+		}
+
+		if ( ! isset( $actions['bogo-free'] ) ) {
+			$actions['bogo-free'] = [];
+		}
+
+		foreach ( $target_keys as $entry_key ) {
+			$actions['bogo-free'][ $entry_key ][] = [
+				'amount'        => 100.0,
+				'bogo_quantity' => max( 1, intval( $bogo_quantity ) ),
+			];
+		}
+	}
+
+	/**
+	 * {@inheritDoc}
+	 */
+	public function apply_to_item( array $action_data, DMFWC_Item_Context $context ): ?float {
+		$rows = $this->scope_for_item( $action_data, $context );
+
+		if ( ! is_array( $rows ) ) {
 			return null;
 		}
 

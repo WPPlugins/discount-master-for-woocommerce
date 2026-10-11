@@ -133,9 +133,15 @@ class DMFWC_Admin {
 				'all'                        => esc_html__( 'All', 'discount-master-for-woocommerce' ),
 				'productsDescription'        => esc_html__( 'Select products to check if they are in cart or not before applying the discount.', 'discount-master-for-woocommerce' ),
 				'confirmDiscountDuplicate'   => esc_html__( 'Duplicate this discount rule?', 'discount-master-for-woocommerce' ),
+				'reorderMove'                => esc_html__( 'Move', 'discount-master-for-woocommerce' ),
+				'reorderLocked'              => esc_html__( 'Clear the search to change the order.', 'discount-master-for-woocommerce' ),
+				'saveErrorsFound'            => esc_html__( 'Some fields need attention. They are marked in red.', 'discount-master-for-woocommerce' ),
+				'testerNoProduct'            => esc_html__( 'Pick a product to test this rule against.', 'discount-master-for-woocommerce' ),
 				'urlPathPlaceholder'         => esc_html__( '/product/shirt-green/', 'discount-master-for-woocommerce' ),
 				'urlReferrerPlaceholder'     => esc_html__( 'https://www.google.com/', 'discount-master-for-woocommerce' ),
 				'urlQueryValuePlaceholder'   => esc_html__( 'summer-sale', 'discount-master-for-woocommerce' ),
+				'actionAmountCopy'           => self::get_action_amount_copy(),
+				'bogoTierSuffix'             => self::get_bogo_tier_suffix_copy(),
 			];
 			
 			wp_localize_script(
@@ -156,6 +162,102 @@ class DMFWC_Admin {
 		}
 	}
 	
+	/**
+	 * Label and description for the amount field on an action row, keyed by action type.
+	 *
+	 * One text input serves every action, so a single fixed label has to stand for a percentage, an
+	 * amount off, a replacement price and a shipping rate all at once, and reads wrong for most of
+	 * them. "Discount amount" on "Set product price to a fixed amount" is the worst of it: the
+	 * field takes the selling price, so a merchant following the label types what they meant to
+	 * take off and sells the product for it instead.
+	 *
+	 * discountActionsChanged() swaps the copy in when the row's action changes. The 'default' entry
+	 * is what the field is rendered with in content-tab-actions.php and what an action missing from
+	 * this map falls back to, so an unmapped action is no worse off than before.
+	 *
+	 * @return array
+	 */
+	private static function get_action_amount_copy(): array {
+		$percentage = esc_html__( 'Discount percentage', 'discount-master-for-woocommerce' );
+		$amount     = esc_html__( 'Discount amount', 'discount-master-for-woocommerce' );
+
+		return [
+			'default'                  => [
+				'label'       => $amount,
+				'description' => esc_html__( 'Enter the discount amount', 'discount-master-for-woocommerce' ),
+			],
+			'product-percentage'       => [
+				'label'       => $percentage,
+				'description' => esc_html__( 'Percentage off each item, for example 10 for 10% off', 'discount-master-for-woocommerce' ),
+			],
+			'product-fixed'            => [
+				'label'       => $amount,
+				'description' => esc_html__( 'Amount off each item', 'discount-master-for-woocommerce' ),
+			],
+			'product-price'            => [
+				'label'       => esc_html__( 'New price', 'discount-master-for-woocommerce' ),
+				'description' => esc_html__( 'The price these products will sell at. Products that already cost less are left alone', 'discount-master-for-woocommerce' ),
+			],
+			'cart-percentage-subtotal' => [
+				'label'       => $percentage,
+				'description' => esc_html__( 'Percentage off the cart subtotal, for example 10 for 10% off', 'discount-master-for-woocommerce' ),
+			],
+			'cart-fixed-subtotal'      => [
+				'label'       => $amount,
+				'description' => esc_html__( 'Amount off the cart subtotal', 'discount-master-for-woocommerce' ),
+			],
+			'cart-percentage-total'    => [
+				'label'       => $percentage,
+				'description' => esc_html__( 'Percentage off the cart total, for example 10 for 10% off', 'discount-master-for-woocommerce' ),
+			],
+			'cart-fixed-total'         => [
+				'label'       => $amount,
+				'description' => esc_html__( 'Amount off the cart total', 'discount-master-for-woocommerce' ),
+			],
+			'bogo-percentage'          => [
+				'label'       => $percentage,
+				'description' => esc_html__( 'Percentage off the next item, for example 50 for half price or 100 to give it away', 'discount-master-for-woocommerce' ),
+			],
+			'bogo-cross-percentage'    => [
+				'label'       => $percentage,
+				'description' => esc_html__( 'Percentage off the products the customer gets, for example 50 for half price', 'discount-master-for-woocommerce' ),
+			],
+			'shipping-flat'            => [
+				'label'       => esc_html__( 'Shipping rate', 'discount-master-for-woocommerce' ),
+				'description' => esc_html__( 'The flat amount to charge for shipping. Rates that already cost less are left alone', 'discount-master-for-woocommerce' ),
+			],
+			'shipping-percentage'      => [
+				'label'       => $percentage,
+				'description' => esc_html__( 'Percentage off the shipping cost, for example 10 for 10% off', 'discount-master-for-woocommerce' ),
+			],
+			'shipping-fixed'           => [
+				'label'       => $amount,
+				'description' => esc_html__( 'Amount off the shipping cost', 'discount-master-for-woocommerce' ),
+			],
+		];
+	}
+
+	/**
+	 * Trailing copy for a BOGO tier row's amount field, keyed by tier type.
+	 *
+	 * The row reads as a sentence - "Buy 3 get 1 at [ type ] [ amount ] ___" - so the tail has to
+	 * change with the type or a fixed tier reads as a percentage. The fixed tail carries the store
+	 * currency symbol rather than a bare "off" so the merchant can see which currency the number is
+	 * in without leaving the row. The symbol arrives as an HTML entity, which is why the script sets
+	 * it with html() rather than text().
+	 *
+	 * @return array
+	 */
+	private static function get_bogo_tier_suffix_copy(): array {
+		$symbol = function_exists( 'get_woocommerce_currency_symbol' ) ? get_woocommerce_currency_symbol() : '';
+
+		return [
+			'percentage' => esc_html__( '% off', 'discount-master-for-woocommerce' ),
+			/* translators: %s: the store currency symbol. */
+			'fixed'      => trim( sprintf( esc_html__( '%s off', 'discount-master-for-woocommerce' ), $symbol ) ),
+		];
+	}
+
 	/**
 	 * Add a link to the Dashboard page on the plugins.php page.
 	 *
@@ -182,7 +284,7 @@ class DMFWC_Admin {
 		add_menu_page(
 			__( 'Dashboard', 'discount-master-for-woocommerce' ),
 			__( 'Discount Master', 'discount-master-for-woocommerce' ),
-			'edit_posts',
+			'manage_woocommerce',
 			DMFWC::$DMFWC_PLUGIN_SLUG,
 			[
 				$this,
@@ -216,7 +318,7 @@ class DMFWC_Admin {
 			'dmfwc-discounts' => [
 				'page_title' => $discounts_title,
 				'menu_title' => __( 'Discounts', 'discount-master-for-woocommerce' ),
-				'capability' => 'edit_posts',
+				'capability' => 'manage_woocommerce',
 				'menu_slug'  => DMFWC::$DMFWC_PLUGIN_SLUG . '-discounts',
 				'callback'   => function() {
 					include( DMFWC::$DMFWC_PLUGIN_DIR_PATH . 'admin/partials/tabs/content-tab-discounts.php' );
@@ -542,7 +644,7 @@ class DMFWC_Admin {
 	 * @throws Exception
 	 */
 	public function admin_ajax_endpoint() {
-		if( !current_user_can( 'edit_posts' ) ) {
+		if( !current_user_can( 'manage_woocommerce' ) ) {
 			wp_send_json_error( new WP_Error( 'unauthorized', __( 'You are not authorized to access this page.', 'discount-master-for-woocommerce' ) ) );
 		}
 		
@@ -605,7 +707,24 @@ class DMFWC_Admin {
 				$sanitized_form_data = map_deep( $form_data, 'sanitize_text_field' );
 				
 				$response = $this->save_discount( $post_id, $sanitized_form_data );
-				
+
+				break;
+			}
+			case 'preview_discount_conditions':
+			{
+				if( !isset( $_POST['security'] ) || !wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['security'] ) ), DMFWC::$DMFWC_PLUGIN_SLUG . '_ajax_preview_discount_conditions' ) ) {
+					$response = new WP_Error( 'invalid_nonce', __( 'Invalid nonce.', 'discount-master-for-woocommerce' ) );
+
+					break;
+				}
+
+				$product_id    = absint( wp_unslash( $_POST['data']['productId'] ?? 0 ) );
+				$raw_form_data = isset( $_POST['data']['formData'] ) ? wp_unslash( $_POST['data']['formData'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+
+				parse_str( $raw_form_data, $form_data );
+
+				$response = $this->preview_discount_conditions( $product_id, map_deep( $form_data, 'sanitize_text_field' ) );
+
 				break;
 			}
 			case 'delete_discounts':
@@ -664,14 +783,15 @@ class DMFWC_Admin {
 				}
 				
 				$discount_ids = array_map( 'absint', wp_unslash( $_POST['data']['discountIds'] ?? [] ) );
-				
+				$offset       = absint( wp_unslash( $_POST['data']['offset'] ?? 0 ) );
+
 				if( empty( $discount_ids ) ) {
 					$response = new WP_Error( 'empty_data', __( 'Empty discount ids.', 'discount-master-for-woocommerce' ) );
-					
+
 					break;
 				}
-				
-				$response = $this->update_discounts_menu_order( $discount_ids );
+
+				$response = $this->update_discounts_menu_order( $discount_ids, $offset );
 				
 				break;
 			}
@@ -842,11 +962,48 @@ class DMFWC_Admin {
 			}
 		}
 		
-		if ( is_wp_error( $response ) || empty( $response['success'] ) ) {
+		if ( is_wp_error( $response ) ) {
+			wp_send_json_error( self::format_error_response( $response ) );
+		}
+
+		if ( empty( $response['success'] ) ) {
 			wp_send_json_error( $response );
 		}
-		
+
 		wp_send_json_success( $response['data'] );
+	}
+
+	/**
+	 * Flattens a WP_Error into the shape the admin scripts expect.
+	 *
+	 * wp_send_json_error() keeps only the code and the message, and the save routine needs to
+	 * say more than that: which step and which repeater row each failure belongs to. Building
+	 * the payload here keeps the existing list of code and message pairs and folds whatever
+	 * else the error carries into the same entry.
+	 *
+	 * @param WP_Error $error The error to convert.
+	 *
+	 * @return array
+	 */
+	private static function format_error_response( WP_Error $error ): array {
+		$result = [];
+
+		foreach( $error->get_error_codes() as $code ) {
+			$entry = [
+				'code'    => $code,
+				'message' => $error->get_error_message( $code ),
+			];
+
+			$data = $error->get_error_data( $code );
+
+			if( is_array( $data ) ) {
+				$entry = array_merge( $entry, $data );
+			}
+
+			$result[] = $entry;
+		}
+
+		return $result;
 	}
 	
 	/**
@@ -964,7 +1121,7 @@ class DMFWC_Admin {
 						],
 					];
 					
-					echo wp_kses( paginate_links( $pagination_args ), DMFWC_Helper::get_wp_kses_allowed_html() );
+					echo wp_kses( (string) paginate_links( $pagination_args ), DMFWC_Helper::get_wp_kses_allowed_html() );
 				} else {
 					?>
                     <div class="pwp-alert pwp-alert-info">
@@ -998,11 +1155,15 @@ class DMFWC_Admin {
 					'order'      => 'ASC',
 					'number'     => $posts_per_page,
 					'offset'     => ( $page - 1 ) * $posts_per_page,
-					'search'     => $posted_data['data']['term'],
+					'search'     => $posted_data['data']['term'] ?? '',
 				];
-				
+
+				$count_args = array_merge( $args, [ 'fields' => 'count' ] );
+
+				unset( $count_args['number'], $count_args['offset'], $count_args['orderby'], $count_args['order'] );
+
 				$terms       = get_terms( $args );
-				$total_terms = get_terms( [ 'taxonomy' => $data_search, 'fields' => 'count' ] );
+				$total_terms = (int) get_terms( $count_args );
 				
 				ob_start();
 				
@@ -1045,7 +1206,7 @@ class DMFWC_Admin {
 						],
 					];
 					
-					echo wp_kses( paginate_links( $pagination_args ), DMFWC_Helper::get_wp_kses_allowed_html() );
+					echo wp_kses( (string) paginate_links( $pagination_args ), DMFWC_Helper::get_wp_kses_allowed_html() );
 				} else {
 					?>
                     <div class="pwp-alert pwp-alert-info">
@@ -1146,6 +1307,11 @@ class DMFWC_Admin {
 	 * Validates input data and ensures required fields are properly filled out before saving or updating.
 	 * Includes processing conditions, actions, and metadata for the discount.
 	 *
+	 * Every field is checked before anything is written, and all the failures are reported
+	 * together rather than one per attempt. The returned WP_Error carries them under an
+	 * 'errors' key, each with the step, the repeater row and the field name behind it, so the
+	 * editor can mark the fields instead of showing one message with no place attached to it.
+	 *
 	 * @param int|string $post_id The ID of the post to update. Use 0 or an empty value to create a new discount.
 	 *                             If the post ID is invalid, a WP_Error is returned.
 	 * @param array      $form_data The form data containing details about the discount, such as title, content,
@@ -1160,6 +1326,9 @@ class DMFWC_Admin {
 			return new WP_Error( 'empty_form_data', __( 'Empty form data.', 'discount-master-for-woocommerce' ) );
 		}
 		
+		$slug   = DMFWC::$DMFWC_PLUGIN_SLUG;
+		$errors = [];
+		
 		$post_title   = $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_post_title' ] ?? '';
 		$post_content = $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_post_content' ] ?? '';
 
@@ -1168,13 +1337,13 @@ class DMFWC_Admin {
 		$form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_post_content' ] = $post_content;
 
 		if( empty( $post_title ) ) {
-			return new WP_Error( 'empty_post_title', __( 'Please enter a title.', 'discount-master-for-woocommerce' ) );
+			$errors[] = [ 'code' => 'empty_post_title', 'message' => __( 'Please enter a title.', 'discount-master-for-woocommerce' ), 'tab' => 'general', 'row' => 0, 'field' => $slug . '_post_title' ];
 		}
 		
 		$discount_actions = $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_actions' ] ?? [];
 		
 		if( empty( $discount_actions[1] ) ) {
-			return new WP_Error( 'empty_discount_actions', __( 'Please select discount actions.', 'discount-master-for-woocommerce' ) );
+			$errors[] = [ 'code' => 'empty_discount_actions', 'message' => __( 'Please select discount actions.', 'discount-master-for-woocommerce' ), 'tab' => 'actions', 'row' => 1, 'field' => $slug . '_discount_actions[]' ];
 		}
 		
 		$discount_actions = apply_filters( DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_actions', $discount_actions, $form_data );
@@ -1193,40 +1362,52 @@ class DMFWC_Admin {
 				case 'product-fixed':
 				{
 					if( empty( $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_actions_amount' ][ $key ] ) ) {
-						return new WP_Error( 'empty_discount_actions_amount', __( 'Please enter discount amount.', 'discount-master-for-woocommerce' ) );
+						$errors[] = [ 'code' => 'empty_discount_actions_amount', 'message' => __( 'Please enter discount amount.', 'discount-master-for-woocommerce' ), 'tab' => 'actions', 'row' => $key, 'field' => $slug . '_discount_actions_amount[]' ];
 					}
-					
-					if( empty( $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_actions_products' ][ $key ] ) ) {
-						return new WP_Error( 'empty_discount_actions_products', __( 'Please select products.', 'discount-master-for-woocommerce' ) );
-					}
-					
+
+					$this->validate_action_target( $key, $form_data, $errors );
+
 					break;
 				}
 				case 'bogo-percentage':
 				{
 					if( empty( $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_actions_amount' ][ $key ] ) ) {
-						return new WP_Error( 'empty_discount_actions_amount', __( 'Please enter discount amount.', 'discount-master-for-woocommerce' ) );
+						$errors[] = [ 'code' => 'empty_discount_actions_amount', 'message' => __( 'Please enter discount amount.', 'discount-master-for-woocommerce' ), 'tab' => 'actions', 'row' => $key, 'field' => $slug . '_discount_actions_amount[]' ];
 					}
-					
-					if( empty( $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_actions_products' ][ $key ] ) ) {
-						return new WP_Error( 'empty_discount_actions_products', __( 'Please select products.', 'discount-master-for-woocommerce' ) );
-					}
-					
+
+					$this->validate_action_target( $key, $form_data, $errors );
+
 					break;
 				}
 				case 'free-shipping':
 				{
 					break;
 				}
+				case 'product-price':
+				{
+					if( '' === trim( (string) ( $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_actions_amount' ][ $key ] ?? '' ) ) ) {
+						$errors[] = [ 'code' => 'empty_discount_actions_amount', 'message' => __( 'Please enter the price to set.', 'discount-master-for-woocommerce' ), 'tab' => 'actions', 'row' => $key, 'field' => $slug . '_discount_actions_amount[]' ];
+					}
+
+					$this->validate_action_target( $key, $form_data, $errors );
+
+					break;
+				}
+				case 'shipping-flat':
+				{
+					if( '' === trim( (string) ( $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_actions_amount' ][ $key ] ?? '' ) ) ) {
+						$errors[] = [ 'code' => 'empty_discount_actions_amount', 'message' => __( 'Please enter the shipping rate to charge.', 'discount-master-for-woocommerce' ), 'tab' => 'actions', 'row' => $key, 'field' => $slug . '_discount_actions_amount[]' ];
+					}
+
+					break;
+				}
 				case 'product-tiered':
 				{
-					if( empty( $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_actions_products' ][ $key ] ) ) {
-						return new WP_Error( 'empty_discount_actions_products', __( 'Please select products.', 'discount-master-for-woocommerce' ) );
-					}
-					
+					$this->validate_action_target( $key, $form_data, $errors );
+
 					$tier_min_qty = $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_actions_tier_min_qty' ][ $key ] ?? [];
 					if( empty( $tier_min_qty ) || !is_array( $tier_min_qty ) ) {
-						return new WP_Error( 'empty_discount_actions_tiers', __( 'Please add at least one pricing tier.', 'discount-master-for-woocommerce' ) );
+						$errors[] = [ 'code' => 'empty_discount_actions_tiers', 'message' => __( 'Please add at least one pricing tier.', 'discount-master-for-woocommerce' ), 'tab' => 'actions', 'row' => $key, 'field' => '' ];
 					}
 					
 					break;
@@ -1237,7 +1418,7 @@ class DMFWC_Admin {
 				case 'cart-fixed-total':
 				{
 					if( empty( $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_actions_amount' ][ $key ] ) ) {
-						return new WP_Error( 'empty_discount_actions_amount', __( 'Please enter discount amount.', 'discount-master-for-woocommerce' ) );
+						$errors[] = [ 'code' => 'empty_discount_actions_amount', 'message' => __( 'Please enter discount amount.', 'discount-master-for-woocommerce' ), 'tab' => 'actions', 'row' => $key, 'field' => $slug . '_discount_actions_amount[]' ];
 					}
 					
 					break;
@@ -1245,8 +1426,21 @@ class DMFWC_Admin {
 			}
 		}
 		
+		$discount_limits = [
+			'_discount_max_discount' => __( 'Maximum discount must be a number.', 'discount-master-for-woocommerce' ),
+			'_discount_min_price'    => __( 'Minimum price must be a number.', 'discount-master-for-woocommerce' ),
+		];
+
+		foreach( $discount_limits as $limit_field => $limit_message ) {
+			$limit_value = trim( (string) ( $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . $limit_field ] ?? '' ) );
+
+			if( '' !== $limit_value && !is_numeric( $limit_value ) ) {
+				$errors[] = [ 'code' => 'invalid' . $limit_field, 'message' => $limit_message, 'tab' => 'actions', 'row' => 0, 'field' => $slug . $limit_field ];
+			}
+		}
+
 		$discount_conditions = $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_conditions' ] ?? [];
-		
+
 		$discount_conditions = apply_filters( DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_conditions', $discount_conditions, $form_data );
 		
 		if( is_wp_error( $discount_conditions ) || !is_array( $discount_conditions ) ) {
@@ -1262,7 +1456,7 @@ class DMFWC_Admin {
 				case 'products':
 				{
 					if( empty( $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_conditions_products' ][ $key ] ) ) {
-						return new WP_Error( 'empty_discount_conditions_products', __( 'Please select products.', 'discount-master-for-woocommerce' ) );
+						$errors[] = [ 'code' => 'empty_discount_conditions_products', 'message' => __( 'Please select products.', 'discount-master-for-woocommerce' ), 'tab' => 'conditions', 'row' => $key, 'field' => $slug . '_discount_conditions_products[]' ];
 					}
 					
 					break;
@@ -1270,7 +1464,7 @@ class DMFWC_Admin {
 				case 'product-category':
 				{
 					if( empty( $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_conditions_product_categories' ][ $key ] ) ) {
-						return new WP_Error( 'empty_discount_conditions_product_categories', __( 'Please select product categories.', 'discount-master-for-woocommerce' ) );
+						$errors[] = [ 'code' => 'empty_discount_conditions_product_categories', 'message' => __( 'Please select product categories.', 'discount-master-for-woocommerce' ), 'tab' => 'conditions', 'row' => $key, 'field' => $slug . '_discount_conditions_product_categories[]' ];
 					}
 					
 					break;
@@ -1278,7 +1472,7 @@ class DMFWC_Admin {
 				case 'product-tag':
 				{
 					if( empty( $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_conditions_product_tags' ][ $key ] ) ) {
-						return new WP_Error( 'empty_discount_conditions_product_tags', __( 'Please select product tags.', 'discount-master-for-woocommerce' ) );
+						$errors[] = [ 'code' => 'empty_discount_conditions_product_tags', 'message' => __( 'Please select product tags.', 'discount-master-for-woocommerce' ), 'tab' => 'conditions', 'row' => $key, 'field' => $slug . '_discount_conditions_product_tags[]' ];
 					}
 					
 					break;
@@ -1286,7 +1480,7 @@ class DMFWC_Admin {
 				case 'cart-subtotal':
 				{
 					if( empty( $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_conditions_cart_subtotal_value' ][ $key ] ) ) {
-						return new WP_Error( 'empty_discount_conditions_cart_subtotal', __( 'Please enter a subtotal amount.', 'discount-master-for-woocommerce' ) );
+						$errors[] = [ 'code' => 'empty_discount_conditions_cart_subtotal', 'message' => __( 'Please enter a subtotal amount.', 'discount-master-for-woocommerce' ), 'tab' => 'conditions', 'row' => $key, 'field' => $slug . '_discount_conditions_cart_subtotal_value[]' ];
 					}
 					
 					break;
@@ -1294,7 +1488,7 @@ class DMFWC_Admin {
 				case 'cart-total':
 				{
 					if( empty( $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_conditions_cart_total_value' ][ $key ] ) ) {
-						return new WP_Error( 'empty_discount_conditions_cart_total', __( 'Please enter a total amount.', 'discount-master-for-woocommerce' ) );
+						$errors[] = [ 'code' => 'empty_discount_conditions_cart_total', 'message' => __( 'Please enter a total amount.', 'discount-master-for-woocommerce' ), 'tab' => 'conditions', 'row' => $key, 'field' => $slug . '_discount_conditions_cart_total_value[]' ];
 					}
 					
 					break;
@@ -1306,7 +1500,7 @@ class DMFWC_Admin {
 				case 'cart-quantity':
 				{
 					if( empty( $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_conditions_cart_quantity_value' ][ $key ] ) ) {
-						return new WP_Error( 'empty_discount_conditions_cart_quantity', __( 'Please enter a cart quantity.', 'discount-master-for-woocommerce' ) );
+						$errors[] = [ 'code' => 'empty_discount_conditions_cart_quantity', 'message' => __( 'Please enter a cart quantity.', 'discount-master-for-woocommerce' ), 'tab' => 'conditions', 'row' => $key, 'field' => $slug . '_discount_conditions_cart_quantity_value[]' ];
 					}
 					
 					break;
@@ -1314,7 +1508,7 @@ class DMFWC_Admin {
 				case 'cart-distinct-items':
 				{
 					if( '' === ( $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_conditions_cart_distinct_items_value' ][ $key ] ?? '' ) ) {
-						return new WP_Error( 'empty_discount_conditions_cart_distinct_items', __( 'Please enter a distinct products count.', 'discount-master-for-woocommerce' ) );
+						$errors[] = [ 'code' => 'empty_discount_conditions_cart_distinct_items', 'message' => __( 'Please enter a distinct products count.', 'discount-master-for-woocommerce' ), 'tab' => 'conditions', 'row' => $key, 'field' => $slug . '_discount_conditions_cart_distinct_items_value[]' ];
 					}
 					
 					break;
@@ -1329,31 +1523,38 @@ class DMFWC_Admin {
 					$url_param    = sanitize_key( (string) ( $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_conditions_url_param' ][ $key ] ?? '' ) );
 
 					if( !array_key_exists( $url_operator, DMFWC_Helper::get_operator_options( 'string' ) ) ) {
-						return new WP_Error( 'invalid_discount_conditions_url_operator', __( 'Please select a valid comparison for the URL condition.', 'discount-master-for-woocommerce' ) );
+						$errors[] = [ 'code' => 'invalid_discount_conditions_url_operator', 'message' => __( 'Please select a valid comparison for the URL condition.', 'discount-master-for-woocommerce' ), 'tab' => 'conditions', 'row' => $key, 'field' => $slug . '_discount_conditions_url_operator[]' ];
+
+						break;
 					}
 
 					if( 'url-query-param' === $discount_condition && '' === $url_param ) {
-						return new WP_Error( 'empty_discount_conditions_url_param', __( 'Please enter a query parameter name, for example utm_source.', 'discount-master-for-woocommerce' ) );
+						$errors[] = [ 'code' => 'empty_discount_conditions_url_param', 'message' => __( 'Please enter a query parameter name, for example utm_source.', 'discount-master-for-woocommerce' ), 'tab' => 'conditions', 'row' => $key, 'field' => $slug . '_discount_conditions_url_param[]' ];
 					}
 
 					if( '' === $url_value && !DMFWC_String_Comparator::is_valueless( $url_operator ) ) {
-						return new WP_Error( 'empty_discount_conditions_url_value', __( 'Please enter a value to match for the URL condition.', 'discount-master-for-woocommerce' ) );
+						$errors[] = [ 'code' => 'empty_discount_conditions_url_value', 'message' => __( 'Please enter a value to match for the URL condition.', 'discount-master-for-woocommerce' ), 'tab' => 'conditions', 'row' => $key, 'field' => $slug . '_discount_conditions_url_value[]' ];
 					}
 
 					if( DMFWC_String_Comparator::is_regex_operator( $url_operator ) ) {
 						if( strlen( $url_value ) > DMFWC_String_Comparator::MAX_PATTERN_LENGTH ) {
-							return new WP_Error(
-								'long_discount_conditions_url_pattern',
-								sprintf(
+							$errors[] = [
+								'code'    => 'long_discount_conditions_url_pattern',
+								'message' => sprintf(
 									/* translators: %d: maximum number of characters allowed in a regular expression. */
 									__( 'The regular expression is too long. Please keep it under %d characters.', 'discount-master-for-woocommerce' ),
 									DMFWC_String_Comparator::MAX_PATTERN_LENGTH
-								)
-							);
+								),
+								'tab'     => 'conditions',
+								'row'     => $key,
+								'field'   => $slug . '_discount_conditions_url_value[]',
+							];
+
+							break;
 						}
 
 						if( !DMFWC_String_Comparator::is_valid_regex( $url_value ) ) {
-							return new WP_Error( 'invalid_discount_conditions_url_pattern', __( 'That regular expression could not be compiled. Please check the syntax.', 'discount-master-for-woocommerce' ) );
+							$errors[] = [ 'code' => 'invalid_discount_conditions_url_pattern', 'message' => __( 'That regular expression could not be compiled. Please check the syntax.', 'discount-master-for-woocommerce' ), 'tab' => 'conditions', 'row' => $key, 'field' => $slug . '_discount_conditions_url_value[]' ];
 						}
 					}
 
@@ -1362,12 +1563,16 @@ class DMFWC_Admin {
 				case 'shipping-methods':
 				{
 					if( empty( $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_conditions_shipping_methods' ][ $key ] ) ) {
-						return new WP_Error( 'empty_discount_conditions_shipping_methods', __( 'Please select shipping methods.', 'discount-master-for-woocommerce' ) );
+						$errors[] = [ 'code' => 'empty_discount_conditions_shipping_methods', 'message' => __( 'Please select shipping methods.', 'discount-master-for-woocommerce' ), 'tab' => 'conditions', 'row' => $key, 'field' => $slug . '_discount_conditions_shipping_methods[]' ];
 					}
 					
 					break;
 				}
 			}
+		}
+		
+		if( !empty( $errors ) ) {
+			return new WP_Error( $errors[0]['code'], $errors[0]['message'], [ 'errors' => $errors ] );
 		}
 		
 		$url_value_key = DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_conditions_url_value';
@@ -1423,10 +1628,230 @@ class DMFWC_Admin {
 		}
 		
 		delete_transient( DMFWC::$DMFWC_PLUGIN_SLUG . '_active_discounts' );
-		
+
 		return [ 'success' => true, 'data' => [ 'postId' => $discount_id, 'message' => __( 'Discount saved successfully.', 'discount-master-for-woocommerce' ) ] ];
 	}
-	
+
+	/**
+	 * Checks that a product-scope action row names something to discount.
+	 *
+	 * Which field has to be filled depends on the row's Target choice, so both the message and
+	 * the field the editor marks follow that choice. Pointing at the product picker regardless
+	 * would send the shop owner to a field the row is not showing.
+	 *
+	 * @param int|string $key       Index of the action row being validated.
+	 * @param array      $form_data The submitted form data.
+	 * @param array      $errors    Collected errors, appended to.
+	 *
+	 * @return void
+	 */
+	private function validate_action_target( $key, array $form_data, array &$errors ): void {
+		$slug        = DMFWC::$DMFWC_PLUGIN_SLUG;
+		$empty_field = DMFWC_Abstract_Action::empty_target_field( $key, $form_data, $slug );
+
+		if( '' === $empty_field ) {
+			return;
+		}
+
+		$messages = [
+			'_discount_actions_products'           => __( 'Please select products.', 'discount-master-for-woocommerce' ),
+			'_discount_actions_product_categories' => __( 'Please select product categories.', 'discount-master-for-woocommerce' ),
+			'_discount_actions_product_tags'       => __( 'Please select product tags.', 'discount-master-for-woocommerce' ),
+		];
+
+		$errors[] = [
+			'code'    => 'empty' . $empty_field,
+			'message' => $messages[ $empty_field ],
+			'tab'     => 'actions',
+			'row'     => $key,
+			'field'   => $slug . $empty_field . '[]',
+		];
+	}
+
+	/**
+	 * Scores the rule that is open in the editor against one product, without saving anything.
+	 *
+	 * The editor posts its own form, so a rule can be tried before it exists as a post and an
+	 * edit can be tried before it is committed. The product is treated as the only thing in the
+	 * cart, which is the one reading that does not need a shopper: it answers "would this rule
+	 * pick this product up", which is the question an admin building a rule is asking.
+	 *
+	 * Conditions that turn on the rest of the cart, on the visitor or on the session are listed
+	 * but left unjudged. Answering them here would score them against the shop manager's own
+	 * session instead of a customer's, so a wrong answer would look like a right one.
+	 *
+	 * @param int   $product_id The product to test against.
+	 * @param array $form_data  The editor form, parsed and sanitized.
+	 *
+	 * @return array|WP_Error
+	 */
+	public function preview_discount_conditions( int $product_id, array $form_data ) {
+		if( empty( $product_id ) ) {
+			return new WP_Error( 'empty_preview_product', __( 'Please pick a product to test against.', 'discount-master-for-woocommerce' ) );
+		}
+
+		$product = wc_get_product( $product_id );
+
+		if( empty( $product ) ) {
+			return new WP_Error( 'invalid_preview_product', __( 'That product could not be found.', 'discount-master-for-woocommerce' ) );
+		}
+
+		$slug              = DMFWC::$DMFWC_PLUGIN_SLUG;
+		$parent_product_id = $product->is_type( 'variation' ) ? $product->get_parent_id() : $product_id;
+		$logic             = ( 'or' === ( $form_data[ $slug . '_discount_conditions_logic' ] ?? 'and' ) ) ? 'or' : 'and';
+
+		/**
+		 * Filters the condition types the rule tester can answer from a product alone.
+		 *
+		 * @param array $types Condition type slugs.
+		 */
+		$testable = (array) apply_filters( 'dmfwc_preview_product_conditions', [ 'products', 'product-category', 'product-tag' ] );
+
+		$registry = DMFWC_Engine_Bootstrap::conditions();
+		$context  = new DMFWC_Discount_Context(
+			DMFWC_Discount_Context::SCOPE_PRODUCT,
+			[
+				'product_id'        => $product_id,
+				'parent_product_id' => $parent_product_id,
+				'cart_product_ids'  => array_unique( [ $product_id, $parent_product_id ] ),
+				'conditions_logic'  => $logic,
+			]
+		);
+
+		$rows        = [];
+		$results     = [];
+		$skipped     = 0;
+		$gate_failed = false;
+
+		foreach( [ 'start' => __( 'Starts', 'discount-master-for-woocommerce' ), 'end' => __( 'Ends', 'discount-master-for-woocommerce' ) ] as $edge => $label ) {
+			$date = (string) ( $form_data[ $slug . '_discount_' . $edge . '_date' ] ?? '' );
+
+			if( '' === $date ) {
+				continue;
+			}
+
+			$passed = ( 'start' === $edge )
+				? ( current_time( 'timestamp' ) >= strtotime( $date ) ) // phpcs:ignore WordPress.DateTime.CurrentTimeTimestamp.Requested
+				: ( current_time( 'timestamp' ) <= strtotime( $date ) ); // phpcs:ignore WordPress.DateTime.CurrentTimeTimestamp.Requested
+
+			$gate_failed = $gate_failed || !$passed;
+
+			$rows[] = [
+				'label'  => $label,
+				'value'  => $this->format_schedule_date( $date ),
+				'status' => $passed ? 'pass' : 'fail',
+				'note'   => '',
+			];
+		}
+
+		$conditions = $form_data[ $slug . '_discount_conditions' ] ?? [];
+		$currency   = get_woocommerce_currency();
+
+		if( is_array( $conditions ) ) {
+			foreach( $conditions as $key => $type ) {
+				if( empty( $key ) || empty( $type ) ) {
+					continue;
+				}
+
+				$described = $this->describe_condition( (string) $type, $key, $form_data, $currency );
+				$handler   = $registry->get( $type );
+				$parsed    = [];
+
+				if( null !== $handler ) {
+					$handler->parse( $key, $form_data, $slug, $parsed );
+				}
+
+				if( empty( $parsed ) ) {
+					$rows[] = [
+						'label'  => $described['label'],
+						'value'  => $described['value'],
+						'status' => 'empty',
+						'note'   => __( 'Nothing picked, so this row is ignored.', 'discount-master-for-woocommerce' ),
+					];
+
+					continue;
+				}
+
+				if( !in_array( $type, $testable, true ) ) {
+					$skipped++;
+
+					$rows[] = [
+						'label'  => $described['label'],
+						'value'  => $described['value'],
+						'status' => 'cart',
+						'note'   => __( 'Not checked here: this one depends on the cart or the shopper.', 'discount-master-for-woocommerce' ),
+					];
+
+					continue;
+				}
+
+				$passed = true;
+
+				foreach( $parsed as $parsed_type => $parsed_values ) {
+					$parsed_handler = $registry->get( $parsed_type );
+
+					if( null === $parsed_handler ) {
+						continue;
+					}
+
+					$passed = $passed && $parsed_handler->matches( $parsed_values, $context );
+				}
+
+				$results[] = $passed;
+
+				$rows[] = [
+					'label'  => $described['label'],
+					'value'  => $described['value'],
+					'status' => $passed ? 'pass' : 'fail',
+					'note'   => '',
+				];
+			}
+		}
+
+		if( empty( $results ) ) {
+			$matches = true;
+		} elseif( 'or' === $logic ) {
+			$matches = in_array( true, $results, true );
+		} else {
+			$matches = !in_array( false, $results, true );
+		}
+
+		if( true === $gate_failed ) {
+			$matches = false;
+		}
+
+		$summary = $matches
+			/* translators: %s: product name. */
+			? sprintf( __( 'This rule picks up %s.', 'discount-master-for-woocommerce' ), $product->get_name() )
+			/* translators: %s: product name. */
+			: sprintf( __( 'This rule does not pick up %s.', 'discount-master-for-woocommerce' ), $product->get_name() );
+
+		$note = '';
+
+		if( $skipped > 0 ) {
+			$note = sprintf(
+				/* translators: %d: number of conditions that were not checked. */
+				_n(
+					'%d condition can only be answered by a real cart, so it was left out of this result.',
+					'%d conditions can only be answered by a real cart, so they were left out of this result.',
+					$skipped,
+					'discount-master-for-woocommerce'
+				),
+				$skipped
+			);
+		}
+
+		return [
+			'success' => true,
+			'data'    => [
+				'matches' => $matches,
+				'summary' => $summary,
+				'note'    => $note,
+				'rows'    => $rows,
+			],
+		];
+	}
+
 	/**
 	 * Duplicates an existing discount post and all its meta, setting the clone as inactive.
 	 *
@@ -1526,8 +1951,10 @@ class DMFWC_Admin {
 		return [
 			'success' => true,
 			'data'    => [
-				'rowsHtml'   => $rows_html,
-				'footerHtml' => $footer_html,
+				'rowsHtml'      => $rows_html,
+				'footerHtml'    => $footer_html,
+				'reorderOffset' => ( $paged - 1 ) * $per_page,
+				'reorderLocked' => ( '' !== $search ) ? 1 : 0,
 			],
 		];
 	}
@@ -1665,6 +2092,12 @@ class DMFWC_Admin {
 	 * It stores the dropdown as rendered HTML in a transient for three hours, so the Discount Master
 	 * price attributes would otherwise not appear until the cache happened to expire.
 	 *
+	 * A value the option does not recognise used to be dropped on the floor and the screen still
+	 * reported that everything had been saved. One button saves five sidebar panels, so a setting
+	 * that quietly refused to change was all but impossible to find. Rejections are collected
+	 * instead, and the returned WP_Error names the panel and the field behind each one so the
+	 * screen can open that panel and mark the setting. Everything that did pass is still saved.
+	 *
 	 * @param array $form_data A URL-encoded string containing key-value pairs of settings to be saved.
 	 *                           Each key represents an option name, and its value is the corresponding setting value.
 	 *
@@ -1731,6 +2164,16 @@ class DMFWC_Admin {
 		$product_catalog_feed_key   = DMFWC::$DMFWC_PLUGIN_SLUG . '_product_catalog_feed_price_field';
 		$product_feed_manager_key   = DMFWC::$DMFWC_PLUGIN_SLUG . '_product_feed_manager_activated';
 
+		$setting_labels = [
+			$savings_cache_duration_key => [ 'performance', __( 'Refresh interval', 'discount-master-for-woocommerce' ) ],
+			$on_sale_products_key       => [ 'pricing', __( 'Default for all discounts', 'discount-master-for-woocommerce' ) ],
+			$attribution_model_key      => [ 'attribution', __( 'Attribution model', 'discount-master-for-woocommerce' ) ],
+			$attribution_window_key     => [ 'attribution', __( 'Attribution window', 'discount-master-for-woocommerce' ) ],
+			$product_catalog_feed_key   => [ 'pricing', __( 'Write the discounted price into', 'discount-master-for-woocommerce' ) ],
+		];
+
+		$errors = [];
+
 		foreach( $form_data as $key => $value ) {
 			$key = sanitize_key( $key );
 
@@ -1742,6 +2185,8 @@ class DMFWC_Admin {
 				$value = absint( $value );
 
 				if( !array_key_exists( $value, DMFWC_Helper::get_savings_cache_duration_options() ) ) {
+					$errors[] = $this->rejected_setting_error( $key, $setting_labels );
+
 					continue;
 				}
 
@@ -1750,24 +2195,32 @@ class DMFWC_Admin {
 				$value = sanitize_key( $value );
 
 				if( !array_key_exists( $value, DMFWC_Helper::get_global_on_sale_policy_options() ) ) {
+					$errors[] = $this->rejected_setting_error( $key, $setting_labels );
+
 					continue;
 				}
 			} elseif( $attribution_model_key === $key ) {
 				$value = sanitize_key( $value );
 
 				if( !array_key_exists( $value, DMFWC_Attribution::get_model_options() ) ) {
+					$errors[] = $this->rejected_setting_error( $key, $setting_labels );
+
 					continue;
 				}
 			} elseif( $attribution_window_key === $key ) {
 				$value = absint( $value );
 
 				if( !array_key_exists( $value, DMFWC_Attribution::get_window_options() ) ) {
+					$errors[] = $this->rejected_setting_error( $key, $setting_labels );
+
 					continue;
 				}
 			} elseif( $product_catalog_feed_key === $key ) {
 				$value = sanitize_key( $value );
 
 				if( !array_key_exists( $value, DMFWC_Product_Feed_Integration::get_price_field_options() ) ) {
+					$errors[] = $this->rejected_setting_error( $key, $setting_labels );
+
 					continue;
 				}
 			} elseif( $product_feed_manager_key === $key ) {
@@ -1781,7 +2234,31 @@ class DMFWC_Admin {
 			update_option( $key, $value );
 		}
 
+		if( !empty( $errors ) ) {
+			return new WP_Error( $errors[0]['code'], $errors[0]['message'], [ 'errors' => $errors ] );
+		}
+
 		return [ 'success' => true, 'data' => [ 'message' => __( 'Settings saved successfully.', 'discount-master-for-woocommerce' ) ] ];
+	}
+
+	/**
+	 * Describes one setting the save refused, together with the panel it lives on.
+	 *
+	 * @param string $key    The option name that was rejected.
+	 * @param array  $labels Option name to panel slug and field label.
+	 *
+	 * @return array
+	 */
+	private function rejected_setting_error( string $key, array $labels ): array {
+		$label = $labels[ $key ][1] ?? $key;
+
+		return [
+			'code'    => 'invalid_setting',
+			/* translators: %s: name of the setting. */
+			'message' => sprintf( __( '"%s" was left unchanged: that value is not one of its options.', 'discount-master-for-woocommerce' ), $label ),
+			'panel'   => $labels[ $key ][0] ?? '',
+			'field'   => $key,
+		];
 	}
 	
 	/**
@@ -2170,41 +2647,105 @@ class DMFWC_Admin {
 			$final_discount_meta[ $meta_key ] = DMFWC_Helper::populate_discount_field_meta( $meta_key, $meta_value, $discount_meta );
 		}
 		
+		$final_discount_meta = $this->backfill_condition_match_modes( $final_discount_meta );
+
 		$final_discount_meta['post_title']   = $discount->post_title;
 		$final_discount_meta['post_content'] = $discount->post_content;
-		
+
 		return [ 'success' => true, 'data' => $final_discount_meta ];
+	}
+
+	/**
+	 * Fills in the per-row Match choice for rules saved before that field existed.
+	 *
+	 * Those rows had no say in how several picked items combine: categories and tags always
+	 * needed every one of them, and products followed the rule's own AND/OR setting. Opening
+	 * such a rule in an editor that now shows the field and saving it would write whatever the
+	 * select happened to land on, quietly changing the rule, so the old meaning is written into
+	 * the form instead.
+	 *
+	 * @param array $meta Flattened discount meta as returned to the editor.
+	 *
+	 * @return array The same meta, with a Match choice for every product, category and tag row.
+	 */
+	private function backfill_condition_match_modes( array $meta ): array {
+		$slug       = DMFWC::$DMFWC_PLUGIN_SLUG;
+		$conditions = $meta[ $slug . '_discount_conditions' ] ?? [];
+
+		if( !is_array( $conditions ) || empty( $conditions ) ) {
+			return $meta;
+		}
+
+		$match_mode_key = $slug . '_discount_conditions_match_mode';
+		$match_modes    = $meta[ $match_mode_key ] ?? [];
+		$logic_default  = ( 'or' === ( $meta[ $slug . '_discount_conditions_logic' ] ?? 'and' ) ) ? 'any' : 'all';
+
+		if( !is_array( $match_modes ) ) {
+			$match_modes = [];
+		}
+
+		foreach( $conditions as $row => $type ) {
+			if( !in_array( $type, [ 'products', 'product-category', 'product-tag' ], true ) ) {
+				continue;
+			}
+
+			if( !empty( $match_modes[ $row ] ) ) {
+				continue;
+			}
+
+			$match_modes[ $row ] = ( 'products' === $type ) ? $logic_default : 'all';
+		}
+
+		$meta[ $match_mode_key ] = $match_modes;
+
+		return $meta;
 	}
 	
 	/**
 	 * Updates the menu order of the specified discounts.
 	 *
-	 * @param array $discount_ids A serialized or JSON string containing the IDs of the discounts to update.
+	 * The IDs arrive in the order the rows are shown on one page of the list, so the position they
+	 * are written to has to be counted from the start of that page rather than from 1. Without the
+	 * offset, dragging a row on page 2 renumbers those rows 1..10 and moves the whole page to the
+	 * front of the list.
+	 *
+	 * @param array $discount_ids IDs of the discounts to update, in their new display order.
+	 * @param int   $offset       Number of discounts shown on the pages before this one.
 	 *
 	 * @return array|WP_Error Returns an array with a success message on successful update, or a WP_Error object
 	 *                        if the provided discount IDs are empty or invalid.
 	 */
-	public function update_discounts_menu_order( array $discount_ids ) {
+	public function update_discounts_menu_order( array $discount_ids, int $offset = 0 ) {
 		if( empty( $discount_ids ) ) {
 			return new WP_Error( 'empty_discount_id', __( 'Please select discounts to update menu order.', 'discount-master-for-woocommerce' ) );
 		}
-		
-		if( !is_array( $discount_ids ) ) {
-			$discount_ids = [ $discount_ids ];
-		}
-		
-		foreach( $discount_ids as $key => $discount_id ) {
+
+		$offset = max( 0, $offset );
+
+		foreach( array_values( $discount_ids ) as $key => $discount_id ) {
 			wp_update_post( [
 				'ID'         => $discount_id,
-				'menu_order' => $key + 1,
+				'menu_order' => $offset + $key + 1,
 			] );
 		}
-		
-		return [ 'success' => true, 'data' => [ 'message' => __( 'Discounts menu order updated successfully.', 'discount-master-for-woocommerce' ) ] ];
+
+		return [
+			'success' => true,
+			'data'    => [
+				'message' => __( 'Discounts menu order updated successfully.', 'discount-master-for-woocommerce' ),
+				'offset'  => $offset,
+			],
+		];
 	}
 	
 	/**
 	 * Add "Go to page" input field to pagination links
+	 *
+	 * `paginate_links_output` is a global WordPress filter, not an admin-only one, so it also
+	 * runs on every front-end call to paginate_links() - WooCommerce's shop/category pagination
+	 * and the theme's blog pagination included. Only this plugin's own AJAX widgets pass a
+	 * `data` argument, so a call missing it is not this plugin's own markup to wrap and must be
+	 * returned untouched. See the 2026-09-23 changelog entry for the report.
 	 *
 	 * @param $r
 	 * @param $args
@@ -2212,6 +2753,10 @@ class DMFWC_Admin {
 	 * @return string
 	 */
 	public function paginate_links_output( $r, $args ): string {
+		if ( ! isset( $args['data'] ) ) {
+			return $r;
+		}
+
 		$r = self::add_pagination_btn_classes( $r );
 
 		ob_start();
@@ -2941,7 +3486,7 @@ class DMFWC_Admin {
 	 * @param array      $meta Flattened discount post meta.
 	 * @param string     $currency Currency code for money formatting.
 	 *
-	 * @return array { @type string $label, @type string $value, @type string $products }
+	 * @return array { @type string $label, @type string $value, @type string $target }
 	 */
 	private function describe_action( string $type, $row, array $meta, string $currency ): array {
 		$slug   = DMFWC::$DMFWC_PLUGIN_SLUG;
@@ -2986,6 +3531,7 @@ class DMFWC_Admin {
 			{
 				$tier_qty    = $this->get_meta_row( $meta, $slug . '_discount_actions_bogo_tier_qty', $row );
 				$tier_amount = $this->get_meta_row( $meta, $slug . '_discount_actions_bogo_tier_amount', $row );
+				$tier_type   = $this->get_meta_row( $meta, $slug . '_discount_actions_bogo_tier_type', $row );
 				$tiers       = [];
 
 				if( is_array( $tier_qty ) ) {
@@ -2994,7 +3540,11 @@ class DMFWC_Admin {
 							continue;
 						}
 
-						$tiers[] = $tier_quantity . ' × ' . $tier_amount[ $t ] . '%';
+						$tier_value = ( 'fixed' === ( $tier_type[ $t ] ?? 'percentage' ) )
+							? $this->format_amount( (float) $tier_amount[ $t ], $currency )
+							: $tier_amount[ $t ] . '%';
+
+						$tiers[] = $tier_quantity . ' × ' . $tier_value;
 					}
 				}
 
@@ -3036,13 +3586,68 @@ class DMFWC_Admin {
 
 				break;
 			}
+			case 'shipping-flat':
+			{
+				$methods = DMFWC_Helper::describe_shipping_methods( $this->get_meta_row( $meta, $slug . '_discount_actions_shipping_methods', $row ) );
+				$value   = $this->format_amount( (float) $amount, $currency );
+
+				if( '' !== $methods ) {
+					$value .= ' (' . $methods . ')';
+				}
+
+				break;
+			}
 		}
 
 		return [
-			'label'    => $labels[ $type ] ?? $type,
-			'value'    => $value,
-			'products' => $this->format_id_list( $this->get_meta_row( $meta, $slug . '_discount_actions_products', $row ), 'product' ),
+			'label'  => $labels[ $type ] ?? $type,
+			'value'  => $value,
+			'target' => $this->describe_action_target( $meta, $row, $slug ),
 		];
+	}
+
+	/**
+	 * Says in full what one action row discounts, following the row's Target choice.
+	 *
+	 * The sentence carries its own label rather than leaving the panel to add one, because the
+	 * label has to change with the choice. A row targeting a category read as "Products: Shirts"
+	 * while the panel owned the wording, which names the wrong thing and invites the shop owner
+	 * to go looking for a product that does not exist.
+	 *
+	 * A row saved before the target field existed has no choice stored, and names products, which
+	 * is what it has always meant.
+	 *
+	 * @param array      $meta Flattened discount post meta.
+	 * @param int|string $row  Repeater row index.
+	 * @param string     $slug The plugin's meta key prefix.
+	 *
+	 * @return string The sentence, or an empty string when the row named nothing.
+	 */
+	private function describe_action_target( array $meta, $row, string $slug ): string {
+		$target_type = (string) $this->get_meta_row( $meta, $slug . '_discount_actions_target_type', $row );
+
+		if( DMFWC_Abstract_Action::TARGET_ALL === $target_type ) {
+			return __( 'All products', 'discount-master-for-woocommerce' );
+		}
+
+		if( DMFWC_Abstract_Action::TARGET_CATEGORIES === $target_type ) {
+			$categories = $this->format_id_list( $this->get_meta_row( $meta, $slug . '_discount_actions_product_categories', $row ), 'term' );
+
+			/* translators: %s: comma-separated product category names. */
+			return ( '' === $categories ) ? '' : sprintf( __( 'Categories: %s', 'discount-master-for-woocommerce' ), $categories );
+		}
+
+		if( DMFWC_Abstract_Action::TARGET_TAGS === $target_type ) {
+			$tags = $this->format_id_list( $this->get_meta_row( $meta, $slug . '_discount_actions_product_tags', $row ), 'term' );
+
+			/* translators: %s: comma-separated product tag names. */
+			return ( '' === $tags ) ? '' : sprintf( __( 'Tags: %s', 'discount-master-for-woocommerce' ), $tags );
+		}
+
+		$products = $this->format_id_list( $this->get_meta_row( $meta, $slug . '_discount_actions_products', $row ), 'product' );
+
+		/* translators: %s: comma-separated product names. */
+		return ( '' === $products ) ? '' : sprintf( __( 'Products: %s', 'discount-master-for-woocommerce' ), $products );
 	}
 
 	/**
@@ -3184,6 +3789,18 @@ class DMFWC_Admin {
 				$value = $this->format_id_list( $this->get_meta_row( $meta, $slug . '_discount_conditions_payment_gateways', $row ), 'slug' );
 
 				break;
+			}
+		}
+
+		if( '' !== $value && 'exclude' !== $include_exclude && in_array( $type, [ 'products', 'product-category', 'product-tag' ], true ) ) {
+			$match_mode = (string) $this->get_meta_row( $meta, $slug . '_discount_conditions_match_mode', $row );
+
+			if( 'any' === $match_mode || 'all' === $match_mode ) {
+				$qualifier = ( 'any' === $match_mode )
+					? __( 'any of', 'discount-master-for-woocommerce' )
+					: __( 'all of', 'discount-master-for-woocommerce' );
+
+				$value = $qualifier . ' ' . $value;
 			}
 		}
 
@@ -3402,10 +4019,11 @@ class DMFWC_Admin {
 			'cart-percentage-total'    => __( 'Percentage off cart total', 'discount-master-for-woocommerce' ),
 			'cart-fixed-total'         => __( 'Fixed amount off cart total', 'discount-master-for-woocommerce' ),
 			'bogo-percentage'          => __( 'Buy X get 1 at % off (BOGO)', 'discount-master-for-woocommerce' ),
-			'bogo-tiered'              => __( 'Tiered: Buy X get 1 at % off (BOGO)', 'discount-master-for-woocommerce' ),
+			'bogo-tiered'              => __( 'Tiered: Buy X get 1 at % or fixed amount off (BOGO)', 'discount-master-for-woocommerce' ),
 			'bogo-free'                => __( 'Buy X get 1 free (BOGO)', 'discount-master-for-woocommerce' ),
 			'bogo-cross-percentage'    => __( 'Buy X get Y at % off (mix and match)', 'discount-master-for-woocommerce' ),
 			'free-shipping'            => __( 'Free shipping', 'discount-master-for-woocommerce' ),
+			'shipping-flat'            => __( 'Flat shipping rate', 'discount-master-for-woocommerce' ),
 			'shipping-percentage'      => __( 'Percentage off shipping cost', 'discount-master-for-woocommerce' ),
 			'shipping-fixed'           => __( 'Fixed amount off shipping cost', 'discount-master-for-woocommerce' ),
 		];

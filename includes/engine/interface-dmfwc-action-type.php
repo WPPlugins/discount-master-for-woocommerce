@@ -46,7 +46,7 @@ interface DMFWC_Action_Type {
 	 *
 	 * @param int|string $key       Index of the action row being processed.
 	 * @param array      $form_data The full sanitized submitted form data.
-	 * @param string     $slug      The action slug (matches slug()).
+	 * @param string     $slug      The plugin's form field prefix, not the action slug.
 	 * @param array      $actions   The processed actions array to write into.
 	 *
 	 * @return void

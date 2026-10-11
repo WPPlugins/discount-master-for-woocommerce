@@ -130,9 +130,9 @@
     --pwp-info-bg: rgba(196, 208, 200, 0.08);
     --pwp-info-border: var(--pwp-line);
 
-    --pwp-font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    --pwp-font-serif: "Instrument Serif", serif;
-    --pwp-font-mono: "JetBrains Mono", Menlo, Consolas, monospace;
+    --pwp-font-sans: "Plus Jakarta Sans", sans-serif;
+    --pwp-font-serif: "Instrument Serif", sans-serif;
+    --pwp-font-mono: "JetBrains Mono", sans-serif;
 
     --pwp-text-xs: 12px;
     --pwp-text-sm: 13px;
@@ -1779,6 +1779,12 @@ body.pwp-app.pwp-theme-light #wpbody-content {
     border-radius: var(--pwp-radius-sm);
 }
 
+/* .pwp-field-group defaults to flex-direction: column with align-items: stretch,
+   which stretches a lone button child to the container's full width. */
+.pwp-app #export-settings-button {
+    align-self: flex-start;
+}
+
 .pwp-app .import-settings-wrapper input[type="file"] {
     display: none;
 }
@@ -2739,4 +2745,142 @@ body.pwp-app.pwp-theme-light select {
 
 body.pwp-modal-open {
     overflow: hidden;
+}
+
+
+/* ──────────────────────────────────────────────────────────────────────────
+   RTL
+
+   Keyed on [dir="rtl"], which language_attributes() puts on <html>, rather
+   than body.rtl: this stylesheet is also served on public pages where the
+   wp-admin body class does not exist. Every selector here is one step more
+   specific than the LTR rule it flips, so load order never decides the
+   outcome.
+
+   Only physical properties are listed. Rules already written with logical
+   properties (the toast container's inset-inline-end) need nothing.
+   ────────────────────────────────────────────────────────────────────────── */
+
+/* Core's RTL build moves the admin content gutter to the right edge, so the
+   padding the LTR rule zeroes is no longer the one that is set. Left as is,
+   it opens a 20px gap between the app and the admin menu. */
+[dir="rtl"] body.pwp-app #wpcontent {
+    padding-right: 0;
+}
+
+[dir="rtl"] .pwp-app pre {
+    border-right: 3px solid var(--pwp-moss);
+    border-left: 1px solid var(--pwp-line);
+}
+
+/* Settings sidebar: label text follows the reading direction and the active
+   marker moves to the edge the list is anchored to. */
+[dir="rtl"] .pwp-app .pwp-settings-nav-btn {
+    border-right: 2px solid transparent;
+    border-left: none;
+    text-align: right;
+}
+
+[dir="rtl"] .pwp-app .pwp-settings-nav-btn.active {
+    border-right-color: var(--pwp-moss);
+}
+
+[dir="rtl"] .pwp-app .pwp-summary-val {
+    text-align: left;
+}
+
+[dir="rtl"] .pwp-app .pwp-stat-unit {
+    margin-right: 2px;
+    margin-left: 0;
+}
+
+[dir="rtl"] .pwp-app .notice {
+    border-right: 4px solid var(--pwp-line-2);
+    border-left: 1px solid var(--pwp-line);
+}
+
+[dir="rtl"] .pwp-app .notice-success {
+    border-right-color: var(--pwp-moss);
+}
+
+[dir="rtl"] .pwp-app .notice-warning {
+    border-right-color: var(--pwp-amber);
+}
+
+[dir="rtl"] .pwp-app .notice-error,
+[dir="rtl"] .pwp-app .notice-error.persistent-error {
+    border-right-color: var(--pwp-rust);
+}
+
+[dir="rtl"] .pwp-app .notice-info {
+    border-right-color: var(--pwp-ink-2);
+}
+
+/* The file chooser is a button welded to a filename box. Which edge is welded
+   is the whole point, so both the radius and the dropped border swap sides. */
+[dir="rtl"] .pwp-app .import-settings-wrapper .pwp-field-group label {
+    border-radius: 0 var(--pwp-radius-md) var(--pwp-radius-md) 0;
+    border-right: 1px solid var(--pwp-line);
+    border-left: none;
+}
+
+[dir="rtl"] .pwp-app .import-settings-wrapper .file-name {
+    border-radius: var(--pwp-radius-md) 0 0 var(--pwp-radius-md);
+    border-right: none;
+    border-left: 1px solid var(--pwp-line);
+}
+
+[dir="rtl"] .pwp-app .pwp-switch-track::before {
+    right: 2px;
+    left: auto;
+}
+
+[dir="rtl"] .pwp-app .pwp-switch input[type="checkbox"]:checked ~ .pwp-switch-track::before {
+    transform: translateX(-16px);
+}
+
+[dir="rtl"] .pwp-app .pwp-data-table th {
+    text-align: right;
+}
+
+/* The rounded top corners of the header row are keyed on :first-child and
+   :last-child, which do not follow the text direction: in RTL the first cell
+   sits at the right edge and the last one at the left, so both radii land on
+   the inner edges and the two outer corners stay square against the rounded
+   panel behind them. Each rule takes the corner it should own and clears the
+   one it inherits. */
+[dir="rtl"] .pwp-app .pwp-data-table thead th:first-child {
+    border-top-right-radius: var(--pwp-radius);
+    border-top-left-radius: 0;
+}
+
+[dir="rtl"] .pwp-app .pwp-data-table thead th:last-child {
+    border-top-left-radius: var(--pwp-radius);
+    border-top-right-radius: 0;
+}
+
+[dir="rtl"] .pwp-app .pwp-menu-item {
+    text-align: right;
+}
+
+[dir="rtl"] .pwp-app .pwp-loading {
+    padding-right: 0;
+    padding-left: var(--pwp-space-10);
+}
+
+[dir="rtl"] .pwp-app .pwp-loading::after {
+    right: auto;
+    left: 14px;
+}
+
+/* The chevron is painted as a background image, so it does not follow the
+   text direction on its own; the 34px of padding cut for it has to move with
+   it. The !important matches the LTR rule it overrides. */
+[dir="rtl"] .pwp-app select {
+    background-position: left var(--pwp-space-2) center;
+}
+
+[dir="rtl"] .pwp-app.pwp-app select {
+    padding: 10px 14px 10px 34px;
+    background-position: left var(--pwp-space-2) center !important;
 }

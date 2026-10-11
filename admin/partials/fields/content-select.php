@@ -6,6 +6,22 @@ if( !defined( 'ABSPATH' ) ) {
 
 $values = isset( $args['value'] ) ? ( is_array( $args['value'] ) ? $args['value'] : [ $args['value'] ] ) : [];
 
+$has_pro_options = false;
+
+foreach( $args['options'] as $options_values ) {
+	if( !isset( $options_values['options'] ) || !is_array( $options_values['options'] ) ) {
+		continue;
+	}
+
+	foreach( $options_values['options'] as $_option_value ) {
+		if( !empty( $_option_value['disabled'] ) ) {
+			$has_pro_options = true;
+
+			break 2;
+		}
+	}
+}
+
 if( !empty( $args['options'] ) ) {
 	?>
 	<div class="pwp-field-group<?php echo !empty( $args['wrapper_class'] ) ? ' ' . esc_attr( $args['wrapper_class'] ) : ''; ?>">
@@ -70,6 +86,21 @@ if( !empty( $args['options'] ) ) {
 			?>
 			<div class="pwp-field-desc">
 				<?php echo wp_kses_post( $args['description'] ); ?>
+			</div>
+			<?php
+		}
+
+		if( true === $has_pro_options && !is_plugin_active( 'discount-master-for-woocommerce-pro/dmfwc-pro.php' ) ) {
+			?>
+			<div class="pwp-field-desc dmfwc-pro-hint">
+				<?php
+				printf(
+					/* translators: %1$s: opening anchor tag to the Pro product page, %2$s: closing anchor tag. */
+					esc_html__( 'The greyed out choices are part of %1$sDiscount Master for WooCommerce Pro%2$s.', 'discount-master-for-woocommerce' ),
+					'<a href="https://precisionwp.net/product/discount-master-for-woocommerce/" target="_blank">',
+					'</a>'
+				);
+				?>
 			</div>
 			<?php
 		}

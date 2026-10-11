@@ -1,20 +1,22 @@
 === Discount Master - Dynamic Pricing & Discount Rules for WooCommerce ===
 Contributors: precisionwp
-Tags: woocommerce, discount, coupons, pricing, dynamic pricing
+Tags: woocommerce, bulk-discount, coupons, tiered-pricing, dynamic pricing
 Tested up to: 7.1
 Requires at least: 5.3
 Requires PHP: 7.4
-Stable tag: 2.2.0
+Stable tag: 2.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Text Domain: discount-master-for-woocommerce
 Domain Path: /languages
 
-WooCommerce dynamic pricing and discounts: bulk, tiered, BOGO, role-based, and scheduled - all in one plugin.
+WooCommerce dynamic pricing and discounts: bulk discount, tiered pricing, BOGO, role-based pricing and scheduled discounts, all in one plugin.
 
 == Description ==
 
 Discount Master runs automatic, rule-based discounts and dynamic pricing, no coupon codes required.
+
+**Requires WooCommerce.** This is an extension for WooCommerce, not a standalone plugin. WooCommerce 7.8 or newer must be installed and active. Tested up to WooCommerce 11.1.
 
 - **No custom code**: Bulk discounts, tiered pricing, BOGO deals, and role-based wholesale pricing, all from one rules engine.
 - **Full control**: Drag-and-drop rule priority with AND/OR conditions, so overlapping discounts behave exactly as you intend.
@@ -26,6 +28,9 @@ Discount Master runs automatic, rule-based discounts and dynamic pricing, no cou
 * **Bulk Discounts**: Set up volume or quantity-based discounts to encourage larger purchases.
 * **Cart-Based Discounts**: Provide discounts based on cart total, item quantity, or specific products in the cart.
 * **Product-Specific Discounts**: Assign unique discounts to individual products or variations.
+* **Fixed Price Lists**: Set a product's price to a flat amount rather than a discount off it, for member and wholesale pricing where the price is the same whatever the product normally costs.
+* **Shipping Discounts**: Give free shipping, or charge one flat rate instead of the calculated cost, on the methods you choose.
+* **Discount Limits**: Cap what any rule may take off, and set a floor under the price it may leave, so a generous rule cannot run away with your margin.
 * **Category Discounts**: Apply discounts to entire product categories to promote specific collections.
 * **BOGO Deals**: Create "Buy X, Get 1" offers with flexible quantity thresholds, not just strict one-for-one. Tiered BOGO deals, and deals that run across two different products such as "buy 2 shirts, get a pair of jeans at 10% off", are available in [Discount Master for WooCommerce Pro](https://precisionwp.net/product/discount-master-for-woocommerce/).
 * **User Role-Based Discounts**: Customize pricing for different user roles, such as wholesale customers or subscribers. Pro unlocks more targeting, including specific users, purchase history, and coupon usage.
@@ -71,6 +76,10 @@ Discount Master for WooCommerce integrates seamlessly with WooCommerce and is co
 
 == Installation ==
 
+**Install WooCommerce First**
+
+* Discount Master is an extension for WooCommerce. Install and activate WooCommerce 7.8 or newer before you start. Without it, Discount Master cannot be activated.
+
 **Download the Plugin**
 
 * Obtain the Discount Master for WooCommerce plugin .zip file from the official website or WordPress plugin repository.
@@ -91,7 +100,7 @@ Discount Master for WooCommerce integrates seamlessly with WooCommerce and is co
 
 = Can I set up multiple discount rules simultaneously? =
 
-Yes, Discount Master for WooCommerce allows you to create and manage multiple discount rules concurrently, each with its own set of conditions and priorities.
+Yes, Discount Master for WooCommerce allows you to create and manage multiple discount rules concurrently, each with its own set of conditions.
 
 = Does Discount Master for WooCommerce support discounts for specific user roles? =
 
@@ -103,7 +112,9 @@ Yes, you can set start and end dates for each discount rule, enabling automated 
 
 = How does Discount Master for WooCommerce handle overlapping discount rules? =
 
-Discount Master for WooCommerce allows you to set priorities for each discount rule. In cases where multiple rules apply, the rule with the highest priority will take precedence.
+Rules are checked in the order they appear on the Discounts screen, top first. The Priority column shows that order, and you change it by dragging a rule up or down with its Move handle.
+
+By default every matching rule applies, one after the other. If you want a rule to be the last word, tick "Stop processing other rules after this one applies" on it: once it applies, the rules below it are skipped.
 
 = Can I exclude certain products from a discount rule? =
 
@@ -203,10 +214,39 @@ Unlock all Pro features with Discount Master for WooCommerce Pro.
 
 1. Dashboard
 2. Discounts
-3. Settings
-4. Tools
+3. Discounts - Add a discount
+4. Discounts - Discount actions
+5. Discounts - Discount conditions
+6. Discounts - Discount display
+7. Settings
+8. Tools
 
 == Changelog ==
+
+= 2.3.0 =
+
+* Added: A tier in a "Buy X, get 1 at a discount" rule can now take a set amount off instead of a percentage, so you can offer "Buy 3, get 1 at 5.00 off" without working out what that is as a percentage and redoing it every time a price changes. Each tier carries its own choice, so one rule can mix the two. Rules you already have keep charging exactly what they charge now.
+* Added: Product actions now have a Target box, so an action can discount all products, the products you pick, whole product categories, or products carrying chosen tags. A category or tag target covers products you add later, so you no longer have to edit the rule every time your catalogue changes. Rules you already have keep discounting exactly the products they discount now.
+* Added: A "Test this rule" panel at the bottom of a discount's Conditions tab. Pick any product and see, condition by condition, whether the rule picks it up, before you save. Conditions that depend on the cart, on the shopper, or on how they arrived are listed but left unanswered, because there is no real cart to read them against, and the panel tells you how many it left out.
+* Added: A Priority column in the discounts list, so you can read the running order off the screen instead of counting rows. When two discounts could both apply, the one higher up the list wins.
+* Added: A Match choice on the Select products, Product categories and Product tags conditions: any of the things you picked, or all of them. Picking three categories used to mean a product had to be filed under all three at once, which is almost never what anyone means. Rules you already have keep working exactly as they do today, and the field opens on the setting that matches their current behaviour, so nothing changes until you change it yourself.
+* Added: A line under any list that has greyed-out "(PRO)" entries in it, saying where those entries come from and linking to the Pro version. Before, a greyed-out entry could not be clicked and there was nothing to click instead.
+* Added: A "Set product price to a fixed amount" action. Type one price, pick your products, and they sell at that price whatever they normally cost, which is what a member or wholesale price list needs. Anything already cheaper than the price you typed is left alone, so it can never put a price up.
+* Added: A "Flat shipping rate" action. Charge one set amount for shipping instead of the calculated cost, for example 5.00 to anywhere. You can limit it to chosen shipping methods, and any rate that already costs less is left alone. If another rule gives free shipping on the same order, free still wins.
+* Added: Maximum discount and minimum price boxes at the top of the Actions tab, for putting a ceiling under a generous rule. Maximum discount is the most the rule may take off, per item for product actions and per cart for cart actions. Minimum price is the lowest it may sell an item for. Both are optional and both start empty, so nothing changes on the rules you already have. Note that leaving a box empty is not the same as typing 0 in it: empty means no limit, and 0 means the rule may take nothing off at all.
+* Fixed: Discounts could be created, edited, activated and deleted by anyone allowed to write a post on your site, which on a standard WordPress setup includes Authors and Contributors. Managing discounts now needs the same permission as managing WooCommerce coupons, so administrators and shop managers keep full access and nobody else has it. If you had deliberately given an author or an editor access to the discounts screen, give them the Shop Manager role to keep it.
+* Fixed: Picking a variable product in an action discounted nothing, because a cart line holds the size or colour the shopper chose rather than the product itself. Picking the product now covers every one of its variations. If you worked around this by listing the variations one by one, those rules still work as they did.
+* Fixed: The category and tag pickers could not show you everything you searched for. A search matching more than ten categories listed the first ten with no way to reach the rest, and on other stores it offered page numbers that came back empty. The page numbers now match what you searched for.
+* Fixed: Rules using the Product categories or Product tags condition ignored variable products. A rule limited to a category never fired on them, which is the half you would have noticed, and a rule written to keep a category out never held it back, which is the half that costs money. Both now read the product the shopper is looking at rather than the size or colour they picked. Worth checking any rule that excludes a category, because it will now start excluding variable products the way it always said it did.
+* Fixed: Product feed manager integration.
+* Fixed: Pagination on the shop, product categories, and other pages using WordPress's page-number links could come out blank. This did not affect discounts, prices, or anything else the plugin controls.
+* Fixed: Dragging a rule into a new position while looking at any page other than the first scrambled your rule order. The rules on that page were renumbered starting from 1, colliding with the rules on page 1, which silently changed which discount wins on your products. The same happened while a search was active. Dragging now counts from the right place, and is switched off while you are searching, with a note saying to clear the search first. Worth looking over your rule order if you have ever reordered rules on page two or later.
+* Fixed: When a discount refused to save, the only clue was a message in the corner of the screen naming the problem but not where it was, and the save gave up at the first problem it found. Every field is now checked in one go, each problem is written next to the field it belongs to, and the editor takes you to the first one.
+* Fixed: A setting the plugin did not recognise was quietly thrown away, and the screen still said everything had been saved. It now tells you which setting was left alone and opens the panel it sits on.
+* Fixed: When one rule held two product actions, the cart could name the wrong one. A rule with both "50% off" and "1.00 off" charged the 1.00 off, correctly, but the line said "50% off". Only one product action ever applies to a product, and the cart now names the one that did. Prices are unchanged, only the wording is. If you have a rule with two product actions in it and you meant them to add up, put them in two separate rules instead.
+* Tweak: The amount box on an action now says what that action actually wants. It used to say "Discount amount" whichever action you picked, so a percentage action asked for an amount, and "Set product price to a fixed amount" asked for a discount when what it takes is the selling price. It now reads "Discount percentage", "New price" or "Shipping rate" as appropriate, with a line underneath explaining what to type.
+* Tweak: Every discount rule is now read by the same code that applies it, instead of by a separate copy that could fall out of step with it. Your existing rules are unchanged and nothing needs re-saving.
+* Updated: If you use the Pro add-on, update both plugins together. This version needs Discount Master for WooCommerce Pro 2.3.0 or newer, and if an older one is installed you get a notice on your dashboard saying so. Until you update Pro, rules that use a Pro condition ignore that condition, which can hand a discount to shoppers it was meant to exclude.
 
 = 2.2.0 =
 
@@ -221,102 +261,23 @@ Unlock all Pro features with Discount Master for WooCommerce Pro.
 
 = 2.1.0 =
 
-* Fixed: A discount set to apply only in the "Locations not covered by your other zones" shipping zone was saved without that restriction, so it applied in every zone instead. The zone is now kept, and a rule aimed at it applies only there. Worth checking any rule you set up that way: it will now hold back where it used to give the discount away.
 * Added: Optional integration with Product Catalog Feed by PixelYourSite. Switch it on under Settings > Pricing and your discounted prices are written into every feed it generates, for every provider it supports, so a shopper sees the same price in your Google, Facebook, Pinterest, or TikTok listing as they do on your site. Nothing needs remapping in the feed itself. You can choose where the discounted price goes: the sale price, which is the usual choice and gives you the crossed out price in Google and Facebook, or the price, which shows the discounted figure as the only price with no sale badge. A product you discount is also sent with no sale dates on it, so an old or upcoming sale schedule left on the product cannot knock your discounted price back out of the feed. If you also run WooCommerce Dynamic Pricing & Discounts, Discount Master leaves your feeds to that plugin, because Product Catalog Feed already prices them through it and using both would put a price in your feed that has been discounted twice over. You get a note in Discount Master when that happens, so you can pick which of the two prices your feeds. Off by default, and your feeds only change when they are next generated. Only rules that can be worked out from the product on its own are included: rules that depend on the cart, the visitor, or the page they arrived from are left out, as are rules hidden on the single product page.
 * Added: Optional integration with Product Feed Manager for WooCommerce by RexTheme. Switch it on under Settings > Pricing and your discounted prices are written into the sale price and the current price of every feed it generates, for every merchant it supports, including Google Shopping, Facebook, Bing, and Pinterest. The regular price is left alone, so your feed still shows what the product costs without the discount. Check your feed includes a Sale Price attribute - Product Feed Manager only writes out the attributes you have mapped, and most of its templates map Regular Price but not Sale Price until you add it. You also get three new options in the feed's attribute list, under a Discount Master heading: Price, Price Include Tax, and Price Exclude Tax. Pick one of those when your channel has no sale price of its own, or when you want the discounted figure somewhere else in the feed. Off by default, and your feeds only change when they are next generated. The same rules apply as for Product Catalog Feed: only discounts that can be worked out from the product on its own are included. Variable products are discounted through the variation the feed prices them from - the default one, or the cheapest where no default is set - and grouped products through the cheapest product in the group. Composite and bundled products are left at their usual feed price, because their price is added up from the parts they are built from rather than taken from any one product.
 * Added: The Mini Cart drawer now shows a savings row under its Subtotal. It counts your product discounts only, because a subtotal never includes cart-level discounts and quoting the full figure there would not add up against the number beside it. The full figure still appears at the cart and at checkout.
 * Added: Saving a new discount while the "Activate discount" switch is off now asks you to confirm first, so a rule cannot be filed away inactive by accident and quietly never run. You get three choices: activate it and save, save it as inactive, or go back to editing. The reminder only appears when you create a discount, never when you edit one, so a rule you are deliberately keeping switched off can be saved again without being asked every time.
+* Fixed: A discount set to apply only in the "Locations not covered by your other zones" shipping zone was saved without that restriction, so it applied in every zone instead. The zone is now kept, and a rule aimed at it applies only there. Worth checking any rule you set up that way: it will now hold back where it used to give the discount away.
 * Fixed: The "You saved", crossed-out total and crossed-out subtotal rows now appear on the block-based cart and checkout. They previously only showed on the classic shortcode cart and checkout, so a store using the newer blocks got the discounted price with nothing to explain it. Discounts themselves always applied correctly on both. On the blocks the two crossed-out figures are shown as their own rows, "Total before discount" and "Subtotal before discount", because the blocks do not allow anything to be added to the total and subtotal lines themselves.
 * Fixed: If a discount's settings failed to load when you opened it for editing, the error arrived as a browser popup that froze the page until you clicked it away. It now appears as a notification in the corner of the screen, matching every other message in the plugin.
 
-= 2.0.0 =
+Earlier releases are listed in changelog.txt, included with the plugin.
 
-- Redesign release: Brand-new dark-theme admin UI with the "moss" accent palette across the Dashboard.
-* Added: Declared compatibility with WooCommerce High-Performance Order Storage (HPOS). The plugin works with either storage mode.
-* Added: Declared compatibility with the WooCommerce Cart & Checkout Blocks.
-* Added: New "Discount Master - applied discounts" metabox on the Edit Order screen. Replaces the small sidebar panel and shows the full rule behind every discount that fired on the order: its actions, conditions, schedule, which items it discounted, and a working link to the discount editor. Tells you when a rule has been edited since the order was placed.
-* Added: Every order line now records how much it saved, shown beside the item in the applied-discounts metabox.
-* Added: A new "URL & traffic source" condition group, so a rule can target how the shopper reached your store. Four conditions: campaign parameter (utm_source, utm_campaign, gclid, and the like), landing page URL, visited a page, and referring site. Example: give 10% off to everyone who arrived from a Facebook ad, or to anyone who has been to your size-guide page.
-* Added: Each URL condition compares with contains, is exactly, starts with, ends with, is one of, matches regex, has any value, and the negative of each. Matching is case-insensitive.
-* Added: A new "Attribution" section on the Settings tab, controlling how the URL conditions credit a visit. Choose first touch (the visit that first brought the shopper to your store) or last touch (their most recent one), and how long a visit stays eligible - from the browser session only, up to a year, with 30 days as the default. Both settings apply immediately, without clearing your page cache.
-* Added: The URL conditions store the visitor's landing page, campaign parameters, referring site, and visited pages in a first-party cookie named dmfwc_attribution, so the rule can still see them later, on the cart or checkout page. The cookie is written in the visitor's own browser and never sent to us or to anyone else; it holds no name, email, or IP address, and it expires with your attribution window. It is only set if one of your active rules actually uses a URL condition - stores that do not use the feature get no cookie at all. See the FAQ for what to put in your cookie notice.
-* Added: A one-off notice on the plugin's own dashboard, after two weeks of use, asking for a WordPress.org review. It can be snoozed or dismissed for good, and never appears on other admin screens.
-* Added: New "Products already on sale" setting - choose whether a discount applies to products that are already on sale. Set it per discount or store-wide under Settings - Pricing.
-* Added: Settings field to show the extra discount in cart including/excluding vat depending on the store settings.
-* Fixed: Products on sale showed one price on the shop page and a lower one in the cart. Both now match.
-* Fixed: Editing a saved discount left the "Number of distinct products in cart" condition's comparison and value boxes blank, and saving again wrote those blanks back over the rule.
-* Fixed: Product discounts shown to the customer were recorded on the order without a discount ID, so they could not be traced back to the rule that created them. The ID is now always recorded, on every order placed from this version onwards.
-* Fixed: On the Edit Order screen, a rule that gave a free gift (Pro) listed no items, because the gift line was not linked back to it. Gifts are now listed under the rule that added them and marked as gifts.
-* Fixed: Savings were not recorded on stores using the block-based checkout, which left the "You saved $X" line out of order emails, the applied-discounts panel on the Edit Order screen empty, and the dashboard savings totals reading zero.
-* Fixed: A product in the cart kept showing its "Discount" label after the rule was edited to no longer apply to that product. The price was already correct; only the label was left behind. Labels are now rebuilt every time the cart is recalculated, so they always match the rules currently in force - and an out-of-date label can no longer be carried onto an order.
-* Fixed: Discounts using a "URL & traffic source" condition did not apply on the page the visitor landed on. A shopper clicking a campaign link saw the regular price on that first page, and the discount only appeared once they moved to another page. The landing page now applies the discount straight away.
-* Fixed: A "Landing page URL" or "Visited a page" condition never matched when the full web address was pasted into it, because these conditions compare the page path only. Pasting a full address now stores it as a path automatically, and the field shows an example of the format it expects. Existing rules pick this up the next time they are saved.
-* Fixed: On the Edit Order screen, the applied-discounts panel listed shipping methods as internal codes such as "1:flat_rate:2". They now read with the same names the discount editor shows.
-* Fixed: On the Edit Order screen, the applied-discounts panel showed schedule dates in a fixed format and ignored the store's timezone, so a rule scheduled for 15:00 could be listed at 18:00. Dates now follow the store's date, time, and timezone settings, and the schedule is easier to read.
-* Fixed: "Total saved on this order" showed zero on orders whose only discount was free shipping, because the waived shipping cost was never counted. It is now included in the order savings and in the savings reports. Orders placed before this version keep their recorded amount.
-* Updated: All Dashicons replaced with Lucide inline SVGs across the admin interface (PHP templates, JS, CSS).
-- Updated: Translation template.
+== Upgrade Notice ==
 
-= 1.1.2 =
+= 2.3.0 =
+Managing discounts now needs the same permission as managing WooCommerce coupons. Authors and Contributors lose access to the discounts screen. If you had deliberately given someone access, give them the Shop Manager role to keep it. Rules using the Product categories or Product tags condition now cover variable products, which is what they always said they did, so look over any rule that excludes a category. Dragging a rule into a new position on page two or later used to renumber that page starting from 1, which silently changed which discount wins; check your rule order if you have ever reordered rules on a page other than the first. Using the Pro add-on? Update it to 2.3.0 at the same time, or rules using a Pro condition will ignore that condition.
 
-* Fixed: Plugin icon in plugins list
+= 2.2.0 =
+Three switches on a discount's Display tab could not be kept switched off in earlier versions, so they may have been turned back on without you knowing. Look over any rule where you had turned off "Show Bulk Discount Table", "Show discount action as cart item meta" or "Show discount action as order meta".
 
-= 1.1.1 =
-
-* Fixed: Plugin icon
-* Updated: flatpickr library
-
-= 1.1.0 =
-
-* Added: BOGO (Buy X Get 1) discount type with flexible quantities
-* Added: free shipping discount action with per-method selection
-* Added: user login status targeting (show discounts only to logged-in or guest customers)
-* Added: cart quantity and distinct item conditions
-* Added: AND/OR logic toggle for combining multiple conditions
-* Added: duplicate discount button for quick rule creation
-* Added: internal notes field for admin reference
-* Added: discount rules search & filter in the list
-* Added: "You saved $X" summary in customer order emails
-* Added: bulk discount table display on product pages
-* Added: security checks to admin handlers
-* Updated: flatpickr library
-* Updated: sortable library
-* Fixed: discount conditions not evaluating correctly for cart-level actions
-* Fixed: cart/order total display issues
-* Fixed: discounts not applying on frontend in some cases
-* Fixed: pricing display for product variations
-* Fixed: date/timezone comparison issues
-* Fixed: XSS vulnerabilities in admin interface
-* Tweak: Optimized database queries for faster discount processing
-* Tweak: admin interface with better status badges (Active, Inactive, Scheduled, Expired) and colors
-* Tweak: discount rules with stop-processing flag to prevent rule stacking
-
-= 1.0.4 =
-
-* Updated: Translations template.
-* Fixed: Issue with Pro plugin crashing & better Pro support.
-* Fixed: Fee calculation fix.
-
-= 1.0.3 =
-
-* Updated: Plugin logo.
-* Fixed: Discounts not working in some cases due to post not being passed correctly.
-* Tweak: Redirect to discounts page after saving a new discount for better UX.
-
-= 1.0.2 =
-
-* Added: More discount options, available in PRO.
-* Fixed: Populate discount function.
-* Fixed: Delete discounts.
-* Fixed: Improved kses - fixed pagination results #.
-* Fixed: Dropdown results scrollbar.
-* Tweak: Better integration with PRO plugin.
-* Tweak: Improved products search, first search by SKU.
-
-= 1.0.1 =
-
-* Fixed: visibility issue with pagination, products field, and better escaping.
-
-= 1.0.0 =
-
-* First version
+= 2.1.0 =
+A discount limited to the "Locations not covered by your other zones" shipping zone used to apply in every zone. It now applies only where you set it, so check any rule you set up that way.

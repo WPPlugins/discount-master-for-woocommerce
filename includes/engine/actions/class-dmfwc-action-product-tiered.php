@@ -50,8 +50,59 @@ final class DMFWC_Action_Product_Tiered extends DMFWC_Abstract_Action implements
 	/**
 	 * {@inheritDoc}
 	 */
+	public function parse( $key, array $form_data, string $slug, array &$actions ): void {
+		$tier_min_qty_raw = $form_data[ $slug . '_discount_actions_tier_min_qty' ][ $key ] ?? [];
+		$tier_type_raw    = $form_data[ $slug . '_discount_actions_tier_type' ][ $key ] ?? [];
+		$tier_amount_raw  = $form_data[ $slug . '_discount_actions_tier_amount' ][ $key ] ?? [];
+		$target_keys      = $this->read_target_keys( $key, $form_data, $slug );
+
+		if ( empty( $target_keys ) ) {
+			return;
+		}
+
+		$tier_min_qty = is_array( $tier_min_qty_raw ) ? $tier_min_qty_raw : [];
+		$tier_type    = is_array( $tier_type_raw ) ? $tier_type_raw : [];
+		$tier_amount  = is_array( $tier_amount_raw ) ? $tier_amount_raw : [];
+
+		$tiers = [];
+
+		foreach ( $tier_min_qty as $t => $min_qty ) {
+			if ( ! empty( $min_qty ) && isset( $tier_amount[ $t ] ) && '' !== $tier_amount[ $t ] ) {
+				$tiers[] = [
+					'min_qty' => max( 1, intval( $min_qty ) ),
+					'type'    => sanitize_key( $tier_type[ $t ] ?? 'percentage' ),
+					'amount'  => (float) $tier_amount[ $t ],
+				];
+			}
+		}
+
+		if ( empty( $tiers ) ) {
+			return;
+		}
+
+		usort(
+			$tiers,
+			static function ( array $a, array $b ): int {
+				return $a['min_qty'] <=> $b['min_qty'];
+			}
+		);
+
+		if ( ! isset( $actions['product-tiered'] ) ) {
+			$actions['product-tiered'] = [];
+		}
+
+		foreach ( $target_keys as $entry_key ) {
+			$actions['product-tiered'][ $entry_key ] = [
+				'tiers' => $tiers,
+			];
+		}
+	}
+
+	/**
+	 * {@inheritDoc}
+	 */
 	public function apply_to_item( array $action_data, DMFWC_Item_Context $context ): ?float {
-		$tier_data = $action_data['all'] ?? $action_data[ $context->product_id ] ?? null;
+		$tier_data = $this->scope_for_item( $action_data, $context );
 
 		if ( null === $tier_data || empty( $tier_data['tiers'] ) ) {
 			return null;

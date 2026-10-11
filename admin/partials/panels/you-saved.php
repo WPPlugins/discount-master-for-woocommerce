@@ -54,7 +54,7 @@ $you_saved_activated = get_option( DMFWC::$DMFWC_PLUGIN_SLUG . '_you_saved_activ
 					'wrapper_class' => 'switch',
 					'label'         => esc_html__( 'Round', 'discount-master-for-woocommerce' ),
 					'checked'       => get_option( DMFWC::$DMFWC_PLUGIN_SLUG . '_you_saved_round' ),
-					'description'   => esc_html__('Rounded up to the next highest integer', 'discount-master-for-woocommerce'),
+					'description'   => esc_html__( 'Rounded up to the next highest integer', 'discount-master-for-woocommerce' ),
 				];
 
 				DMFWC_Admin::render_field( $args );

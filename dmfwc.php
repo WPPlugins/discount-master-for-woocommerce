@@ -6,7 +6,7 @@
  * registers the activation and deactivation functions, and defines a function
  * that starts the plugin.
  * @package           Discount Master for WooCommerce
- * @version           2.2.0
+ * @version           2.3.0
  * @author            PrecisionWP
  * @copyright         PrecisionWP
  * @license           GPL-2.0-or-later
@@ -15,9 +15,11 @@
  * Requires Plugins: woocommerce
  * Plugin URI: https://precisionwp.net/product/discount-master-for-woocommerce/
  * Description: WooCommerce dynamic pricing and discounts: bulk, tiered, BOGO, role-based, and scheduled - all in one plugin.
- * Version: 2.2.0
+ * Version: 2.3.0
  * Requires at least: 5.3
  * Requires PHP: 7.4
+ * WC requires at least: 7.8
+ * WC tested up to: 11.1
  * Author: PrecisionWP
  * Author URI: https://precisionwp.net/
  * License: GPL-2.0+
@@ -95,6 +97,61 @@ require plugin_dir_path( __FILE__ ) . 'includes/class-dmfwc-autoloader.php';
  * admin-specific hooks, and public-facing site hooks.
  */
 require plugin_dir_path( __FILE__ ) . 'includes/class-dmfwc.php';
+
+/**
+ * The oldest PRO build that reads its own condition rows.
+ *
+ * Up to 2.2.0 this plugin carried a parser for every PRO condition type as well as its own, and
+ * PRO only scored the rows it was handed. From 2.3.0 each condition type both reads and scores
+ * its own rows, so a PRO older than this registers handlers that read nothing: its conditions
+ * would be missing from every rule, and a rule meant to be limited by them would apply to
+ * everyone. Checked the opposite way round to PRO's own DMFWC_PRO_MIN_FREE_VERSION gate.
+ */
+define( 'DMFWC_MIN_PRO_VERSION', '2.3.0' );
+
+/**
+ * The version of the active PRO add-on, or an empty string when it is not active.
+ *
+ * @return string
+ */
+function dmfwc_pro_version(): string {
+	if( !class_exists( 'DMFWC_Pro' ) || !isset( DMFWC_Pro::$DMFWC_PRO_PLUGIN_VERSION ) ) {
+		return '';
+	}
+
+	return (string) DMFWC_Pro::$DMFWC_PRO_PLUGIN_VERSION;
+}
+
+/**
+ * Warns when the active PRO add-on is too old to read its own conditions.
+ *
+ * @return void
+ */
+function dmfwc_pro_version_notice(): void {
+	$pro_version = dmfwc_pro_version();
+
+	if( '' === $pro_version || version_compare( $pro_version, DMFWC_MIN_PRO_VERSION, '>=' ) ) {
+		return;
+	}
+
+	if( !current_user_can( 'manage_woocommerce' ) ) {
+		return;
+	}
+
+	printf(
+		'<div class="notice notice-error"><p>%s</p></div>',
+		esc_html(
+			sprintf(
+				/* translators: 1: minimum required version of the Pro add-on, 2: version of the Pro add-on currently installed. */
+				__( 'Discount Master for WooCommerce needs Discount Master for WooCommerce Pro version %1$s or later, but version %2$s is installed. Please update Pro: until you do, discount rules that use Pro conditions ignore those conditions and can apply to orders they were meant to exclude.', 'discount-master-for-woocommerce' ),
+				DMFWC_MIN_PRO_VERSION,
+				$pro_version
+			)
+		)
+	);
+}
+
+add_action( 'admin_notices', 'dmfwc_pro_version_notice' );
 
 /**
  * Begins execution of the plugin.

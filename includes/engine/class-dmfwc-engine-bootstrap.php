@@ -82,12 +82,21 @@ final class DMFWC_Engine_Bootstrap {
 		self::$conditions->register( new DMFWC_Condition_Url_Visited() );
 		self::$conditions->register( new DMFWC_Condition_Url_Referrer() );
 
+		self::$actions->register( new DMFWC_Action_Product_Price() );
 		self::$actions->register( new DMFWC_Action_Product_Fixed() );
 		self::$actions->register( new DMFWC_Action_Product_Percentage() );
 		self::$actions->register( new DMFWC_Action_Bogo_Percentage() );
 		self::$actions->register( new DMFWC_Action_Bogo_Tiered() );
 		self::$actions->register( new DMFWC_Action_Bogo_Free() );
 		self::$actions->register( new DMFWC_Action_Product_Tiered() );
+		self::$actions->register( new DMFWC_Action_Cart_Percentage_Subtotal() );
+		self::$actions->register( new DMFWC_Action_Cart_Fixed_Subtotal() );
+		self::$actions->register( new DMFWC_Action_Cart_Percentage_Total() );
+		self::$actions->register( new DMFWC_Action_Cart_Fixed_Total() );
+		self::$actions->register( new DMFWC_Action_Free_Shipping() );
+		self::$actions->register( new DMFWC_Action_Shipping_Percentage() );
+		self::$actions->register( new DMFWC_Action_Shipping_Fixed() );
+		self::$actions->register( new DMFWC_Action_Shipping_Flat() );
 
 		/**
 		 * Fires after built-in condition handlers are registered.

@@ -40,15 +40,37 @@ final class DMFWC_Action_Product_Fixed extends DMFWC_Abstract_Action implements 
 	/**
 	 * {@inheritDoc}
 	 */
+	public function parse( $key, array $form_data, string $slug, array &$actions ): void {
+		$amount      = $form_data[ $slug . '_discount_actions_amount' ][ $key ] ?? '';
+		$target_keys = $this->read_target_keys( $key, $form_data, $slug );
+
+		if ( '' === $amount || empty( $target_keys ) ) {
+			return;
+		}
+
+		$action_slug = $this->slug();
+
+		if ( ! isset( $actions[ $action_slug ] ) ) {
+			$actions[ $action_slug ] = [];
+		}
+
+		foreach ( $target_keys as $entry_key ) {
+			$actions[ $action_slug ][ $entry_key ] = [
+				'amount' => (float) $amount,
+			];
+		}
+	}
+
+	/**
+	 * {@inheritDoc}
+	 */
 	public function apply_to_item( array $action_data, DMFWC_Item_Context $context ): ?float {
-		if ( isset( $action_data['all'] ) ) {
-			return max( 0, $context->current_price - $action_data['all']['amount'] );
+		$entry = $this->scope_for_item( $action_data, $context );
+
+		if ( null === $entry || ! isset( $entry['amount'] ) ) {
+			return null;
 		}
 
-		if ( isset( $action_data[ $context->product_id ] ) ) {
-			return max( 0, $context->current_price - $action_data[ $context->product_id ]['amount'] );
-		}
-
-		return null;
+		return max( 0, $context->current_price - $entry['amount'] );
 	}
 }
