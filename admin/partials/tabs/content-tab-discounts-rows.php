@@ -82,116 +82,7 @@ if( !empty( $discounts ) ) {
 
             <td class="d-discount-action" data-label="<?php echo esc_attr__( 'Discount action', 'discount-master-for-woocommerce' ); ?>">
 				<?php
-				$actions          = [];
-				$discount_actions = maybe_unserialize( $discount_meta[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_actions' ][0] ?? [] );
-
-				if( !empty( $discount_actions ) ) {
-					foreach( $discount_actions as $discount_actions_key => $discount_action ) {
-						if( empty( $discount_actions_key ) ) {
-							continue;
-						}
-
-						$discount_action_amount = maybe_unserialize( $discount_meta[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_actions_amount' ][0] ?? [] );
-						$discount_action_amount = $discount_action_amount[ $discount_actions_key ] ?? '';
-
-						if( 'product-fixed' === $discount_action ) {
-							$actions['product-fixed'] = '<strong>' . __( 'Fixed amount off product price', 'discount-master-for-woocommerce' ) . '</strong>: ' . wc_price( $discount_action_amount );
-						} elseif ( 'product-percentage' === $discount_action ) {
-							$actions['product-percentage'] = '<strong>' . __( 'Percentage off product price', 'discount-master-for-woocommerce' ) . '</strong>: ' . $discount_action_amount . '%';
-						} elseif ( 'cart-fixed-subtotal' === $discount_action ) {
-							$actions['cart-fixed-subtotal'] = '<strong>' . __( 'Fixed amount off cart subtotal', 'discount-master-for-woocommerce' ) . '</strong>: ' . wc_price( $discount_action_amount );
-						} elseif ( 'cart-percentage-subtotal' === $discount_action ) {
-							$actions['cart-percentage-subtotal'] = '<strong>' . __( 'Percentage off cart subtotal', 'discount-master-for-woocommerce' ) . '</strong>: ' . $discount_action_amount . '%';
-						} elseif ( 'cart-fixed-total' === $discount_action ) {
-							$actions['cart-fixed-total'] = '<strong>' . __( 'Fixed amount off cart total', 'discount-master-for-woocommerce' ) . '</strong>: ' . wc_price( $discount_action_amount );
-						} elseif ( 'cart-percentage-total' === $discount_action ) {
-							$actions['cart-percentage-total'] = '<strong>' . __( 'Percentage off cart total', 'discount-master-for-woocommerce' ) . '</strong>: ' . $discount_action_amount . '%';
-						} elseif ( 'shipping-fixed' === $discount_action ) {
-							$actions['shipping-fixed'] = '<strong>' . __( 'Fixed amount off shipping cost', 'discount-master-for-woocommerce' ) . '</strong>: ' . wc_price( $discount_action_amount );
-						} elseif ( 'shipping-percentage' === $discount_action ) {
-							$actions['shipping-percentage'] = '<strong>' . __( 'Percentage off shipping cost', 'discount-master-for-woocommerce' ) . '</strong>: ' . $discount_action_amount . '%';
-						} elseif ( 'free-shipping' === $discount_action ) {
-							$actions['free-shipping'] = '<strong>' . __( 'Free shipping', 'discount-master-for-woocommerce' ) . '</strong>';
-						} elseif ( 'shipping-flat' === $discount_action ) {
-							$actions['shipping-flat'] = '<strong>' . __( 'Flat shipping rate', 'discount-master-for-woocommerce' ) . '</strong>: ' . wc_price( $discount_action_amount );
-						} elseif ( 'bogo-percentage' === $discount_action ) {
-							$discount_action_bogo_qty   = maybe_unserialize( $discount_meta[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_actions_bogo_quantity' ][0] ?? [] );
-							$discount_action_bogo_qty   = $discount_action_bogo_qty[ $discount_actions_key ] ?? '';
-							$actions['bogo-percentage'] = '<strong>' . __( 'Buy X get 1 at % off (BOGO)', 'discount-master-for-woocommerce' ) . '</strong>: ' . $discount_action_bogo_qty . ' × ' . $discount_action_amount . '%';
-						} elseif ( 'bogo-free' === $discount_action ) {
-							$discount_action_bogo_qty = maybe_unserialize( $discount_meta[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_actions_bogo_quantity' ][0] ?? [] );
-							$discount_action_bogo_qty = is_array( $discount_action_bogo_qty ) ? (int) ( $discount_action_bogo_qty[ $discount_actions_key ] ?? 0 ) : 0;
-							$actions['bogo-free']     = '<strong>' . __( 'Buy X get 1 free (BOGO)', 'discount-master-for-woocommerce' ) . '</strong>: ' . sprintf(
-								/* translators: %s: number of items the customer must buy. */
-								__( 'Buy %s, get 1 free', 'discount-master-for-woocommerce' ),
-								esc_html( (string) max( 1, $discount_action_bogo_qty ) )
-							);
-						} elseif ( 'bogo-tiered' === $discount_action ) {
-							$discount_action_tier_qty    = maybe_unserialize( $discount_meta[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_actions_bogo_tier_qty' ][0] ?? [] );
-							$discount_action_tier_amount = maybe_unserialize( $discount_meta[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_actions_bogo_tier_amount' ][0] ?? [] );
-							$discount_action_tier_type   = maybe_unserialize( $discount_meta[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_actions_bogo_tier_type' ][0] ?? [] );
-							$discount_action_tier_qty    = is_array( $discount_action_tier_qty ) ? ( $discount_action_tier_qty[ $discount_actions_key ] ?? [] ) : [];
-							$discount_action_tier_amount = is_array( $discount_action_tier_amount ) ? ( $discount_action_tier_amount[ $discount_actions_key ] ?? [] ) : [];
-							$discount_action_tier_type   = is_array( $discount_action_tier_type ) ? ( $discount_action_tier_type[ $discount_actions_key ] ?? [] ) : [];
-							$discount_action_tiers       = [];
-
-							if( is_array( $discount_action_tier_qty ) && is_array( $discount_action_tier_amount ) ) {
-								foreach( $discount_action_tier_qty as $tier_key => $tier_quantity ) {
-									if( '' === $tier_quantity || !isset( $discount_action_tier_amount[ $tier_key ] ) || '' === $discount_action_tier_amount[ $tier_key ] ) {
-										continue;
-									}
-
-									$tier_type  = is_array( $discount_action_tier_type ) ? ( $discount_action_tier_type[ $tier_key ] ?? 'percentage' ) : 'percentage';
-									$tier_value = ( 'fixed' === $tier_type )
-										? wc_price( (float) $discount_action_tier_amount[ $tier_key ] )
-										: esc_html( $discount_action_tier_amount[ $tier_key ] ) . '%';
-
-									$discount_action_tiers[] = esc_html( $tier_quantity ) . ' × ' . $tier_value;
-								}
-							}
-
-							if( !empty( $discount_action_tiers ) ) {
-								$actions['bogo-tiered'] = '<strong>' . __( 'Tiered: Buy X get 1 at % or fixed amount off (BOGO)', 'discount-master-for-woocommerce' ) . '</strong>: ' . implode( ', ', $discount_action_tiers );
-							}
-						} elseif ( 'product-tiered' === $discount_action ) {
-							$discount_action_tier_min    = maybe_unserialize( $discount_meta[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_actions_tier_min_qty' ][0] ?? [] );
-							$discount_action_tier_type   = maybe_unserialize( $discount_meta[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_actions_tier_type' ][0] ?? [] );
-							$discount_action_tier_amount = maybe_unserialize( $discount_meta[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_actions_tier_amount' ][0] ?? [] );
-							$discount_action_tier_min    = is_array( $discount_action_tier_min ) ? ( $discount_action_tier_min[ $discount_actions_key ] ?? [] ) : [];
-							$discount_action_tier_type   = is_array( $discount_action_tier_type ) ? ( $discount_action_tier_type[ $discount_actions_key ] ?? [] ) : [];
-							$discount_action_tier_amount = is_array( $discount_action_tier_amount ) ? ( $discount_action_tier_amount[ $discount_actions_key ] ?? [] ) : [];
-							$discount_action_tiers       = [];
-
-							if( is_array( $discount_action_tier_min ) && is_array( $discount_action_tier_amount ) ) {
-								foreach( $discount_action_tier_min as $tier_key => $tier_min_qty ) {
-									if( empty( $tier_min_qty ) || !isset( $discount_action_tier_amount[ $tier_key ] ) || '' === $discount_action_tier_amount[ $tier_key ] ) {
-										continue;
-									}
-
-									$tier_type  = is_array( $discount_action_tier_type ) ? ( $discount_action_tier_type[ $tier_key ] ?? 'percentage' ) : 'percentage';
-									$tier_value = ( 'fixed' === $tier_type )
-										? wc_price( (float) $discount_action_tier_amount[ $tier_key ] )
-										: esc_html( $discount_action_tier_amount[ $tier_key ] ) . '%';
-
-									$discount_action_tiers[] = esc_html( $tier_min_qty ) . '+ → ' . $tier_value;
-								}
-							}
-
-							if( !empty( $discount_action_tiers ) ) {
-								$actions['product-tiered'] = '<strong>' . __( 'Product tiered discount', 'discount-master-for-woocommerce' ) . '</strong>: ' . implode( ', ', $discount_action_tiers );
-							}
-						}
-
-						$actions = array_unique( $actions );
-					}
-				}
-
-				$actions = apply_filters( 'dmfwc_discount_table_actions', $actions, $discount_actions, $discount_meta );
-
-				if( empty( $actions ) ) {
-					$actions[] = sprintf( '<strong>%s</strong>', esc_html__( 'No actions', 'discount-master-for-woocommerce' ) );
-				}
-
+				$actions = DMFWC_Helper::get_discount_action_lines( $discount_meta );
 
 				echo wp_kses( implode( '<br>', $actions ), $action_allowed_html );
 				?>
@@ -221,6 +112,19 @@ if( !empty( $discounts ) ) {
 				} else {
 					?>
                     <span class="pwp-badge pwp-badge-danger animated fadeInUp"><?php esc_html_e( 'Inactive', 'discount-master-for-woocommerce' ); ?></span>
+					<?php
+				}
+
+				$usage_limit = absint( $discount_meta[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_usage_limit' ][0] ?? 0 );
+
+				if( $usage_limit > 0 ) {
+					?>
+					<div class="pwp-t-desc dmfwc-usage-count">
+						<?php
+						/* translators: 1: number of orders the rule has been used on, 2: the rule's usage limit. */
+						echo esc_html( sprintf( __( 'Used %1$s of %2$s', 'discount-master-for-woocommerce' ), number_format_i18n( DMFWC_Usage::get_usage_count( (int) $discount_id ) ), number_format_i18n( $usage_limit ) ) );
+						?>
+					</div>
 					<?php
 				}
 				?>

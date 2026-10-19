@@ -1,22 +1,22 @@
 === Discount Master - Dynamic Pricing & Discount Rules for WooCommerce ===
 Contributors: precisionwp
-Tags: woocommerce, bulk-discount, coupons, tiered-pricing, dynamic pricing
+Tags: bulk discount, discount rules, dynamic pricing, tiered pricing, woocommerce
 Tested up to: 7.1
 Requires at least: 5.3
 Requires PHP: 7.4
-Stable tag: 2.3.0
+Stable tag: 2.4.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Text Domain: discount-master-for-woocommerce
 Domain Path: /languages
 
-WooCommerce dynamic pricing and discounts: bulk discount, tiered pricing, BOGO, role-based pricing and scheduled discounts, all in one plugin.
+WooCommerce dynamic pricing and discount rules: bulk and quantity discounts, tiered pricing, BOGO, buy X get Y, wholesale and scheduled discounts.
 
 == Description ==
 
 Discount Master runs automatic, rule-based discounts and dynamic pricing, no coupon codes required.
 
-**Requires WooCommerce.** This is an extension for WooCommerce, not a standalone plugin. WooCommerce 7.8 or newer must be installed and active. Tested up to WooCommerce 11.1.
+**Requires WooCommerce.** This is an extension for WooCommerce, not a standalone plugin. WooCommerce 7.8 or newer must be installed and active. Tested up to WooCommerce 11.2.
 
 - **No custom code**: Bulk discounts, tiered pricing, BOGO deals, and role-based wholesale pricing, all from one rules engine.
 - **Full control**: Drag-and-drop rule priority with AND/OR conditions, so overlapping discounts behave exactly as you intend.
@@ -25,15 +25,15 @@ Discount Master runs automatic, rule-based discounts and dynamic pricing, no cou
 **Features**
 
 * **Percentage Discounts**: Offer store-wide percentage discounts or apply them to specific products or categories.
-* **Bulk Discounts**: Set up volume or quantity-based discounts to encourage larger purchases.
-* **Cart-Based Discounts**: Provide discounts based on cart total, item quantity, or specific products in the cart.
-* **Product-Specific Discounts**: Assign unique discounts to individual products or variations.
+* **Bulk and Quantity Discounts**: Set up volume discounts and quantity discounts (bulk pricing) to encourage larger purchases.
+* **Cart Discounts**: Give a cart discount based on cart total, item quantity, or specific products in the cart.
+* **Product Discounts**: Assign a product discount to individual products or variations.
 * **Fixed Price Lists**: Set a product's price to a flat amount rather than a discount off it, for member and wholesale pricing where the price is the same whatever the product normally costs.
 * **Shipping Discounts**: Give free shipping, or charge one flat rate instead of the calculated cost, on the methods you choose.
 * **Discount Limits**: Cap what any rule may take off, and set a floor under the price it may leave, so a generous rule cannot run away with your margin.
 * **Category Discounts**: Apply discounts to entire product categories to promote specific collections.
-* **BOGO Deals**: Create "Buy X, Get 1" offers with flexible quantity thresholds, not just strict one-for-one. Tiered BOGO deals, and deals that run across two different products such as "buy 2 shirts, get a pair of jeans at 10% off", are available in [Discount Master for WooCommerce Pro](https://precisionwp.net/product/discount-master-for-woocommerce/).
-* **User Role-Based Discounts**: Customize pricing for different user roles, such as wholesale customers or subscribers. Pro unlocks more targeting, including specific users, purchase history, and coupon usage.
+* **BOGO and Buy X Get Y Deals**: Create "Buy X, Get 1" offers with flexible quantity thresholds, not just strict one-for-one. Tiered BOGO deals, and deals that run across two different products such as "buy 2 shirts, get a pair of jeans at 10% off", are available in [Discount Master for WooCommerce Pro](https://precisionwp.net/product/discount-master-for-woocommerce/).
+* **Role Based Pricing**: Customize pricing for different user roles, such as wholesale pricing and wholesale discounts for trade customers, or special prices for subscribers. Pro unlocks more targeting, including specific users, purchase history, and coupon usage.
 * **Scheduled Discounts**: Plan promotions in advance by setting start and end dates for discounts.
 * **Exclusion Rules**: Exclude specific products or categories from discount rules as needed.
 * **Your Wording in the Cart**: Decide what the discount line under a product says, rule by rule. Hide the "Discount" label or replace it with wording of your own, and take the text beside it from the discount, the rule's title, its description, or anything you type.
@@ -59,7 +59,7 @@ Discount Master runs automatic, rule-based discounts and dynamic pricing, no cou
 * **BOGO (Buy X, Get 1) Offers**: Encourage larger purchases with flexible-quantity BOGO deals.
 *Example*: Buy 3 T-shirts and get the 4th at 50% off.
 
-* **User Role-Based Pricing**: Provide special pricing for specific user groups.
+* **Role Based Pricing**: Provide special pricing for specific user groups.
 *Example*: Wholesale customers receive a 30% discount on all products.
 
 * **First Order Discount**: Attract new customers by offering a discount on their first purchase.
@@ -101,6 +101,18 @@ Discount Master for WooCommerce integrates seamlessly with WooCommerce and is co
 = Can I set up multiple discount rules simultaneously? =
 
 Yes, Discount Master for WooCommerce allows you to create and manage multiple discount rules concurrently, each with its own set of conditions.
+
+= How do I set up quantity discounts or bulk pricing? =
+
+Create a bulk discount rule and add quantity ranges, each with its own discount. For example, buy 3 to 5 items for 5% off and 6 to 10 items for 10% off. This covers quantity discounts, volume discounts and tiered pricing from one rule.
+
+= Can I create buy X get Y (BOGO) offers? =
+
+Yes. BOGO rules let you set how many items the customer buys and what they get, so "buy 3, get the 4th at 50% off" works as well as a classic buy one get one free. Tiered BOGO deals, and buy X get Y deals across two different products, are in [Discount Master for WooCommerce Pro](https://precisionwp.net/product/discount-master-for-woocommerce/).
+
+= Can I give a cart discount or a wholesale discount? =
+
+Yes. A cart discount can apply when the cart reaches a total, an item quantity, or contains specific products. For a wholesale discount or wholesale pricing, target the rule at a user role such as your wholesale customers.
 
 = Does Discount Master for WooCommerce support discounts for specific user roles? =
 
@@ -223,6 +235,20 @@ Unlock all Pro features with Discount Master for WooCommerce Pro.
 
 == Changelog ==
 
+= 2.4.0 =
+
+* Added: A usage limit on each discount, so you can stop it after a set number of orders.
+* Added: A spend more message that tells shoppers on the cart and checkout how much more to spend to get a discount.
+* Added: An option to block coupon codes while a discount applies.
+* Added: A Best discount wins setting, so shoppers get the best price when several discounts match instead of the last one.
+* Added: The Dashboard now shows an overview of your discounts, the most used ones and anything that needs attention, and the discounts list can be filtered by Active, Scheduled, Expired or Inactive.
+* Added: A tiered discount can now count the quantity across every matching line together, or across every size and colour of a product, instead of only the one line.
+* Fixed: Reopening a discount could show the wrong maximum discount or minimum price, and saving it kept the wrong number.
+* Fixed: Free gifts no longer pick up another discount, and their full value now counts toward what the shopper saved.
+* Fixed: With tax on, "You saved" and the crossed out total now match the cart to the cent.
+* Fixed: The bulk discount table no longer shows on product pages a discount is switched off for.
+* Tweak: The General and Display tabs of a discount, and the Display settings, are tidier, with their fields grouped and indented under the option they belong to.
+
 = 2.3.0 =
 
 * Added: A tier in a "Buy X, get 1 at a discount" rule can now take a set amount off instead of a percentage, so you can offer "Buy 3, get 1 at 5.00 off" without working out what that is as a percentage and redoing it every time a price changes. Each tier carries its own choice, so one rule can mix the two. Rules you already have keep charging exactly what they charge now.
@@ -274,10 +300,10 @@ Earlier releases are listed in changelog.txt, included with the plugin.
 == Upgrade Notice ==
 
 = 2.3.0 =
-Managing discounts now needs the same permission as managing WooCommerce coupons. Authors and Contributors lose access to the discounts screen. If you had deliberately given someone access, give them the Shop Manager role to keep it. Rules using the Product categories or Product tags condition now cover variable products, which is what they always said they did, so look over any rule that excludes a category. Dragging a rule into a new position on page two or later used to renumber that page starting from 1, which silently changed which discount wins; check your rule order if you have ever reordered rules on a page other than the first. Using the Pro add-on? Update it to 2.3.0 at the same time, or rules using a Pro condition will ignore that condition.
+Managing discounts now needs the same permission as WooCommerce coupons: Authors and Contributors lose access. Category and tag rules now correctly cover variable products. Page 2+ drag-reordering no longer scrambles rule order. Using Pro? Update it to 2.3.0 too, or Pro conditions are ignored.
 
 = 2.2.0 =
-Three switches on a discount's Display tab could not be kept switched off in earlier versions, so they may have been turned back on without you knowing. Look over any rule where you had turned off "Show Bulk Discount Table", "Show discount action as cart item meta" or "Show discount action as order meta".
+Three switches on a discount's Display tab could not be kept switched off, so they may have been turned back on without you knowing: Show Bulk Discount Table, Show discount action as cart item meta, and Show discount action as order meta.
 
 = 2.1.0 =
 A discount limited to the "Locations not covered by your other zones" shipping zone used to apply in every zone. It now applies only where you set it, so check any rule you set up that way.

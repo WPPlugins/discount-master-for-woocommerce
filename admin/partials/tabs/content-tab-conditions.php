@@ -211,6 +211,19 @@ if( !defined( 'ABSPATH' ) ) {
 											],
 										],
 									],
+									'date_time'        => [
+										'label'   => __( 'Date and time', 'discount-master-for-woocommerce' ),
+										'options' => [
+											'day-of-week' => [
+												'name'     => __( 'Day of the week', 'discount-master-for-woocommerce' ),
+												'disabled' => true,
+											],
+											'time-of-day' => [
+												'name'     => __( 'Time of day', 'discount-master-for-woocommerce' ),
+												'disabled' => true,
+											],
+										],
+									],
 								],
 								'description'   => __( 'Select a condition to apply the discount', 'discount-master-for-woocommerce' ),
 							];

@@ -7,6 +7,13 @@ if( !defined( 'ABSPATH' ) ) {
 	<label class="pwp-field-label" <?php echo !empty( $args['id'] ) ? 'for="' . esc_attr( DMFWC::$DMFWC_PLUGIN_SLUG . '_' . $args['id'] ) . '"' : ''; ?>>
 		<?php echo esc_html( $args['label'] ); ?>
 		<?php
+		if( !empty( $args['hint'] ) ) {
+			?>
+			<span class="dmfwc-hint" tabindex="0" role="note" aria-label="<?php echo esc_attr( $args['hint'] ); ?>" data-hint="<?php echo esc_attr( $args['hint'] ); ?>">?</span>
+			<?php
+		}
+		?>
+		<?php
 		if( false !== strpos( $args['custom_attributes'], 'required=required' ) ) {
 			?>
 			<abbr class="required" title="<?php echo esc_html__( 'Required', 'discount-master-for-woocommerce' ); ?>">*</abbr>

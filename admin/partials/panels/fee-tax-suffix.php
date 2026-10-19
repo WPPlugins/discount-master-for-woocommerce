@@ -36,7 +36,7 @@ $fee_tax_suffix_activated = get_option( DMFWC::$DMFWC_PLUGIN_SLUG . '_fee_tax_su
 		</div>
 	</div>
 
-	<div class="pwp-form-card-body <?php echo empty( $fee_tax_suffix_activated ) ? 'hide ' : ''; ?>height-100 max-height-500 allow-overflow-y">
+	<div class="pwp-form-card-body<?php echo empty( $fee_tax_suffix_activated ) ? ' hide' : ''; ?>">
 		<div class="row">
 			<div class="col-xs-12 animated fadeInUp">
 				<p><?php echo esc_html__( 'Adds a small note beside every discount row in the cart and checkout totals.', 'discount-master-for-woocommerce' ); ?></p>

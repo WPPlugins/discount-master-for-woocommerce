@@ -27,7 +27,7 @@ class DMFWC {
 	 * @return void
 	 */
 	public function __construct() {
-		self::$DMFWC_PLUGIN_VERSION   = '2.3.0';
+		self::$DMFWC_PLUGIN_VERSION   = '2.4.0';
 		self::$DMFWC_PLUGIN_NAME      = 'Discounts Master for Woocommerce';
 		self::$DMFWC_PLUGIN_SLUG      = 'dmfwc';
 		self::$DMFWC_PLUGIN_SLUG_LONG = 'discount-master-for-woocommerce';
@@ -65,6 +65,7 @@ class DMFWC {
 		require_once DMFWC::$DMFWC_PLUGIN_DIR_PATH . 'includes/class-' . DMFWC::$DMFWC_PLUGIN_SLUG . '-loader.php';
 		require_once DMFWC::$DMFWC_PLUGIN_DIR_PATH . 'includes/class-' . DMFWC::$DMFWC_PLUGIN_SLUG . '-helper.php';
 		require_once DMFWC::$DMFWC_PLUGIN_DIR_PATH . 'includes/class-' . DMFWC::$DMFWC_PLUGIN_SLUG . '-attribution.php';
+		require_once DMFWC::$DMFWC_PLUGIN_DIR_PATH . 'includes/class-' . DMFWC::$DMFWC_PLUGIN_SLUG . '-usage.php';
 		require_once DMFWC::$DMFWC_PLUGIN_DIR_PATH . 'admin/class-' . DMFWC::$DMFWC_PLUGIN_SLUG . '-admin.php';
 		require_once DMFWC::$DMFWC_PLUGIN_DIR_PATH . 'public/class-' . DMFWC::$DMFWC_PLUGIN_SLUG . '-public.php';
 		require_once DMFWC::$DMFWC_PLUGIN_DIR_PATH . 'includes/class-' . DMFWC::$DMFWC_PLUGIN_SLUG . '-review-request.php';
@@ -133,12 +134,15 @@ class DMFWC {
 		$this->loader->add_action( 'wp_enqueue_scripts', $DMFWC_Public, 'enqueue_scripts' );
 		$this->loader->add_action( 'woocommerce_before_calculate_totals', $DMFWC_Public, 'before_calculate_totals' );
 		$this->loader->add_action( 'woocommerce_cart_calculate_fees', $DMFWC_Public, 'cart_calculate_fees' );
+		$this->loader->add_action( 'woocommerce_after_calculate_totals', $DMFWC_Public, 'record_cart_discount_gross', 5 );
 		$this->loader->add_action( 'woocommerce_single_product_summary', $DMFWC_Public, 'render_bulk_table', 25 );
 		$this->loader->add_filter( 'woocommerce_cart_totals_order_total_html', $DMFWC_Public, 'cart_totals_order_total_html' );
 		$this->loader->add_filter( 'woocommerce_cart_totals_fee_html', $DMFWC_Public, 'cart_totals_fee_html', 10, 2 );
 		$this->loader->add_filter( 'woocommerce_cart_subtotal', $DMFWC_Public, 'cart_subtotal', 10, 3 );
 		$this->loader->add_action( 'woocommerce_cart_totals_before_order_total', $DMFWC_Public, 'cart_totals_before_order_total' );
 		$this->loader->add_action( 'woocommerce_review_order_before_order_total', $DMFWC_Public, 'review_order_before_order_total' );
+		$this->loader->add_action( 'woocommerce_before_cart', $DMFWC_Public, 'print_spend_more_notice', 11 );
+		$this->loader->add_action( 'woocommerce_before_checkout_form', $DMFWC_Public, 'print_spend_more_notice', 11 );
 		$this->loader->add_action( 'woocommerce_checkout_update_order_meta', $DMFWC_Public, 'checkout_update_order_meta', 10, 2 );
 		$this->loader->add_action( 'woocommerce_store_api_checkout_update_order_meta', $DMFWC_Public, 'store_api_checkout_update_order_meta' );
 		$this->loader->add_action( 'woocommerce_blocks_loaded', $DMFWC_Public, 'register_blocks_integration' );
@@ -159,6 +163,18 @@ class DMFWC {
 		$this->loader->add_filter( 'woocommerce_get_order_item_totals', $DMFWC_Public, 'get_order_item_totals', 10, 2 );
 		$this->loader->add_filter( 'woocommerce_order_item_display_meta_key', $DMFWC_Public, 'order_item_display_meta_key', 10, 3 );
 		$this->loader->add_filter( 'woocommerce_display_item_meta', $DMFWC_Public, 'display_item_meta', 10, 3 );
+		$this->loader->add_filter( 'woocommerce_coupon_is_valid', $DMFWC_Public, 'block_coupons', 10, 3 );
+		$this->loader->add_filter( 'woocommerce_coupon_error', $DMFWC_Public, 'blocked_coupon_removed_message', 10, 3 );
+
+		$DMFWC_Usage = new DMFWC_Usage();
+
+		foreach( [ 'pending', 'completed', 'processing', 'on-hold', 'cancelled', 'failed' ] as $order_status ) {
+			$this->loader->add_action( 'woocommerce_order_status_' . $order_status, $DMFWC_Usage, 'update_usage_counts' );
+		}
+
+		$this->loader->add_action( 'woocommerce_trash_order', $DMFWC_Usage, 'update_usage_counts' );
+		$this->loader->add_action( 'woocommerce_checkout_process', $DMFWC_Usage, 'remember_checkout_rules' );
+		$this->loader->add_action( 'woocommerce_after_checkout_validation', $DMFWC_Usage, 'check_usage_at_checkout', 10, 2 );
 	}
 	
 	/**

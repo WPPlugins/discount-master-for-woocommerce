@@ -17,6 +17,7 @@ class DMFWC_Public {
 	private ?array $active_discounts = null;
 	private array $display_settings = [];
 	private ?float $you_saved_cache = null;
+	private array $blocked_coupons = [];
 
 	/**
 	 * Returns the active discounts, loading them once per request on first use.
@@ -201,6 +202,15 @@ class DMFWC_Public {
 	 * reset runs before the empty-active-discounts bail on purpose: deactivating every rule has
 	 * to clear the tags too, and that branch returns without reaching the discount loop.
 	 *
+	 * A rule that does not apply and has the spend more message on is asked how much more the
+	 * customer would have to spend for it to apply. The answers go into the session's `spend_more`
+	 * list, nearest first, for the cart and checkout message.
+	 *
+	 * With Best discount wins on, a line keeps the lowest price any rule gives it rather than the
+	 * last one, and a rule left with no line and no cart level part is taken back out of the
+	 * applied rules and the coupon blockers, so it neither counts as used nor blocks a coupon.
+	 * cart_calculate_fees() then keeps only the biggest cart discount.
+	 *
 	 * @param WC_Cart $cart The WooCommerce cart object that contains cart items and related data.
 	 *
 	 * @return void Returns nothing if the function is executed in the admin area (unless in Ajax mode),
@@ -227,6 +237,7 @@ class DMFWC_Public {
 			WC()->session->set( 'dmfwc_free_shipping', false );
 			WC()->session->set( 'dmfwc_free_shipping_rules', [] );
 			WC()->session->set( 'dmfwc_flat_shipping_rules', [] );
+			WC()->session->set( 'dmfwc_coupon_blockers', [] );
 
 			return;
 		}
@@ -243,6 +254,8 @@ class DMFWC_Public {
 			],
 			'applied'                => false,
 			'cart_applied_discounts' => [],
+			'applied_rules'          => [],
+			'spend_more'             => [],
 		];
 		
 		$this->you_saved_cache = null;
@@ -291,6 +304,11 @@ class DMFWC_Public {
 		$free_shipping_methods = false;
 		$free_shipping_rules   = [];
 		$flat_shipping_rules   = [];
+		$coupon_blockers       = [];
+		$best_discount         = DMFWC_Helper::best_discount_wins();
+		$line_owners           = [];
+		$applied_to_cart       = [];
+		$cart_amount_only      = [];
 
 		foreach( $active_discounts as $discount_id => $discount ) {
 			if( !$this->check_discount_visibility( $discount ) ) {
@@ -302,6 +320,10 @@ class DMFWC_Public {
 			$eligible_cart_item_keys = [];
 
 			foreach( $cart->get_cart() as $cart_item_key => $cart_item ) {
+				if( !empty( $cart_item['dmfwc_free_gift'] ) ) {
+					continue;
+				}
+
 				if( !$this->check_product_discount_conditions( $discount, $cart_item, $cart_product_ids, $cart_subtotal, $cart_total ) ) {
 					continue;
 				}
@@ -315,13 +337,16 @@ class DMFWC_Public {
 					continue;
 				}
 
-				$discount_applied        = true;
-				$dmfwc_public['applied'] = true;
+				$line_owners[ $cart_item_key ] = (int) $discount_id;
+				$discount_applied              = true;
+				$dmfwc_public['applied']       = true;
 
 				do_action( DMFWC::$DMFWC_PLUGIN_SLUG . '_product_discount_applied', $discount, $cart_item );
 			}
 
-			if( $this->check_cart_discount_conditions( $discount, $cart_subtotal, $cart_total ) ) {
+			$cart_conditions_met = $this->check_cart_discount_conditions( $discount, $cart_subtotal, $cart_total );
+
+			if( $cart_conditions_met ) {
 				$cart_amount_recorded = $this->record_cart_discount( $discount, (int) $discount_id, $dmfwc_public );
 				$has_cart_action      = $this->has_cart_level_action( $discount );
 
@@ -334,6 +359,11 @@ class DMFWC_Public {
 				}
 
 				if( $cart_amount_recorded || $has_cart_action ) {
+					if( $best_discount && $cart_amount_recorded && !$discount_applied && $this->has_only_cart_amount_actions( $discount ) ) {
+						$cart_amount_only[] = (int) $discount_id;
+					}
+
+					$applied_to_cart[]       = (int) $discount_id;
 					$discount_applied        = true;
 					$dmfwc_public['applied'] = true;
 
@@ -368,16 +398,195 @@ class DMFWC_Public {
 				];
 			}
 
+			if( $discount_applied && !empty( $discount['block_coupons'] ) ) {
+				$coupon_blockers[] = (int) $discount_id;
+			}
+
+			if( !$discount_applied && !$cart_conditions_met && !empty( $discount['visibility']['spend_more'] ) ) {
+				$spend_more_offer = $this->build_spend_more_offer( $discount, (float) $cart_subtotal, (float) $cart_total );
+
+				if( null !== $spend_more_offer ) {
+					$dmfwc_public['spend_more'][] = $spend_more_offer;
+				}
+			}
+
+			if( $discount_applied ) {
+				$dmfwc_public['applied_rules'][] = (int) $discount_id;
+			}
+
 			if( $discount_applied && !empty( $discount['stop_processing'] ) ) {
 				break;
 			}
 		}
 
+		if( $best_discount ) {
+			$owners = array_unique( array_values( $line_owners ) );
+			$keep   = static function( $rule_id ) use ( $owners, $applied_to_cart ): bool {
+				return in_array( (int) $rule_id, $owners, true ) || in_array( (int) $rule_id, $applied_to_cart, true );
+			};
+
+			$dmfwc_public['applied_rules']                 = array_values( array_filter( $dmfwc_public['applied_rules'], $keep ) );
+			$coupon_blockers                               = array_values( array_filter( $coupon_blockers, $keep ) );
+			$dmfwc_public['cart_discounts']['amount_only'] = $cart_amount_only;
+		}
+
+		if( !empty( $dmfwc_public['spend_more'] ) ) {
+			usort( $dmfwc_public['spend_more'], static function( array $a, array $b ): int {
+				return $a['amount'] <=> $b['amount'];
+			} );
+		}
+
 		WC()->session->set( 'dmfwc_free_shipping', $free_shipping_methods );
 		WC()->session->set( 'dmfwc_free_shipping_rules', $free_shipping_rules );
 		WC()->session->set( 'dmfwc_flat_shipping_rules', $flat_shipping_rules );
+		WC()->session->set( 'dmfwc_coupon_blockers', $coupon_blockers );
 		
 		WC()->session->set( 'dmfwc_public', $dmfwc_public );
+	}
+
+	/**
+	 * Works out how much more the customer has to spend for a rule to apply, when spending more is
+	 * all it takes.
+	 *
+	 * The targets come from the rule's Cart subtotal rows set to > or >=. Each target above the
+	 * current subtotal is tried from the nearest up, and the first one at which the rule's
+	 * conditions pass is the offer. Every other condition is checked as the cart stands, so a rule
+	 * that also needs more items, or has reached its usage limit, makes no offer.
+	 *
+	 * @param array $discount      The rule, which did not apply to the cart.
+	 * @param float $cart_subtotal The subtotal the rule's conditions were checked against.
+	 * @param float $cart_total    The total the rule's conditions were checked against.
+	 *
+	 * @return array|null [ 'rule_id' => int, 'amount' => float, 'threshold' => float, 'text' => string ],
+	 *                    where text is the rule's own wording and may be empty. Null when spending
+	 *                    more would not make the rule apply.
+	 */
+	private function build_spend_more_offer( array $discount, float $cart_subtotal, float $cart_total ): ?array {
+		$decimals   = wc_get_price_decimals();
+		$thresholds = [];
+
+		foreach( DMFWC_Helper::get_condition_rows( $discount ) as $condition_row ) {
+			if( 'cart-subtotal' !== $condition_row['type'] || !is_array( $condition_row['values'] ) ) {
+				continue;
+			}
+
+			$operator  = (string) ( $condition_row['values']['operator'] ?? '' );
+			$threshold = (float) ( $condition_row['values']['value'] ?? 0 );
+
+			if( 'greater_than' === $operator ) {
+				$threshold += pow( 10, -$decimals );
+			} elseif( 'greater_than_or_equal_to' !== $operator ) {
+				continue;
+			}
+
+			if( $threshold > $cart_subtotal ) {
+				$thresholds[] = $threshold;
+			}
+		}
+
+		sort( $thresholds );
+
+		foreach( $thresholds as $threshold ) {
+			$amount = round( $threshold - $cart_subtotal, $decimals );
+
+			if( $amount <= 0 || !$this->check_cart_discount_conditions( $discount, $threshold, $cart_total ) ) {
+				continue;
+			}
+
+			return [
+				'rule_id'   => (int) $discount['id'],
+				'amount'    => $amount,
+				'threshold' => $threshold,
+				'text'      => (string) ( $discount['visibility']['spend_more_text'] ?? '' ),
+			];
+		}
+
+		return null;
+	}
+
+	/**
+	 * The spend more offers the last cart calculation found, nearest first.
+	 *
+	 * The session keeps the last calculation's offers after the cart is emptied, so an empty cart
+	 * has none. The default wording is filled in here rather than stored, so it follows the
+	 * language of the page showing it.
+	 *
+	 * @since 2.4.0
+	 *
+	 * @return array[] The offers, each shaped as build_spend_more_offer() returns it with the text
+	 *                 always filled in. Empty when there is nothing to show.
+	 */
+	public function get_spend_more_offers(): array {
+		if( null === WC()->session || !WC()->cart instanceof WC_Cart || WC()->cart->is_empty() ) {
+			return [];
+		}
+
+		$dmfwc_public = WC()->session->get( 'dmfwc_public' );
+
+		if( empty( $dmfwc_public['spend_more'] ) || !is_array( $dmfwc_public['spend_more'] ) ) {
+			return [];
+		}
+
+		$offers = [];
+
+		foreach( $dmfwc_public['spend_more'] as $offer ) {
+			if( empty( $offer ) || !is_array( $offer ) ) {
+				continue;
+			}
+
+			$text = trim( (string) ( $offer['text'] ?? '' ) );
+
+			$offer['text'] = ( '' === $text ) ? DMFWC_Helper::get_spend_more_default_text() : $text;
+			$offers[]      = $offer;
+		}
+
+		return $offers;
+	}
+
+	/**
+	 * The spend more offer to show: the nearest one the last cart calculation found.
+	 *
+	 * @return array|null The first of get_spend_more_offers(), or null when there is none.
+	 */
+	private function get_spend_more_offer(): ?array {
+		return $this->get_spend_more_offers()[0] ?? null;
+	}
+
+	/**
+	 * Prints the spend more message above the classic cart and checkout.
+	 *
+	 * An info notice, because the classic cart swaps its info notices for the ones in the fresh
+	 * page whenever the cart updates, so the amount follows the cart without a reload.
+	 *
+	 * @return void
+	 */
+	public function print_spend_more_notice(): void {
+		$offer = $this->get_spend_more_offer();
+
+		if( null === $offer ) {
+			return;
+		}
+
+		$message = str_replace( '{amount}', wc_price( $offer['amount'] ), esc_html( $offer['text'] ) );
+
+		/**
+		 * Filters the spend more message above the classic cart and checkout.
+		 *
+		 * WooCommerce runs the message through wc_kses_notice() before printing it. An empty
+		 * message prints nothing.
+		 *
+		 * @since 2.4.0
+		 *
+		 * @param string $message The message as HTML, with the amount filled in.
+		 * @param array  $offer   The offer: rule_id, amount, threshold and text.
+		 */
+		$message = (string) apply_filters( DMFWC::$DMFWC_PLUGIN_SLUG . '_spend_more_notice', $message, $offer );
+
+		if( '' === trim( $message ) ) {
+			return;
+		}
+
+		wc_print_notice( '<span class="dmfwc-spend-more-notice">' . $message . '</span>', 'notice' );
 	}
 
 	/**
@@ -409,6 +618,130 @@ class DMFWC_Public {
 		}
 
 		return false;
+	}
+
+	/**
+	 * Whether every action on the rule is one of the four cart amount actions.
+	 *
+	 * Such a rule does nothing but take an amount off the cart, so when Best discount wins leaves
+	 * its amount out, the rule gave the shopper nothing at all.
+	 *
+	 * @param array $discount Processed discount array.
+	 *
+	 * @return bool
+	 */
+	private function has_only_cart_amount_actions( array $discount ): bool {
+		$actions = $discount['actions'] ?? [];
+
+		if( empty( $actions ) ) {
+			return false;
+		}
+
+		$amount_actions = [ 'cart-fixed-subtotal', 'cart-percentage-subtotal', 'cart-fixed-total', 'cart-percentage-total' ];
+
+		foreach( array_keys( $actions ) as $action_slug ) {
+			if( !in_array( $action_slug, $amount_actions, true ) ) {
+				return false;
+			}
+		}
+
+		return true;
+	}
+
+	/**
+	 * Refuses a coupon while a rule set to block coupons applies to the cart.
+	 *
+	 * The blocking rules are the ones the last calculation applied, read back from the session, so
+	 * a coupon is judged against the discounts the shopper can see. WooCommerce asks again on every
+	 * calculation and on the cart and checkout pages, where it removes a coupon that stopped being
+	 * valid, so a coupon added before the rule started to apply goes too. Throwing is how the reason
+	 * reaches the shopper: WC_Discounts::is_coupon_valid() catches the exception and shows its
+	 * message. A coupon added to an order in the admin is checked against the order, not the cart,
+	 * and is left alone.
+	 *
+	 * @param bool         $valid     Whether the coupon passed WooCommerce's own checks.
+	 * @param WC_Coupon    $coupon    The coupon being checked.
+	 * @param WC_Discounts $discounts What the coupon is being checked against.
+	 *
+	 * @return bool The validity passed in, when no rule blocks the coupon.
+	 *
+	 * @throws Exception When a rule that blocks coupons applies to the cart.
+	 */
+	public function block_coupons( $valid, $coupon, $discounts ) {
+		if( !$valid || !$coupon instanceof WC_Coupon || !$discounts instanceof WC_Discounts || !$discounts->get_object() instanceof WC_Cart || null === WC()->session ) {
+			return $valid;
+		}
+
+		$blockers = array_map( 'intval', (array) WC()->session->get( 'dmfwc_coupon_blockers', [] ) );
+
+		if( empty( $blockers ) ) {
+			return $valid;
+		}
+
+		/**
+		 * Filters whether the rules that block coupons refuse this coupon.
+		 *
+		 * @since 2.4.0
+		 *
+		 * @param bool      $block    Whether to refuse the coupon. Default true.
+		 * @param WC_Coupon $coupon   The coupon being checked.
+		 * @param int[]     $blockers IDs of the applied rules that block coupons.
+		 */
+		if( !apply_filters( DMFWC::$DMFWC_PLUGIN_SLUG . '_block_coupon', true, $coupon, $blockers ) ) {
+			return $valid;
+		}
+
+		/**
+		 * Filters the message a shopper sees when a coupon is refused.
+		 *
+		 * @since 2.4.0
+		 *
+		 * @param string    $message  The message.
+		 * @param WC_Coupon $coupon   The coupon being refused.
+		 * @param int[]     $blockers IDs of the applied rules that block coupons.
+		 */
+		$message = (string) apply_filters(
+			DMFWC::$DMFWC_PLUGIN_SLUG . '_blocked_coupon_message',
+			__( 'Coupon codes cannot be combined with the discount already applied to your cart.', 'discount-master-for-woocommerce' ),
+			$coupon,
+			$blockers
+		);
+
+		$this->blocked_coupons[ $coupon->get_code() ] = esc_html( $message );
+
+		throw new Exception( esc_html( $message ), WC_Coupon::E_WC_COUPON_INVALID_FILTERED );
+	}
+
+	/**
+	 * Says why a coupon was removed from the cart, when a blocking rule is the reason.
+	 *
+	 * WC_Cart::check_cart_coupons() removes a coupon that stopped being valid with a notice calling
+	 * it invalid, which reads as though the code itself was wrong. The block checkout already gives
+	 * the reason, so this makes the classic cart say the same.
+	 *
+	 * @param string         $message  The notice WooCommerce built.
+	 * @param int            $err_code The WooCommerce coupon error code.
+	 * @param WC_Coupon|null $coupon   The coupon, or null for a generic error.
+	 *
+	 * @return string The notice to show.
+	 */
+	public function blocked_coupon_removed_message( $message, $err_code, $coupon ) {
+		if( WC_Coupon::E_WC_COUPON_INVALID_REMOVED !== (int) $err_code || !$coupon instanceof WC_Coupon ) {
+			return $message;
+		}
+
+		$reason = $this->blocked_coupons[ $coupon->get_code() ] ?? '';
+
+		if( '' === $reason || $reason !== $coupon->get_error_message() ) {
+			return $message;
+		}
+
+		return sprintf(
+			/* translators: 1: coupon code, 2: why the coupon was refused. */
+			esc_html__( 'The "%1$s" coupon has been removed from your cart: %2$s', 'discount-master-for-woocommerce' ),
+			esc_html( $coupon->get_code() ),
+			$reason
+		);
 	}
 
 	/**
@@ -487,6 +820,14 @@ class DMFWC_Public {
 
 			if ( null !== $new_price ) {
 				$new_price = DMFWC_Helper::clamp_product_price( (float) $current_price, (float) $new_price, $discount );
+
+				if( isset( $dmfwc_public['products'][ $cart_item_key ]['discounted_price'] ) && DMFWC_Helper::best_discount_wins() ) {
+					$decimals = wc_get_price_decimals();
+
+					if( round( (float) $new_price, $decimals ) >= round( (float) $dmfwc_public['products'][ $cart_item_key ]['discounted_price'], $decimals ) ) {
+						break;
+					}
+				}
 
 				$dmfwc_public['products'][ $cart_item_key ] = [
 					'original_price'   => $original_price,
@@ -630,6 +971,58 @@ class DMFWC_Public {
 	}
 
 	/**
+	 * Keeps only the biggest cart discount, for Best discount wins.
+	 *
+	 * Decided here rather than in before_calculate_totals() because only here are the bases
+	 * current, so a percentage and a fixed amount are compared on what they would really take
+	 * off. They are compared on the fee, which is in the same unit for both scopes. On a tie the
+	 * rule higher in the list wins. A losing rule loses its cart row label, and one that does
+	 * nothing but take an amount off the cart also leaves the applied rules and the coupon
+	 * blockers, because the shopper got nothing from it.
+	 *
+	 * @param array $by_discount  Per-rule fee / subtotal / total amounts, after the caps.
+	 * @param array $dmfwc_public Session payload, by reference.
+	 *
+	 * @return array The winning rule's entry alone.
+	 */
+	private function keep_biggest_cart_discount( array $by_discount, array &$dmfwc_public ): array {
+		$winner_id = null;
+
+		foreach( $by_discount as $discount_id => $amounts ) {
+			if( null === $winner_id || $amounts['fee'] > $by_discount[ $winner_id ]['fee'] ) {
+				$winner_id = $discount_id;
+			}
+		}
+
+		$amount_only = array_map( 'intval', (array) ( $dmfwc_public['cart_discounts']['amount_only'] ?? [] ) );
+		$dropped     = [];
+
+		foreach( array_keys( $by_discount ) as $discount_id ) {
+			if( $discount_id === $winner_id ) {
+				continue;
+			}
+
+			unset( $dmfwc_public['cart_applied_discounts'][ $discount_id ] );
+
+			if( in_array( (int) $discount_id, $amount_only, true ) ) {
+				$dropped[] = (int) $discount_id;
+			}
+		}
+
+		if( !empty( $dropped ) ) {
+			$keep = static function( $rule_id ) use ( $dropped ): bool {
+				return !in_array( (int) $rule_id, $dropped, true );
+			};
+
+			$dmfwc_public['applied_rules'] = array_values( array_filter( (array) ( $dmfwc_public['applied_rules'] ?? [] ), $keep ) );
+
+			WC()->session->set( 'dmfwc_coupon_blockers', array_values( array_filter( (array) WC()->session->get( 'dmfwc_coupon_blockers', [] ), $keep ) ) );
+		}
+
+		return [ $winner_id => $by_discount[ $winner_id ] ];
+	}
+
+	/**
 	 * Prices the recorded cart-level discounts and applies one negative fee per rule, named
 	 * after the rule so the customer can see which offer discounted them.
 	 * Hooked to woocommerce_cart_calculate_fees, which WC_Cart_Totals fires once the item and
@@ -702,6 +1095,10 @@ class DMFWC_Public {
 		}
 
 		$by_discount = $this->apply_cart_discount_caps( $by_discount, $dmfwc_public['cart_discounts']['caps'] ?? [] );
+
+		if( count( $by_discount ) > 1 && DMFWC_Helper::best_discount_wins() ) {
+			$by_discount = $this->keep_biggest_cart_discount( $by_discount, $dmfwc_public );
+		}
 
 		$subtotal_discount = 0.0;
 		$total_discount    = 0.0;
@@ -1056,6 +1453,8 @@ class DMFWC_Public {
 	 * Kept separate from the cart-level figures because the two land in different places on
 	 * screen: product savings are already baked into the cart subtotal, while cart-level
 	 * discounts are a fee line of their own and leave the subtotal untouched.
+	 * A free gift line counts at its full shelf price, the same figure persist_item_savings()
+	 * stores on the order. Rules never discount a gift line, so it has no products entry.
 	 *
 	 * @return float
 	 */
@@ -1063,18 +1462,101 @@ class DMFWC_Public {
 		$dmfwc_public = WC()->session->get( 'dmfwc_public' );
 		$savings      = 0.0;
 
-		if( empty( $dmfwc_public['products'] ) ) {
-			return $savings;
-		}
-
-		foreach( $dmfwc_public['products'] as $product ) {
+		foreach( (array) ( $dmfwc_public['products'] ?? [] ) as $product ) {
 			if( !empty( $product['discounted_price'] ) ) {
 				$price   = !empty( $product['sale_price'] ) ? $product['sale_price'] : $product['original_price'];
 				$savings += ( $price - $product['discounted_price'] ) * $product['quantity'];
 			}
 		}
 
+		if( null === WC()->cart ) {
+			return (float) $savings;
+		}
+
+		foreach( WC()->cart->get_cart() as $cart_item ) {
+			if( empty( $cart_item['dmfwc_free_gift'] ) || !isset( $cart_item['data'] ) || !$cart_item['data'] instanceof WC_Product ) {
+				continue;
+			}
+
+			$sale_price = $cart_item['data']->get_sale_price();
+			$shelf      = ( '' === $sale_price || null === $sale_price ) ? $cart_item['data']->get_regular_price() : $sale_price;
+			$savings   += max( 0.0, ( (float) $shelf * (int) $cart_item['quantity'] ) - (float) ( $cart_item['line_subtotal'] ?? 0.0 ) );
+		}
+
 		return (float) $savings;
+	}
+
+	/**
+	 * Sums the same per-product savings as calculate_product_savings(), including tax.
+	 * Each line is priced the way WooCommerce prices it: the line at its shelf price, taxed and
+	 * rounded per line by wc_get_price_including_tax(), less what the line actually costs
+	 * including its tax. Grossing the net figure up by one blended rate instead drifts by a cent
+	 * or two, because the cart's own tax is rounded per line before any rate can be read off it.
+	 * The line subtotal is read rather than the line total so a coupon's share is not counted.
+	 *
+	 * @return float
+	 */
+	private function calculate_gross_product_savings(): float {
+		if( null === WC()->cart ) {
+			return 0.0;
+		}
+
+		$dmfwc_public = WC()->session->get( 'dmfwc_public' );
+		$products     = (array) ( $dmfwc_public['products'] ?? [] );
+		$savings      = 0.0;
+
+		foreach( WC()->cart->get_cart() as $cart_item_key => $cart_item ) {
+			if( !isset( $cart_item['data'] ) || !$cart_item['data'] instanceof WC_Product ) {
+				continue;
+			}
+
+			if( !empty( $cart_item['dmfwc_free_gift'] ) ) {
+				$sale_price = $cart_item['data']->get_sale_price();
+				$shelf      = ( '' === $sale_price || null === $sale_price ) ? $cart_item['data']->get_regular_price() : $sale_price;
+			} elseif( !empty( $products[ $cart_item_key ]['discounted_price'] ) ) {
+				$product = $products[ $cart_item_key ];
+				$shelf   = !empty( $product['sale_price'] ) ? $product['sale_price'] : $product['original_price'];
+			} else {
+				continue;
+			}
+
+			$regular  = wc_get_price_including_tax( $cart_item['data'], [ 'price' => (float) $shelf, 'qty' => (int) $cart_item['quantity'] ] );
+			$charged  = (float) ( $cart_item['line_subtotal'] ?? 0.0 ) + (float) ( $cart_item['line_subtotal_tax'] ?? 0.0 );
+			$savings += max( 0.0, $regular - $charged );
+		}
+
+		return (float) $savings;
+	}
+
+	/**
+	 * Records what this plugin's cart discount fees took off the grand total, tax included.
+	 * Runs on woocommerce_after_calculate_totals, the first point WooCommerce has set each fee's
+	 * tax. The fees themselves are not kept in the session, so the figure is stored for the
+	 * display callbacks, which can run on a request that never calculates the cart.
+	 *
+	 * @param WC_Cart $cart The cart that was calculated.
+	 *
+	 * @return void
+	 */
+	public function record_cart_discount_gross( WC_Cart $cart ): void {
+		$dmfwc_public = WC()->session->get( 'dmfwc_public' );
+
+		if( empty( $dmfwc_public['cart_discounts'] ) ) {
+			return;
+		}
+
+		$fee_ids = (array) ( $dmfwc_public['cart_discounts']['fee_ids'] ?? [] );
+		$gross   = 0.0;
+
+		foreach( $cart->get_fees() as $fee ) {
+			if( in_array( $fee->id, $fee_ids, true ) ) {
+				$gross -= (float) $fee->total + (float) $fee->tax;
+			}
+		}
+
+		$dmfwc_public['cart_discounts']['gross'] = max( 0.0, $gross );
+
+		WC()->session->set( 'dmfwc_public', $dmfwc_public );
 	}
 
 	/**
@@ -1084,17 +1566,16 @@ class DMFWC_Public {
 	 * reports each saving in the unit the customer was quoted, so a rule taking 10 off the
 	 * subtotal reports 10 even though the grand total falls by 10 plus the tax on it. Adding
 	 * that figure to the grand total produces a "was" price the cart never charged.
-	 * Product savings and subtotal-scope discounts both come off a base that excludes tax and so
-	 * are grossed up; total-scope discounts already include it and are added as they stand.
+	 * Both parts are the exact amounts WooCommerce charged less, rounded the way it rounds them:
+	 * the product lines from calculate_gross_product_savings(), the cart discounts from the
+	 * fee totals and fee tax record_cart_discount_gross() stored.
 	 *
 	 * @return float
 	 */
 	private function calculate_gross_savings(): float {
 		$dmfwc_public = WC()->session->get( 'dmfwc_public' );
-		$net          = $this->calculate_product_savings() + (float) ( $dmfwc_public['cart_discounts']['subtotal'] ?? 0.0 );
-		$gross        = (float) ( $dmfwc_public['cart_discounts']['total'] ?? 0.0 );
 
-		return ( $net * ( 1 + $this->get_cart_tax_ratio( WC()->cart ) ) ) + $gross;
+		return $this->calculate_gross_product_savings() + (float) ( $dmfwc_public['cart_discounts']['gross'] ?? 0.0 );
 	}
 
 	/**
@@ -1246,20 +1727,18 @@ class DMFWC_Public {
 	 *
 	 * The class is required here rather than in DMFWC::load_dependencies() because it implements
 	 * IntegrationInterface, which only exists once WooCommerce Blocks has booted - declaring a
-	 * class against a missing interface is a fatal error. Nothing is loaded at all when all three
-	 * features are off, since there would be no row to draw.
+	 * class against a missing interface is a fatal error. The Cart and Checkout blocks always get
+	 * the integration, because they also draw the spend more message, which is a setting on each
+	 * rule, and the rules cannot be read this early. The Mini Cart only gets it when one of the
+	 * three features is on, since it draws nothing else and its script watches the whole page.
 	 * @return void
 	 */
 	public function register_blocks_integration(): void {
 		$display_settings = $this->get_display_settings();
 
-		if( empty( $display_settings['you_saved_activated'] ) && empty( $display_settings['cross_total_activated'] ) && empty( $display_settings['cross_subtotal_activated'] ) ) {
-			return;
-		}
-
 		require_once DMFWC::$DMFWC_PLUGIN_DIR_PATH . 'includes/class-' . DMFWC::$DMFWC_PLUGIN_SLUG . '-blocks-integration.php';
 
-		DMFWC_Blocks_Integration::register();
+		DMFWC_Blocks_Integration::register( !empty( $display_settings['you_saved_activated'] ) || !empty( $display_settings['cross_total_activated'] ) || !empty( $display_settings['cross_subtotal_activated'] ) );
 	}
 
 	/**
@@ -1280,19 +1759,32 @@ class DMFWC_Public {
 	 * the Mini Cart. That block shows a subtotal and nothing else, and cart-level discounts are
 	 * applied as fees, which no subtotal includes - quoting the gross figure there would name a
 	 * saving the only number on screen cannot account for.
-	 * @return array{you_saved: int, product_saved: int, regular_subtotal: int, regular_total: int, label: string}
+	 *
+	 * spend_more_amount and spend_more_text carry the spend more message, which does not depend on
+	 * any of the three features or on a rule having applied. The text still holds {amount}, for
+	 * the block to fill in with the amount formatted in the cart's currency.
+	 * @return array{you_saved: int, product_saved: int, regular_subtotal: int, regular_total: int, label: string, spend_more_amount: int, spend_more_text: string}
 	 */
 	public function get_blocks_savings_data(): array {
 		$data = [
-			'you_saved'        => 0,
-			'product_saved'    => 0,
-			'regular_subtotal' => 0,
-			'regular_total'    => 0,
-			'label'            => '',
+			'you_saved'         => 0,
+			'product_saved'     => 0,
+			'regular_subtotal'  => 0,
+			'regular_total'     => 0,
+			'label'             => '',
+			'spend_more_amount' => 0,
+			'spend_more_text'   => '',
 		];
 
 		if( is_admin() || empty( WC()->cart ) || empty( WC()->session ) ) {
 			return $data;
+		}
+
+		$spend_more_offer = $this->get_spend_more_offer();
+
+		if( null !== $spend_more_offer ) {
+			$data['spend_more_amount'] = $this->to_minor_units( (float) $spend_more_offer['amount'] );
+			$data['spend_more_text']   = $spend_more_offer['text'];
 		}
 
 		$display_settings = $this->get_display_settings();
@@ -1324,7 +1816,7 @@ class DMFWC_Public {
 				$displayed_product_savings = $product_savings;
 
 				if( $display_incl_tax ) {
-					$displayed_product_savings *= 1 + $this->get_cart_tax_ratio( WC()->cart );
+					$displayed_product_savings = $this->calculate_gross_product_savings();
 				}
 
 				if( $round_savings ) {
@@ -1351,7 +1843,7 @@ class DMFWC_Public {
 
 			if( $display_incl_tax ) {
 				$subtotal                 += (float) WC()->cart->get_subtotal_tax();
-				$subtotal_product_savings *= 1 + $this->get_cart_tax_ratio( WC()->cart );
+				$subtotal_product_savings = $this->calculate_gross_product_savings();
 			}
 
 			$data['regular_subtotal'] = $this->to_minor_units( $subtotal + $subtotal_product_savings );
@@ -1397,6 +1889,10 @@ class DMFWC_Public {
 		$dmfwc_public = WC()->session->get( 'dmfwc_public' );
 
 		if( empty( $dmfwc_public ) ) {
+			if( DMFWC_Usage::record_applied_rules( $order, [] ) && $save ) {
+				$order->save();
+			}
+
 			return;
 		}
 
@@ -1409,6 +1905,10 @@ class DMFWC_Public {
 		if( !empty( $dmfwc_public['cart_applied_discounts'] ) && is_array( $dmfwc_public['cart_applied_discounts'] ) ) {
 			$order->update_meta_data( '_dmfwc_cart_applied_discounts', $dmfwc_public['cart_applied_discounts'] );
 		}
+
+		$applied_rules = $dmfwc_public['applied_rules'] ?? [];
+
+		DMFWC_Usage::record_applied_rules( $order, is_array( $applied_rules ) ? $applied_rules : [] );
 
 		if( $save ) {
 			$order->save();
@@ -1897,6 +2397,8 @@ class DMFWC_Public {
 	 * re-admit an item the rule was told to skip. Every caller therefore honours it from one
 	 * place - before_calculate_totals() for the price charged, get_price_html() and
 	 * available_variation() for the price displayed, and build_bulk_tiers() for the bulk table.
+	 * A rule that has reached its usage limit is refused from the same place, so it stops showing
+	 * a price it would no longer charge.
 	 *
 	 * A cart is normally required, because most condition types are answered from one. The
 	 * `dmfwc_allow_cartless_conditions` filter lifts that requirement for callers that price a
@@ -1915,6 +2417,10 @@ class DMFWC_Public {
 	 */
 	public function check_product_discount_conditions( array $active_discount, $cart_item_or_product, array $prebuilt_cart_product_ids = [], float $prebuilt_cart_subtotal = 0.0, float $prebuilt_cart_total = 0.0 ): bool {
 		if( !WC()->cart instanceof WC_Cart && !apply_filters( DMFWC::$DMFWC_PLUGIN_SLUG . '_allow_cartless_conditions', false, $active_discount ) ) {
+			return false;
+		}
+
+		if( !DMFWC_Usage::is_available( $active_discount ) ) {
 			return false;
 		}
 
@@ -2040,7 +2546,7 @@ class DMFWC_Public {
 	 * Checks the conditions for applying a cart discount based on predefined rules.
 	 * The conditions include start or end dates, cart subtotal, and cart total.
 	 * The function evaluates the conditions against the current cart details and returns
-	 * whether they are satisfied.
+	 * whether they are satisfied. A rule that has reached its usage limit never passes.
 	 *
 	 * @param array $active_discount The discount data, which contains conditions under which
 	 *                                the discount should apply. Conditions may include 'start_date',
@@ -2051,6 +2557,10 @@ class DMFWC_Public {
 	 */
 	public function check_cart_discount_conditions( array $active_discount, float $prebuilt_cart_subtotal = 0.0, float $prebuilt_cart_total = 0.0 ): bool {
 		if( !WC()->cart instanceof WC_Cart ) {
+			return false;
+		}
+
+		if( !DMFWC_Usage::is_available( $active_discount ) ) {
 			return false;
 		}
 
@@ -2595,7 +3105,7 @@ class DMFWC_Public {
 		}
 
 		foreach( $this->get_active_discounts() as $discount ) {
-			if( empty( $discount['visibility']['bulk_table'] ) ) {
+			if( empty( $discount['visibility']['bulk_table'] ) || empty( $discount['visibility']['single_product'] ) ) {
 				continue;
 			}
 

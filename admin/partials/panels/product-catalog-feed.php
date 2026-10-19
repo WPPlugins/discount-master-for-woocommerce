@@ -41,7 +41,7 @@ if( !class_exists( 'WPwoofGenerator' ) && empty( $product_catalog_feed_activated
 		</div>
 	</div>
 
-	<div class="pwp-form-card-body <?php echo empty( $product_catalog_feed_activated ) ? 'hide ' : ''; ?>height-100 max-height-500 allow-overflow-y">
+	<div class="pwp-form-card-body<?php echo empty( $product_catalog_feed_activated ) ? ' hide' : ''; ?>">
 		<div class="row">
 			<div class="col-xs-12 animated fadeInUp">
 				<p><?php echo esc_html__( 'Your discounted price is written into every feed Product Catalog Feed generates, for every provider it supports, including Google Merchant, Facebook, Pinterest and TikTok. Nothing needs remapping in the feed itself, because every feed it builds already carries a price and a sale price for you.', 'discount-master-for-woocommerce' ); ?></p>

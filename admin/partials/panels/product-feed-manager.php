@@ -40,7 +40,7 @@ if( !class_exists( 'Rex_Product_Feed' ) && empty( $product_feed_manager_activate
 		</div>
 	</div>
 
-	<div class="pwp-form-card-body <?php echo empty( $product_feed_manager_activated ) ? 'hide ' : ''; ?>height-100 max-height-500 allow-overflow-y">
+	<div class="pwp-form-card-body<?php echo empty( $product_feed_manager_activated ) ? ' hide' : ''; ?>">
 		<div class="row">
 			<div class="col-xs-12 animated fadeInUp">
 				<p><?php echo esc_html__( 'Your discounted price is written into the sale price and the current price of every feed Product Feed Manager generates, for every merchant it supports, including Google Shopping, Facebook, Bing and Pinterest. The regular price is left alone, so the feed still shows what the product costs without the discount.', 'discount-master-for-woocommerce' ); ?></p>

@@ -20,6 +20,9 @@ if( !defined( 'ABSPATH' ) ) {
  * ExperimentalDiscountsMeta slot, which sits between the discount row and the order total - the
  * position the classic hooks used.
  *
+ * The same response carries the spend more message, which the script draws as a notice through
+ * the ExperimentalOrderMeta slot below the order total.
+ *
  * Loaded only from DMFWC_Public::register_blocks_integration() on woocommerce_blocks_loaded,
  * because IntegrationInterface only exists once WooCommerce Blocks has booted and a class cannot
  * implement an interface that has not been declared.
@@ -31,18 +34,25 @@ if( !defined( 'ABSPATH' ) ) {
 class DMFWC_Blocks_Integration implements \Automattic\WooCommerce\Blocks\Integrations\IntegrationInterface {
 
 	/**
-	 * Publishes the savings figures on the Store API and queues the script for the three blocks.
+	 * Publishes the savings figures on the Store API and queues the script for the blocks.
 	 *
 	 * The Mini Cart is included so the savings row reaches the drawer, but it has no slot of its
 	 * own to fill - see the note on the Mini Cart in public/js/dmfwc-blocks.js.
+	 *
+	 * @param bool $with_mini_cart Optional. Whether to queue the script for the Mini Cart as well,
+	 *                             which only ever draws the savings row. Default true.
+	 *
 	 * @return void
 	 */
-	public static function register(): void {
+	public static function register( bool $with_mini_cart = true ): void {
 		self::register_store_api_data();
 
 		add_action( 'woocommerce_blocks_cart_block_registration', [ __CLASS__, 'register_integration' ] );
 		add_action( 'woocommerce_blocks_checkout_block_registration', [ __CLASS__, 'register_integration' ] );
-		add_action( 'woocommerce_blocks_mini-cart_block_registration', [ __CLASS__, 'register_integration' ] );
+
+		if( $with_mini_cart ) {
+			add_action( 'woocommerce_blocks_mini-cart_block_registration', [ __CLASS__, 'register_integration' ] );
+		}
 	}
 
 	/**
@@ -88,32 +98,44 @@ class DMFWC_Blocks_Integration implements \Automattic\WooCommerce\Blocks\Integra
 	 */
 	public static function get_store_api_schema(): array {
 		return [
-			'you_saved'        => [
+			'you_saved'         => [
 				'description' => __( 'Amount saved on the current cart, in the currency minor unit.', 'discount-master-for-woocommerce' ),
 				'type'        => 'integer',
 				'context'     => [ 'view', 'edit' ],
 				'readonly'    => true,
 			],
-			'product_saved'    => [
+			'product_saved'     => [
 				'description' => __( 'Amount saved on the cart products alone, in the currency minor unit.', 'discount-master-for-woocommerce' ),
 				'type'        => 'integer',
 				'context'     => [ 'view', 'edit' ],
 				'readonly'    => true,
 			],
-			'regular_subtotal' => [
+			'regular_subtotal'  => [
 				'description' => __( 'Cart subtotal before product discounts, in the currency minor unit.', 'discount-master-for-woocommerce' ),
 				'type'        => 'integer',
 				'context'     => [ 'view', 'edit' ],
 				'readonly'    => true,
 			],
-			'regular_total'    => [
+			'regular_total'     => [
 				'description' => __( 'Cart total before discounts, in the currency minor unit.', 'discount-master-for-woocommerce' ),
 				'type'        => 'integer',
 				'context'     => [ 'view', 'edit' ],
 				'readonly'    => true,
 			],
-			'label'            => [
+			'label'             => [
 				'description' => __( 'Label shown against the savings amount.', 'discount-master-for-woocommerce' ),
+				'type'        => 'string',
+				'context'     => [ 'view', 'edit' ],
+				'readonly'    => true,
+			],
+			'spend_more_amount' => [
+				'description' => __( 'Amount left to spend to get the nearest discount, in the currency minor unit. 0 when there is none.', 'discount-master-for-woocommerce' ),
+				'type'        => 'integer',
+				'context'     => [ 'view', 'edit' ],
+				'readonly'    => true,
+			],
+			'spend_more_text'   => [
+				'description' => __( 'Spend more message, with {amount} where the amount goes. Empty when there is none.', 'discount-master-for-woocommerce' ),
 				'type'        => 'string',
 				'context'     => [ 'view', 'edit' ],
 				'readonly'    => true,
@@ -145,6 +167,7 @@ class DMFWC_Blocks_Integration implements \Automattic\WooCommerce\Blocks\Integra
 				'wc-price-format',
 				'wp-data',
 				'wp-element',
+				'wp-hooks',
 				'wp-i18n',
 				'wp-plugins',
 			],

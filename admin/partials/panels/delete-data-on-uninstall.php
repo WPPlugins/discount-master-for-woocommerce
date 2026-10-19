@@ -36,7 +36,7 @@ $delete_data_on_uninstall = get_option( DMFWC::$DMFWC_PLUGIN_SLUG . '_delete_dat
 		</div>
 	</div>
 
-	<div class="pwp-form-card-body <?php echo empty( $delete_data_on_uninstall ) ? 'hide ' : ''; ?>height-100 max-height-500 allow-overflow-y">
+	<div class="pwp-form-card-body<?php echo empty( $delete_data_on_uninstall ) ? ' hide' : ''; ?>">
 		<div class="row">
 			<div class="col-xs-12 animated fadeInUp">
 				<div class="pwp-alert pwp-alert-warn"><?php echo esc_html__( 'This cannot be undone. Export your discounts before deleting the plugin if you may want them back.', 'discount-master-for-woocommerce' ); ?></div>

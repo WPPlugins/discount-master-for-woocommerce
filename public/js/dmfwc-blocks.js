@@ -1,12 +1,14 @@
 /**
- * Renders the plugin's savings rows inside the Cart, Checkout and Mini Cart blocks.
+ * Renders the plugin's savings rows inside the Cart, Checkout and Mini Cart blocks, and the spend
+ * more message inside the Cart and Checkout blocks.
  *
  * The figures arrive on the Store API cart response under the "dmfwc" extension key, published by
  * DMFWC_Blocks_Integration, so they follow the cart rather than the page load.
  *
  * Cart and Checkout are drawn into the ExperimentalDiscountsMeta slot, which WooCommerce renders
  * between the discount row and the order total - the position the classic templates used. The Mini
- * Cart has no slot of its own and is handled separately at the foot of this file.
+ * Cart has no slot of its own and is handled separately at the foot of this file. The spend more
+ * message goes into the ExperimentalOrderMeta slot, below the order total.
  *
  * Written against the globals WooCommerce and WordPress already expose so the plugin ships without
  * a build step.
@@ -15,10 +17,11 @@
 	'use strict';
 
 	const { registerPlugin } = window.wp.plugins;
-	const { createElement, Fragment } = window.wp.element;
+	const { createElement, Fragment, isValidElement } = window.wp.element;
 	const { useSelect, select, subscribe } = window.wp.data;
 	const { __ } = window.wp.i18n;
-	const { ExperimentalDiscountsMeta, TotalsItem } = window.wc.blocksCheckout;
+	const { applyFilters } = window.wp.hooks;
+	const { ExperimentalDiscountsMeta, ExperimentalOrderMeta, TotalsItem } = window.wc.blocksCheckout;
 	const { CART_STORE_KEY } = window.wc.wcBlocksData;
 	const { getCurrencyFromPriceResponse, formatPrice } = window.wc.priceFormat;
 
@@ -143,6 +146,86 @@
 
 	registerPlugin( 'dmfwc-savings', {
 		render: Savings,
+		scope: 'woocommerce-checkout',
+	} );
+
+	/**
+	 * Whether the cart has a spend more message to show.
+	 *
+	 * @param {Object} savings The savings figures.
+	 *
+	 * @return {boolean} True when there is an amount left to spend and a message to say it in.
+	 */
+	const hasSpendMore = ( savings ) => {
+		return savings.spend_more_amount > 0 && !! savings.spend_more_text;
+	};
+
+	/**
+	 * The spend more message, styled as one of the blocks' own info notices.
+	 *
+	 * A component rather than a bare element because the slot copies its props onto every fill, and
+	 * a bare div would print them as attributes.
+	 *
+	 * @param {Object}      props         The component props.
+	 * @param {string}      props.message The message, with the amount already filled in.
+	 * @param {Object|null} props.after   What another script added below the message, if anything.
+	 *
+	 * @return {Object} The notice.
+	 */
+	const SpendMoreNotice = ( { message, after } ) => {
+		return createElement(
+			'div',
+			{ className: 'wc-block-components-notice-banner is-info dmfwc-spend-more', role: 'status' },
+			createElement( 'div', { className: 'wc-block-components-notice-banner__content' }, message, after )
+		);
+	};
+
+	/**
+	 * Fills the order meta slot with the spend more message, only when there is one.
+	 *
+	 * Like the savings rows, a fill registered on every cart would draw an empty bordered section.
+	 *
+	 * @return {Object|null} The slot fill, or null when there is no message.
+	 */
+	const SpendMore = () => {
+		const cartData = useSelect( ( select ) => {
+			return select( CART_STORE_KEY ).getCartData();
+		}, [] );
+		const savings = getSavings( cartData );
+
+		if ( ! hasSpendMore( savings ) ) {
+			return null;
+		}
+
+		const amount = formatPrice(
+			savings.spend_more_amount,
+			getCurrencyFromPriceResponse( cartData.totals )
+		);
+
+		/**
+		 * Filters what is drawn below the spend more message in the Cart and Checkout blocks.
+		 *
+		 * Anything other than an element is ignored.
+		 *
+		 * @since 2.4.0
+		 *
+		 * @param {Object|null} after    An element to draw below the message. Default null.
+		 * @param {Object}      cartData The cart data as the Store API returned it.
+		 */
+		const after = applyFilters( 'dmfwc.spendMoreNotice.after', null, cartData );
+
+		return createElement(
+			ExperimentalOrderMeta,
+			null,
+			createElement( SpendMoreNotice, {
+				message: savings.spend_more_text.split( '{amount}' ).join( amount ),
+				after: isValidElement( after ) ? after : null,
+			} )
+		);
+	};
+
+	registerPlugin( 'dmfwc-spend-more', {
+		render: SpendMore,
 		scope: 'woocommerce-checkout',
 	} );
 

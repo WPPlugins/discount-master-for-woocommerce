@@ -205,6 +205,7 @@ class DMFWC_Catalog_Price {
 	 * Mirrors before_calculate_totals(): rules are evaluated in stored order, each one computes
 	 * from the same base price rather than from the running result, and the last rule to fire is
 	 * the one that decides the price. A rule that fires and carries stop_processing ends the walk.
+	 * With Best discount wins on, the lowest price any rule gives wins instead of the last one.
 	 *
 	 * @param WC_Product $product    The product to price.
 	 * @param float      $base_price The price every rule computes from.
@@ -250,6 +251,7 @@ class DMFWC_Catalog_Price {
 		$decimals        = wc_get_price_decimals();
 		$running_price   = $base_price;
 		$product_actions = DMFWC_Engine_Bootstrap::actions()->product_actions_by_priority();
+		$best_discount   = DMFWC_Helper::best_discount_wins();
 
 		foreach( $active_discounts as $discount ) {
 			$verdict = (string) call_user_func( $gate, $discount );
@@ -286,8 +288,13 @@ class DMFWC_Catalog_Price {
 					continue;
 				}
 
-				$new_price     = DMFWC_Helper::clamp_product_price( $base_price, (float) $new_price, $discount );
-				$moved         = ( wc_format_decimal( $new_price, $decimals ) !== wc_format_decimal( $running_price, $decimals ) );
+				$new_price = DMFWC_Helper::clamp_product_price( $base_price, (float) $new_price, $discount );
+
+				if( $best_discount && round( $new_price, $decimals ) >= round( $running_price, $decimals ) ) {
+					break;
+				}
+
+				$moved         =( wc_format_decimal( $new_price, $decimals ) !== wc_format_decimal( $running_price, $decimals ) );
 				$running_price = (float) $new_price;
 
 				if( $moved && !empty( $discount['stop_processing'] ) ) {

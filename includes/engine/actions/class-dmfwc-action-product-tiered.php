@@ -14,8 +14,25 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Applies the highest tier whose min_qty is met (tiers are pre-sorted ascending).
  * Transcribed verbatim from the legacy cascade, including the 'all'-before-id
  * precedence and the "unknown tier type keeps the current price" fall-through.
+ * The quantity a tier is measured against depends on the row's count setting.
  */
 final class DMFWC_Action_Product_Tiered extends DMFWC_Abstract_Action implements DMFWC_Product_Action {
+
+	/**
+	 * Each cart line reaches a tier on its own quantity. The default, and the only behaviour
+	 * rules saved before the setting existed know.
+	 */
+	const COUNT_LINE = 'line';
+
+	/**
+	 * Every line of the same product counts together, so 2 Small and 3 Large shirts are 5.
+	 */
+	const COUNT_PRODUCT = 'product';
+
+	/**
+	 * Every line the action row targets counts together (mix and match).
+	 */
+	const COUNT_TARGETED = 'targeted';
 
 	/**
 	 * {@inheritDoc}
@@ -87,6 +104,12 @@ final class DMFWC_Action_Product_Tiered extends DMFWC_Abstract_Action implements
 			}
 		);
 
+		$count = sanitize_key( (string) ( $form_data[ $slug . '_discount_actions_tier_count' ][ $key ] ?? '' ) );
+
+		if ( ! in_array( $count, [ self::COUNT_PRODUCT, self::COUNT_TARGETED ], true ) ) {
+			$count = self::COUNT_LINE;
+		}
+
 		if ( ! isset( $actions['product-tiered'] ) ) {
 			$actions['product-tiered'] = [];
 		}
@@ -94,6 +117,8 @@ final class DMFWC_Action_Product_Tiered extends DMFWC_Abstract_Action implements
 		foreach ( $target_keys as $entry_key ) {
 			$actions['product-tiered'][ $entry_key ] = [
 				'tiers' => $tiers,
+				'count' => $count,
+				'row'   => (string) $key,
 			];
 		}
 	}
@@ -109,9 +134,10 @@ final class DMFWC_Action_Product_Tiered extends DMFWC_Abstract_Action implements
 		}
 
 		$applicable_tier = null;
+		$tier_quantity   = $this->tier_quantity( $action_data, $tier_data, $context );
 
 		foreach ( $tier_data['tiers'] as $tier ) {
-			if ( $context->quantity >= $tier['min_qty'] ) {
+			if ( $tier_quantity >= $tier['min_qty'] ) {
 				$applicable_tier = $tier;
 			} else {
 				break;
@@ -131,5 +157,60 @@ final class DMFWC_Action_Product_Tiered extends DMFWC_Abstract_Action implements
 		}
 
 		return $context->current_price;
+	}
+
+	/**
+	 * The quantity a line's tier is chosen by.
+	 *
+	 * The line's own quantity, plus, when the row says so, the other lines the same row prices:
+	 * the other lines of the same product, or every line the row targets. Only lines the rule's
+	 * conditions accepted are added, free gift lines never are, and outside a cart (the catalog
+	 * price) there is nothing to add, so the line counts alone.
+	 *
+	 * @param array              $action_data Every product-tiered entry of the rule.
+	 * @param array              $tier_data   The entry that matched this line.
+	 * @param DMFWC_Item_Context $context     The line being priced.
+	 *
+	 * @return int
+	 */
+	private function tier_quantity( array $action_data, array $tier_data, DMFWC_Item_Context $context ): int {
+		$mode = $tier_data['count'] ?? self::COUNT_LINE;
+
+		if ( self::COUNT_LINE === $mode || ! ( $context->cart instanceof WC_Cart ) || empty( $context->eligible_cart_item_keys ) ) {
+			return $context->quantity;
+		}
+
+		$eligible_keys = array_map( 'strval', $context->eligible_cart_item_keys );
+		$quantity      = $context->quantity;
+
+		foreach ( DMFWC_Discount_Context::purchased_cart_items( $context->cart ) as $cart_item_key => $cart_item ) {
+			$cart_item_key = (string) $cart_item_key;
+
+			if ( $cart_item_key === $context->cart_item_key || ! in_array( $cart_item_key, $eligible_keys, true ) ) {
+				continue;
+			}
+
+			$product_id   = (int) ( $cart_item['product_id'] ?? 0 );
+			$variation_id = (int) ( $cart_item['variation_id'] ?? 0 );
+
+			if ( self::COUNT_PRODUCT === $mode && $product_id !== $context->term_owner_id() ) {
+				continue;
+			}
+
+			$line_context = new DMFWC_Item_Context(
+				[
+					'product_id' => ( $variation_id > 0 ) ? $variation_id : $product_id,
+					'parent_id'  => ( $variation_id > 0 ) ? $product_id : 0,
+				]
+			);
+
+			if ( $this->scope_for_item( $action_data, $line_context ) !== $tier_data ) {
+				continue;
+			}
+
+			$quantity += (int) ( $cart_item['quantity'] ?? 0 );
+		}
+
+		return $quantity;
 	}
 }

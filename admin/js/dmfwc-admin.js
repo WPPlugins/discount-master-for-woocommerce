@@ -372,7 +372,8 @@ jQuery( document ).ready( function( $ ) {
 				search: elForm.find( '#discount-search-filter' ).val() || '',
 				perPage: parseInt( elForm.find( '#discount-per-page' ).val(), 10 ) || 10,
 				paged: parseInt( params.get( 'paged' ), 10 ) || 1,
-			};
+				status: elForm.find( 'input[name="discount_status"]' ).val() || '',
+				};
 		},
 		searchSubmit: function( e ) {
 			e.preventDefault();
@@ -408,7 +409,8 @@ jQuery( document ).ready( function( $ ) {
 				search: params.get( 'discount_search' ) || '',
 				perPage: parseInt( params.get( 'per_page' ), 10 ) || 10,
 				paged: parseInt( params.get( 'paged' ), 10 ) || 1,
-			};
+				status: params.get( 'discount_status' ) || '',
+				};
 
 			$( '#discount-search-filter' ).val( state.search );
 			$( '#discount-per-page' ).val( state.perPage );
@@ -429,7 +431,8 @@ jQuery( document ).ready( function( $ ) {
 					search: state.search,
 					perPage: state.perPage,
 					paged: state.paged,
-				},
+					status: state.status,
+					},
 			};
 
 			elTable.addClass( 'loading' );
@@ -480,8 +483,15 @@ jQuery( document ).ready( function( $ ) {
 				url.searchParams.delete( 'per_page' );
 			}
 
+			if( state.status ) {
+				url.searchParams.set( 'discount_status', state.status );
+			}
+			else {
+				url.searchParams.delete( 'discount_status' );
+			}
+			
 			if( 1 !== state.paged ) {
-				url.searchParams.set( 'paged', state.paged );
+			url.searchParams.set( 'paged', state.paged );
 			}
 			else {
 				url.searchParams.delete( 'paged' );
@@ -947,6 +957,11 @@ jQuery( document ).ready( function( $ ) {
 			elDMFWC.on( 'click', '[data-panel_toggle="true"]', DMFWCFields.Events.panelToggle );
 			elDMFWC.on( 'click', '.pwp-settings-nav-btn[data-settings-panel]', DMFWCFields.Events.settingsSidebarNavClick );
 			elDMFWC.on( 'click', '#dmfwc-settings-submit', DMFWCFields.Events.settingsSubmitClick );
+			elDMFWC.on( 'input focus', '.dmfwc-autogrow', DMFWCFields.Events.autogrowInput );
+			elDMFWC.on( 'change input', '.dmfwc-form-advanced :input', DMFWCFields.refreshAdvancedCount );
+
+			// toggle does not bubble, so it cannot be delegated.
+			$( '.dmfwc-form-advanced' ).on( 'toggle', DMFWCFields.Events.advancedToggle );
 		},
 		populateDiscountFields: function() {
 			let elForm = $( '#edit-discount' );
@@ -985,7 +1000,8 @@ jQuery( document ).ready( function( $ ) {
 							case 'dmfwc_discount_display_bulk_table':
 							case 'dmfwc_discount_display_action_as_cart_item_meta':
 							case 'dmfwc_discount_display_action_as_order_meta':
-							case 'dmfwc_discount_display_meta_show_label': {
+							case 'dmfwc_discount_display_meta_show_label':
+							case 'dmfwc_discount_display_spend_more': {
 								let val = parseInt( value );
 
 								if( 1 === val ) {
@@ -1001,7 +1017,8 @@ jQuery( document ).ready( function( $ ) {
 							}
 							case 'dmfwc_discount_display_meta_label':
 							case 'dmfwc_discount_display_meta_source':
-							case 'dmfwc_discount_display_meta_custom_text': {
+							case 'dmfwc_discount_display_meta_custom_text':
+							case 'dmfwc_discount_display_spend_more_text': {
 								$( '[name="' + key + '"]' ).val( value );
 
 								break;
@@ -1022,6 +1039,7 @@ jQuery( document ).ready( function( $ ) {
 								break;
 							}
 							case 'dmfwc_discount_stop_processing':
+							case 'dmfwc_discount_block_coupons':
 							case 'dmfwc_discount_bogo_repeat': {
 								let flagVal = parseInt( value );
 
@@ -1055,8 +1073,10 @@ jQuery( document ).ready( function( $ ) {
 							case 'dmfwc_discount_menu_order':
 							case 'dmfwc_discount_max_discount':
 							case 'dmfwc_discount_min_price':
+							case 'dmfwc_discount_usage_limit':
 							case 'dmfwc_discount_amount': {
-								$( '[name="' + key + '"]' ).val( value[ 0 ] );
+								// A filled in value arrives as a string, an empty one as a one item array.
+								$( '[name="' + key + '"]' ).val( Array.isArray( value ) ? value[ 0 ] : value );
 
 								break;
 							}
@@ -1137,6 +1157,8 @@ jQuery( document ).ready( function( $ ) {
 											$clone.find( '.dmfwc-tier-amount' ).val( tierAmounts[ __tierKey ] );
 											$clone.appendTo( elTiersRepeater );
 										} );
+
+										row.find( '[name="dmfwc_discount_actions_tier_count[]"]' ).val( ( responseData[ 'dmfwc_discount_actions_tier_count' ] || {} )[ _key ] || 'line' );
 
 										DMFWCFields.Events.actionTargetRestore( row, _key, responseData );
 									}
@@ -1251,7 +1273,68 @@ jQuery( document ).ready( function( $ ) {
 					} );
 				}
 				
+				DMFWCFields.refreshAdvancedCount();
+				DMFWCFields.autogrow( $( '.dmfwc-autogrow' ) );
+
 				$( 'body' ).trigger( 'dmfwc_populate_fields_done', [responseData] );
+			} );
+		},
+		/**
+		 * Shows how many fields in the General tab's Advanced section differ from their defaults.
+		 *
+		 * Advanced starts closed, so without the count a setting changed in there would be out of
+		 * sight. A field counts when a select holds a value, a checkbox is on, or a text field is
+		 * filled, which also covers fields an add-on puts in the section.
+		 */
+		refreshAdvancedCount: function() {
+			let elSection = $( '.dmfwc-form-advanced' );
+
+			if( 0 === elSection.length ) {
+				return;
+			}
+
+			let count = 0;
+
+			elSection.find( '.dmfwc-form-section-body .pwp-field-group' ).each( function() {
+				let elGroup = $( this );
+				let elCheckbox = elGroup.find( 'input[type="checkbox"]' );
+
+				if( elCheckbox.length > 0 ) {
+					count += elCheckbox.is( ':checked' ) ? 1 : 0;
+
+					return;
+				}
+
+				let elField = elGroup.find( 'select, textarea, input[type="text"]' ).first();
+
+				if( elField.length > 0 && '' !== String( elField.val() || '' ).trim() ) {
+					count++;
+				}
+			} );
+
+			let elCount = elSection.find( '.dmfwc-form-advanced-count' );
+
+			if( 0 === count ) {
+				elCount.attr( 'hidden', 'hidden' ).text( '' );
+
+				return;
+			}
+
+			elCount.removeAttr( 'hidden' ).text( DMFWCAdmin[ 'ajaxObj' ][ 'i18n' ][ 'advancedChanged' ].replace( '%d', count ) );
+		},
+		/**
+		 * Fits a text box to its content.
+		 *
+		 * A box that is not on screen measures zero, so it is left alone until it is shown.
+		 */
+		autogrow: function( elTextareas ) {
+			elTextareas.each( function() {
+				if( 0 === this.scrollHeight ) {
+					return;
+				}
+
+				this.style.height = 'auto';
+				this.style.height = ( this.scrollHeight + this.offsetHeight - this.clientHeight ) + 'px';
 			} );
 		},
 		restoreSettingsSidebarPanel: function() {
@@ -1369,6 +1452,8 @@ jQuery( document ).ready( function( $ ) {
 			}
 
 			$( '.dmfwc-admin-page .pwp-settings-nav-btn[data-tab="' + first[ 'tab' ] + '"]' ).trigger( 'click' );
+
+			elForm.find( '.dmfwc-field-error' ).closest( 'details' ).prop( 'open', true );
 
 			elFirst[ 0 ].scrollIntoView( { behavior: 'smooth', block: 'center' } );
 
@@ -1500,6 +1585,7 @@ jQuery( document ).ready( function( $ ) {
 				callback: 'preview_discount_conditions',
 				data: {
 					productId: productId,
+					postId: elForm.attr( 'data-post_id' ),
 					formData: elForm.serialize(),
 				},
 			}
@@ -2036,6 +2122,14 @@ jQuery( document ).ready( function( $ ) {
 				}
 			} );
 		},
+		autogrowInput: function( e ) {
+			DMFWCFields.autogrow( $( e.target ) );
+		},
+		advancedToggle: function( e ) {
+			if( e.currentTarget.open ) {
+				DMFWCFields.autogrow( $( e.currentTarget ).find( '.dmfwc-autogrow' ) );
+			}
+		},
 		checkboxChanged: function( e ) {
 			let el = $( e.target );
 			let elInputHidden = el.siblings( 'input[type="hidden"]' );
@@ -2186,6 +2280,7 @@ jQuery( document ).ready( function( $ ) {
 				case 'product-tiered':
 					elParentRow.find( '.dmfwc-tiers' ).removeClass( 'hide' );
 					elParentRow.find( '[name="dmfwc_discount_actions_target_type[]"]' ).closest( '.pwp-field-group' ).removeClass( 'hide' );
+					elParentRow.find( '[name="dmfwc_discount_actions_tier_count[]"]' ).closest( '.pwp-field-group' ).removeClass( 'hide' );
 					DMFWCFields.Events.actionTargetSync( elParentRow );
 
 					break;
@@ -2500,8 +2595,12 @@ jQuery( document ).ready( function( $ ) {
 					}
 
 					if( 'undefined' !== typeof response[ 'data' ][ 'activeDiscountsCount' ] ) {
-						$( '.dmfwc-admin-page .active-discounts-count' ).html( response[ 'data' ][ 'activeDiscountsCount' ] );
+					$( '.dmfwc-admin-page .active-discounts-count' ).html( response[ 'data' ][ 'activeDiscountsCount' ] );
 					}
+					
+					$.each( response[ 'data' ][ 'statusCounts' ] || {}, function( status, count ) {
+						$( '.dmfwc-admin-page [data-status-count="' + status + '"]' ).text( count );
+					} );
 
 					if( response[ 'data' ][ 'message' ] ) {
 						dmfwcShowToast( 'success', response[ 'data' ][ 'message' ] );
@@ -2732,4 +2831,26 @@ jQuery( document ).ready( function( $ ) {
 	$( document ).on( 'change', '#dmfwc_discount_display_meta_show_label, [name="dmfwc_discount_display_meta_source"]', dmfwcRefreshMetaLabelFields );
 	$( 'body' ).on( 'dmfwc_populate_fields_done', dmfwcRefreshMetaLabelFields );
 	dmfwcRefreshMetaLabelFields();
+
+	/**
+	 * Hides the spend more wording while the spend more message is switched off.
+	 */
+	function dmfwcRefreshSpendMoreFields() {
+		$( '.dmfwc-spend-more-text-field' ).toggle( $( '#dmfwc_discount_display_spend_more' ).is( ':checked' ) );
+	}
+
+	$( document ).on( 'change', '#dmfwc_discount_display_spend_more', dmfwcRefreshSpendMoreFields );
+	$( 'body' ).on( 'dmfwc_populate_fields_done', dmfwcRefreshSpendMoreFields );
+	dmfwcRefreshSpendMoreFields();
+
+	/**
+	 * Hides the bulk discount table switch while the discount is off single product pages.
+	 */
+	function dmfwcRefreshBulkTableField() {
+		$( '.dmfwc-bulk-table-field' ).toggle( $( '#dmfwc_discount_display_on_single_product_pages' ).is( ':checked' ) );
+	}
+
+	$( document ).on( 'change', '#dmfwc_discount_display_on_single_product_pages', dmfwcRefreshBulkTableField );
+	$( 'body' ).on( 'dmfwc_populate_fields_done', dmfwcRefreshBulkTableField );
+	dmfwcRefreshBulkTableField();
 } );

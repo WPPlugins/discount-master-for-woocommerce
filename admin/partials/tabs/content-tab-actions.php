@@ -298,10 +298,26 @@ if( !defined( 'ABSPATH' ) ) {
 								'show_all_results'   => true,
 								'select_all_results' => true,
 							];
-							
+
+							DMFWC_Admin::render_field( $args );
+
+							$args = [
+								'type'          => 'select',
+								'name'          => 'discount_actions_tier_count[]',
+								'wrapper_class' => 'col-sm-6 col-xs-12 hide',
+								'label'         => __( 'Count quantities', 'discount-master-for-woocommerce' ),
+								'options'       => [
+									DMFWC_Action_Product_Tiered::COUNT_LINE     => __( 'Each cart item on its own', 'discount-master-for-woocommerce' ),
+									DMFWC_Action_Product_Tiered::COUNT_PRODUCT  => __( 'All variations of a product together', 'discount-master-for-woocommerce' ),
+									DMFWC_Action_Product_Tiered::COUNT_TARGETED => __( 'Everything this action covers together (mix and match)', 'discount-master-for-woocommerce' ),
+								],
+								'value'         => DMFWC_Action_Product_Tiered::COUNT_LINE,
+								'description'   => __( 'Which quantity picks the tier. With mix and match, 2 shirts and 3 hats in the cart count as 5.', 'discount-master-for-woocommerce' ),
+							];
+
 							DMFWC_Admin::render_field( $args );
 							?>
-							
+
 							<!-- Tiered discount nested repeater -->
 							<div class="pwp-field-group dmfwc-tiers col-xs-12 hide">
 								<span class="pwp-field-label"><?php esc_html_e( 'Pricing Tiers', 'discount-master-for-woocommerce' ); ?></span>

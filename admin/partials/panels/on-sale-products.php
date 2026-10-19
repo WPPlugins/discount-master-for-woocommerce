@@ -14,7 +14,7 @@ $on_sale_products = get_option( DMFWC::$DMFWC_PLUGIN_SLUG . '_on_sale_products',
 		</div>
 	</div>
 
-	<div class="pwp-form-card-body height-100 max-height-500 allow-overflow-y">
+	<div class="pwp-form-card-body">
 		<div class="row">
 			<div class="col-xs-12 animated fadeInUp">
 				<?php

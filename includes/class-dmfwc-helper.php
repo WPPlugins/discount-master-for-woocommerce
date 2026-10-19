@@ -109,11 +109,24 @@ class DMFWC_Helper {
 	 * `posts_where` filter runs and DMFWC_Admin::title_filter() can act on a `search_by_title`
 	 * argument.
 	 *
-	 * @param array $args Query arguments, merged over the discount defaults.
+	 * `discount_status` is not a WP_Query argument. A discount's state is worked out from its toggle
+	 * and dates, which a query cannot read, so it is turned into a `post__in` of the matching IDs
+	 * here. `[ 0 ]` stands for no match, because an empty `post__in` matches everything.
+	 *
+	 * @param array $args Query arguments, merged over the discount defaults. May carry `discount_status`.
 	 *
 	 * @return WP_Query The executed query, carrying ->posts, ->found_posts and ->max_num_pages.
 	 */
 	public static function query_discounts( array $args ): WP_Query {
+		$status = (string) ( $args['discount_status'] ?? '' );
+
+		unset( $args['discount_status'] );
+
+		if ( '' !== $status ) {
+			$status_ids       = self::get_discount_ids_by_status( $status );
+			$args['post__in'] = ( ! empty( $status_ids ) ) ? $status_ids : [ 0 ];
+		}
+
 		$defaults = [
 			'post_type'              => DMFWC::$DMFWC_PLUGIN_SLUG . '_discounts',
 			'post_status'            => 'publish',
@@ -178,6 +191,8 @@ class DMFWC_Helper {
 	 *     @type int      $inactive   Activation toggle off.
 	 *     @type int      $scheduled  Activated, but the start date has not arrived.
 	 *     @type int      $expired    Activated, but the end date has passed.
+	 *     @type int      $ending_soon Active, and ending within the next seven days.
+	 *     @type int      $unused     Active for over 30 days and never used on an order.
 	 *     @type int|null $next_ts    Timestamp of the next start or end, null when nothing is pending.
 	 *     @type string   $next_type  Either 'start' or 'end'.
 	 *     @type string   $next_title Title of the discount that changes next.
@@ -185,14 +200,16 @@ class DMFWC_Helper {
 	 */
 	public static function get_discount_stats(): array {
 		$stats = [
-			'total'      => 0,
-			'active'     => 0,
-			'inactive'   => 0,
-			'scheduled'  => 0,
-			'expired'    => 0,
-			'next_ts'    => null,
-			'next_type'  => '',
-			'next_title' => '',
+			'total'       => 0,
+			'active'      => 0,
+			'inactive'    => 0,
+			'scheduled'   => 0,
+			'expired'     => 0,
+			'ending_soon' => 0,
+			'unused'      => 0,
+			'next_ts'     => null,
+			'next_type'   => '',
+			'next_title'  => '',
 		];
 
 		$discounts = self::get_discounts( [] );
@@ -222,6 +239,14 @@ class DMFWC_Helper {
 				'end'   => empty( $end_date ) ? false : strtotime( $end_date ),
 			];
 
+			if ( 'active' === $status && false !== $boundaries['end'] && $boundaries['end'] > $now && $boundaries['end'] <= $now + WEEK_IN_SECONDS ) {
+				$stats['ending_soon'] ++;
+			}
+
+			if ( 'active' === $status && 0 === DMFWC_Usage::get_usage_count( (int) $discount->ID ) && strtotime( $discount->post_date_gmt . ' UTC' ) < time() - ( 30 * DAY_IN_SECONDS ) ) {
+				$stats['unused'] ++;
+			}
+
 			foreach ( $boundaries as $type => $timestamp ) {
 				if ( false === $timestamp || $timestamp <= $now ) {
 					continue;
@@ -236,6 +261,270 @@ class DMFWC_Helper {
 		}
 
 		return $stats;
+	}
+
+	/**
+	 * The lifecycle states a discount can be filtered by on the Discounts list.
+	 *
+	 * @return string[] Slugs, in the order the list's filter links show them.
+	 */
+	public static function get_discount_statuses(): array {
+		return [ 'active', 'scheduled', 'expired', 'inactive' ];
+	}
+
+	/**
+	 * Finds the discounts that are in one lifecycle state.
+	 *
+	 * The state is worked out from the activation toggle and the dates, so it cannot be put in a
+	 * WP_Query. The Discounts list asks for the IDs here and hands them to `post__in`.
+	 *
+	 * @param string $status One of get_discount_statuses().
+	 *
+	 * @return int[] Discount post IDs, in list order. Empty for an unknown state.
+	 */
+	public static function get_discount_ids_by_status( string $status ): array {
+		if ( ! in_array( $status, self::get_discount_statuses(), true ) ) {
+			return [];
+		}
+
+		$ids = [];
+
+		foreach ( self::get_discounts( [] ) as $discount ) {
+			if ( $status === self::get_discount_status( $discount->ID ) ) {
+				$ids[] = (int) $discount->ID;
+			}
+		}
+
+		return $ids;
+	}
+
+	/**
+	 * Builds the lines that describe what a discount does, one per action, as the Discounts list prints them.
+	 *
+	 * The markup carries <strong> and, for amounts, wc_price() output with <bdi>, so print it through
+	 * wp_kses() with the post allow-list plus `bdi`. Pro adds its own actions through the
+	 * `dmfwc_discount_table_actions` filter.
+	 *
+	 * @param array $discount_meta The discount's meta as returned by get_post_meta( $id ) with no key.
+	 *
+	 * @return string[] One entry per action. Never empty: a discount without actions gets a "No actions" line.
+	 */
+	public static function get_discount_action_lines( array $discount_meta ): array {
+		$actions          = [];
+		$discount_actions = maybe_unserialize( $discount_meta[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_actions' ][0] ?? [] );
+
+		if( !empty( $discount_actions ) ) {
+			foreach( $discount_actions as $discount_actions_key => $discount_action ) {
+				if( empty( $discount_actions_key ) ) {
+					continue;
+				}
+
+				$discount_action_amount = maybe_unserialize( $discount_meta[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_actions_amount' ][0] ?? [] );
+				$discount_action_amount = $discount_action_amount[ $discount_actions_key ] ?? '';
+
+				if( 'product-fixed' === $discount_action ) {
+					$actions['product-fixed'] = '<strong>' . __( 'Fixed amount off product price', 'discount-master-for-woocommerce' ) . '</strong>: ' . wc_price( $discount_action_amount );
+				} elseif ( 'product-percentage' === $discount_action ) {
+					$actions['product-percentage'] = '<strong>' . __( 'Percentage off product price', 'discount-master-for-woocommerce' ) . '</strong>: ' . $discount_action_amount . '%';
+				} elseif ( 'cart-fixed-subtotal' === $discount_action ) {
+					$actions['cart-fixed-subtotal'] = '<strong>' . __( 'Fixed amount off cart subtotal', 'discount-master-for-woocommerce' ) . '</strong>: ' . wc_price( $discount_action_amount );
+				} elseif ( 'cart-percentage-subtotal' === $discount_action ) {
+					$actions['cart-percentage-subtotal'] = '<strong>' . __( 'Percentage off cart subtotal', 'discount-master-for-woocommerce' ) . '</strong>: ' . $discount_action_amount . '%';
+				} elseif ( 'cart-fixed-total' === $discount_action ) {
+					$actions['cart-fixed-total'] = '<strong>' . __( 'Fixed amount off cart total', 'discount-master-for-woocommerce' ) . '</strong>: ' . wc_price( $discount_action_amount );
+				} elseif ( 'cart-percentage-total' === $discount_action ) {
+					$actions['cart-percentage-total'] = '<strong>' . __( 'Percentage off cart total', 'discount-master-for-woocommerce' ) . '</strong>: ' . $discount_action_amount . '%';
+				} elseif ( 'shipping-fixed' === $discount_action ) {
+					$actions['shipping-fixed'] = '<strong>' . __( 'Fixed amount off shipping cost', 'discount-master-for-woocommerce' ) . '</strong>: ' . wc_price( $discount_action_amount );
+				} elseif ( 'shipping-percentage' === $discount_action ) {
+					$actions['shipping-percentage'] = '<strong>' . __( 'Percentage off shipping cost', 'discount-master-for-woocommerce' ) . '</strong>: ' . $discount_action_amount . '%';
+				} elseif ( 'free-shipping' === $discount_action ) {
+					$actions['free-shipping'] = '<strong>' . __( 'Free shipping', 'discount-master-for-woocommerce' ) . '</strong>';
+				} elseif ( 'shipping-flat' === $discount_action ) {
+					$actions['shipping-flat'] = '<strong>' . __( 'Flat shipping rate', 'discount-master-for-woocommerce' ) . '</strong>: ' . wc_price( $discount_action_amount );
+				} elseif ( 'bogo-percentage' === $discount_action ) {
+					$discount_action_bogo_qty   = maybe_unserialize( $discount_meta[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_actions_bogo_quantity' ][0] ?? [] );
+					$discount_action_bogo_qty   = $discount_action_bogo_qty[ $discount_actions_key ] ?? '';
+					$actions['bogo-percentage'] = '<strong>' . __( 'Buy X get 1 at % off (BOGO)', 'discount-master-for-woocommerce' ) . '</strong>: ' . $discount_action_bogo_qty . ' × ' . $discount_action_amount . '%';
+				} elseif ( 'bogo-free' === $discount_action ) {
+					$discount_action_bogo_qty = maybe_unserialize( $discount_meta[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_actions_bogo_quantity' ][0] ?? [] );
+					$discount_action_bogo_qty = is_array( $discount_action_bogo_qty ) ? (int) ( $discount_action_bogo_qty[ $discount_actions_key ] ?? 0 ) : 0;
+					$actions['bogo-free']     = '<strong>' . __( 'Buy X get 1 free (BOGO)', 'discount-master-for-woocommerce' ) . '</strong>: ' . sprintf(
+						/* translators: %s: number of items the customer must buy. */
+						__( 'Buy %s, get 1 free', 'discount-master-for-woocommerce' ),
+						esc_html( (string) max( 1, $discount_action_bogo_qty ) )
+					);
+				} elseif ( 'bogo-tiered' === $discount_action ) {
+					$discount_action_tier_qty    = maybe_unserialize( $discount_meta[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_actions_bogo_tier_qty' ][0] ?? [] );
+					$discount_action_tier_amount = maybe_unserialize( $discount_meta[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_actions_bogo_tier_amount' ][0] ?? [] );
+					$discount_action_tier_type   = maybe_unserialize( $discount_meta[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_actions_bogo_tier_type' ][0] ?? [] );
+					$discount_action_tier_qty    = is_array( $discount_action_tier_qty ) ? ( $discount_action_tier_qty[ $discount_actions_key ] ?? [] ) : [];
+					$discount_action_tier_amount = is_array( $discount_action_tier_amount ) ? ( $discount_action_tier_amount[ $discount_actions_key ] ?? [] ) : [];
+					$discount_action_tier_type   = is_array( $discount_action_tier_type ) ? ( $discount_action_tier_type[ $discount_actions_key ] ?? [] ) : [];
+					$discount_action_tiers       = [];
+
+					if( is_array( $discount_action_tier_qty ) && is_array( $discount_action_tier_amount ) ) {
+						foreach( $discount_action_tier_qty as $tier_key => $tier_quantity ) {
+							if( '' === $tier_quantity || !isset( $discount_action_tier_amount[ $tier_key ] ) || '' === $discount_action_tier_amount[ $tier_key ] ) {
+								continue;
+							}
+
+							$tier_type  = is_array( $discount_action_tier_type ) ? ( $discount_action_tier_type[ $tier_key ] ?? 'percentage' ) : 'percentage';
+							$tier_value = ( 'fixed' === $tier_type )
+								? wc_price( (float) $discount_action_tier_amount[ $tier_key ] )
+								: esc_html( $discount_action_tier_amount[ $tier_key ] ) . '%';
+
+							$discount_action_tiers[] = esc_html( $tier_quantity ) . ' × ' . $tier_value;
+						}
+					}
+
+					if( !empty( $discount_action_tiers ) ) {
+						$actions['bogo-tiered'] = '<strong>' . __( 'Tiered: Buy X get 1 at % or fixed amount off (BOGO)', 'discount-master-for-woocommerce' ) . '</strong>: ' . implode( ', ', $discount_action_tiers );
+					}
+				} elseif ( 'product-tiered' === $discount_action ) {
+					$discount_action_tier_min    = maybe_unserialize( $discount_meta[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_actions_tier_min_qty' ][0] ?? [] );
+					$discount_action_tier_type   = maybe_unserialize( $discount_meta[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_actions_tier_type' ][0] ?? [] );
+					$discount_action_tier_amount = maybe_unserialize( $discount_meta[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_actions_tier_amount' ][0] ?? [] );
+					$discount_action_tier_min    = is_array( $discount_action_tier_min ) ? ( $discount_action_tier_min[ $discount_actions_key ] ?? [] ) : [];
+					$discount_action_tier_type   = is_array( $discount_action_tier_type ) ? ( $discount_action_tier_type[ $discount_actions_key ] ?? [] ) : [];
+					$discount_action_tier_amount = is_array( $discount_action_tier_amount ) ? ( $discount_action_tier_amount[ $discount_actions_key ] ?? [] ) : [];
+					$discount_action_tiers       = [];
+
+					if( is_array( $discount_action_tier_min ) && is_array( $discount_action_tier_amount ) ) {
+						foreach( $discount_action_tier_min as $tier_key => $tier_min_qty ) {
+							if( empty( $tier_min_qty ) || !isset( $discount_action_tier_amount[ $tier_key ] ) || '' === $discount_action_tier_amount[ $tier_key ] ) {
+								continue;
+							}
+
+							$tier_type  = is_array( $discount_action_tier_type ) ? ( $discount_action_tier_type[ $tier_key ] ?? 'percentage' ) : 'percentage';
+							$tier_value = ( 'fixed' === $tier_type )
+								? wc_price( (float) $discount_action_tier_amount[ $tier_key ] )
+								: esc_html( $discount_action_tier_amount[ $tier_key ] ) . '%';
+
+							$discount_action_tiers[] = esc_html( $tier_min_qty ) . '+ → ' . $tier_value;
+						}
+					}
+
+					if( !empty( $discount_action_tiers ) ) {
+						$actions['product-tiered'] = '<strong>' . __( 'Product tiered discount', 'discount-master-for-woocommerce' ) . '</strong>: ' . implode( ', ', $discount_action_tiers );
+					}
+				}
+
+				$actions = array_unique( $actions );
+			}
+		}
+
+		$actions = apply_filters( 'dmfwc_discount_table_actions', $actions, $discount_actions, $discount_meta );
+
+		if( empty( $actions ) ) {
+			$actions[] = sprintf( '<strong>%s</strong>', esc_html__( 'No actions', 'discount-master-for-woocommerce' ) );
+		}
+
+		return $actions;
+	}
+
+	/**
+	 * The discounts that have been used on the most orders.
+	 *
+	 * Reads the usage count DMFWC_Usage keeps on each rule, so it costs one query and never touches
+	 * the orders table. The count follows the order's status, which means an order that is later
+	 * cancelled or refunded stops counting.
+	 *
+	 * @param int $limit How many to return.
+	 *
+	 * @return array[] Each `[ 'id' => int, 'title' => string, 'count' => int, 'status' => string ]`, most used first.
+	 *                 Discounts that have never been used are left out.
+	 */
+	public static function get_top_discounts( int $limit = 5 ): array {
+		$posts = self::get_discounts(
+			[
+				'posts_per_page' => max( 1, $limit ),
+				'meta_key'       => DMFWC_Usage::COUNT_META_KEY, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- A handful of rules; ordering by the usage count is the point.
+				'meta_value_num' => 0,
+				'meta_compare'   => '>',
+				'orderby'        => 'meta_value_num',
+				'order'          => 'DESC',
+			]
+		);
+
+		$top = [];
+
+		foreach ( $posts as $post ) {
+			$top[] = [
+				'id'     => (int) $post->ID,
+				'title'  => $post->post_title,
+				'count'  => DMFWC_Usage::get_usage_count( (int) $post->ID ),
+				'status' => self::get_discount_status( (int) $post->ID ),
+			];
+		}
+
+		return $top;
+	}
+
+	/**
+	 * Things on the Dashboard that want the shop owner's attention.
+	 *
+	 * Only what the discounts themselves say is looked at, so it costs nothing beyond the stats the
+	 * Dashboard already has. Pro and add-ons add their own through the `dmfwc_dashboard_notices`
+	 * filter, which is how an invalid license reaches this panel.
+	 *
+	 * @param array $stats The result of get_discount_stats().
+	 *
+	 * @return array[] Each `[ 'level' => 'warn'|'info', 'message' => string, 'url' => string, 'link' => string ]`.
+	 *                 `url` and `link` may be empty.
+	 */
+	public static function get_dashboard_notices( array $stats ): array {
+		$list_url = admin_url( 'admin.php?page=' . DMFWC::$DMFWC_PLUGIN_SLUG . '-discounts' );
+		$notices  = [];
+
+		if ( ! empty( $stats['ending_soon'] ) ) {
+			$notices[] = [
+				'level'   => 'warn',
+				'message' => sprintf(
+					/* translators: %s: number of discounts. */
+					_n( '%s active discount ends within the next 7 days.', '%s active discounts end within the next 7 days.', (int) $stats['ending_soon'], 'discount-master-for-woocommerce' ),
+					number_format_i18n( (int) $stats['ending_soon'] )
+				),
+				'url'     => add_query_arg( 'discount_status', 'active', $list_url ),
+				'link'    => __( 'View discounts', 'discount-master-for-woocommerce' ),
+			];
+		}
+
+		if ( ! empty( $stats['expired'] ) ) {
+			$notices[] = [
+				'level'   => 'info',
+				'message' => sprintf(
+					/* translators: %s: number of discounts. */
+					_n( '%s discount has ended but is still switched on.', '%s discounts have ended but are still switched on.', (int) $stats['expired'], 'discount-master-for-woocommerce' ),
+					number_format_i18n( (int) $stats['expired'] )
+				),
+				'url'     => add_query_arg( 'discount_status', 'expired', $list_url ),
+				'link'    => __( 'View discounts', 'discount-master-for-woocommerce' ),
+			];
+		}
+
+		if ( ! empty( $stats['unused'] ) ) {
+			$notices[] = [
+				'level'   => 'info',
+				'message' => sprintf(
+					/* translators: %s: number of discounts. */
+					_n( '%s active discount has not been used on any order in over 30 days.', '%s active discounts have not been used on any order in over 30 days.', (int) $stats['unused'], 'discount-master-for-woocommerce' ),
+					number_format_i18n( (int) $stats['unused'] )
+				),
+				'url'     => add_query_arg( 'discount_status', 'active', $list_url ),
+				'link'    => __( 'View discounts', 'discount-master-for-woocommerce' ),
+			];
+		}
+
+		/**
+		 * Filters the notices shown in the Dashboard's attention panel.
+		 *
+		 * @param array[] $notices Each `[ 'level' => 'warn'|'info', 'message' => string, 'url' => string, 'link' => string ]`.
+		 * @param array   $stats   The result of DMFWC_Helper::get_discount_stats().
+		 */
+		$notices = apply_filters( 'dmfwc_dashboard_notices', $notices, $stats );
+
+		return is_array( $notices ) ? array_values( $notices ) : [];
 	}
 
 	/**
@@ -489,6 +778,21 @@ class DMFWC_Helper {
 	}
 
 	/**
+	 * Whether Best discount wins is on in the Pricing settings.
+	 *
+	 * Off, a product takes the price of the last rule that discounts it and every cart discount
+	 * comes off. On, a product takes the lowest price any rule gives it and only the biggest cart
+	 * discount comes off.
+	 *
+	 * @since 2.4.0
+	 *
+	 * @return bool
+	 */
+	public static function best_discount_wins(): bool {
+		return ! empty( get_option( DMFWC::$DMFWC_PLUGIN_SLUG . '_best_discount_activated', 0 ) );
+	}
+
+	/**
 	 * Aggregates _dmfwc_you_saved across paid orders for the Discounts-tab money cards.
 	 *
 	 * Resolves the live order schema before building the SQL, so the same figures come back on
@@ -620,6 +924,10 @@ class DMFWC_Helper {
 	 * This function fetches all post metadata and filters them to include
 	 * only metadata keys that match a specific prefix.
 	 *
+	 * Underscored keys are left out. They hold what the plugin records about a rule, such as
+	 * its usage count, rather than anything the editor form sets, so they must not be exported
+	 * or sent to the editor as fields.
+	 *
 	 * @param WP_Post $post The post object for which metadata should be retrieved.
 	 *
 	 * @return array An associative array of filtered post metadata where the key is the metadata key
@@ -641,7 +949,7 @@ class DMFWC_Helper {
 		return array_filter(
 			$post_meta,
 			function( $key ) {
-				return false !== strpos( $key, DMFWC::$DMFWC_PLUGIN_SLUG );
+				return false !== strpos( $key, DMFWC::$DMFWC_PLUGIN_SLUG ) && 0 !== strpos( $key, '_' );
 			},
 			ARRAY_FILTER_USE_KEY
 		);
@@ -1266,16 +1574,20 @@ class DMFWC_Helper {
 				'meta_label'               => (string) ( $form_data[ $slug . '_discount_display_meta_label' ] ?? '' ),
 				'meta_source'              => $meta_source,
 				'meta_custom_text'         => (string) ( $form_data[ $slug . '_discount_display_meta_custom_text' ] ?? '' ),
+				'spend_more'               => ! empty( $form_data[ $slug . '_discount_display_spend_more' ] ),
+				'spend_more_text'          => (string) ( $form_data[ $slug . '_discount_display_spend_more_text' ] ?? '' ),
 			],
 			'conditions'       => [],
 			'condition_rows'   => [],
 			'actions'          => [],
 			'conditions_logic' => $form_data[ $slug . '_discount_conditions_logic' ] ?? 'and',
 			'stop_processing'  => ! empty( $form_data[ $slug . '_discount_stop_processing' ] ),
+			'block_coupons'    => ! empty( $form_data[ $slug . '_discount_block_coupons' ] ),
 			'bogo_repeat'      => ! empty( $form_data[ $slug . '_discount_bogo_repeat' ] ),
 			'on_sale_products' => (string) ( $form_data[ $slug . '_discount_on_sale_products' ] ?? '' ),
 			'max_discount'     => self::read_optional_amount( $form_data[ $slug . '_discount_max_discount' ] ?? '' ),
 			'min_price'        => self::read_optional_amount( $form_data[ $slug . '_discount_min_price' ] ?? '' ),
+			'usage_limit'      => self::read_usage_limit( $form_data[ $slug . '_discount_usage_limit' ] ?? '' ),
 		];
 
 		if ( ! empty( $form_data[ $slug . '_discount_start_date' ] ) ) {
@@ -1455,6 +1767,24 @@ class DMFWC_Helper {
 		}
 
 		return max( 0, (float) $raw );
+	}
+
+	/**
+	 * Reads the usage limit field into a whole number, where 0 means no limit.
+	 *
+	 * A list is read as no limit rather than handed to absint(), which would turn any non-empty
+	 * list into a limit of one. Only a hand edited import file can store one.
+	 *
+	 * @param mixed $raw The stored value.
+	 *
+	 * @return int
+	 */
+	private static function read_usage_limit( $raw ): int {
+		if ( ! is_scalar( $raw ) ) {
+			return 0;
+		}
+
+		return absint( $raw );
 	}
 
 	/**
@@ -1762,6 +2092,16 @@ class DMFWC_Helper {
 		}
 
 		return (string) apply_filters( 'dmfwc_discount_meta_text', $text, $discount, $scope, $quantity );
+	}
+
+	/**
+	 * The spend more message used when a rule leaves its own wording empty.
+	 *
+	 * @return string The message, with {amount} where the amount left to spend goes.
+	 */
+	public static function get_spend_more_default_text(): string {
+		/* translators: {amount} is replaced with the amount left to spend, for example "Spend $20.00 more to get a discount." Keep {amount} as is. */
+		return __( 'Spend {amount} more to get a discount.', 'discount-master-for-woocommerce' );
 	}
 
 	/**

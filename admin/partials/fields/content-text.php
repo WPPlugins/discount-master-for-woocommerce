@@ -7,6 +7,12 @@ if( !defined( 'ABSPATH' ) ) {
 	<label class="pwp-field-label" <?php echo !empty( $args['id'] ) ? 'for="' . esc_attr( DMFWC::$DMFWC_PLUGIN_SLUG . '_' . $args['id'] ) . '"' : ''; ?>>
 		<?php
 		echo esc_html( $args['label'] );
+
+		if( !empty( $args['hint'] ) ) {
+			?>
+			<span class="dmfwc-hint" tabindex="0" role="note" aria-label="<?php echo esc_attr( $args['hint'] ); ?>" data-hint="<?php echo esc_attr( $args['hint'] ); ?>">?</span>
+			<?php
+		}
 		
 		if( false !== strpos( $args['custom_attributes'], 'required=required' ) ) {
 			?>

@@ -255,6 +255,16 @@
 
 .wc-block-mini-cart__footer .dmfwc-blocks-mini-cart-saved {
     margin-top: 0;
+    margin-bottom: 16px;
+}
+
+
+/* Spend more message. Some themes lay notices out as a flex row, which would drop the spaces
+   around the amount, so the message sits in one block that takes the rest of the row. */
+.dmfwc-spend-more-notice {
+    display: block;
+    flex: 1 1 auto;
+    min-width: 0;
 }
 
 

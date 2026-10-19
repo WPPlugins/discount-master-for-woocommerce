@@ -30,7 +30,7 @@ $you_saved_activated = get_option( DMFWC::$DMFWC_PLUGIN_SLUG . '_you_saved_activ
 		</div>
 	</div>
 
-	<div class="pwp-form-card-body <?php echo ! empty( $you_saved_activated ) ? '' : 'hide '; ?>height-100 max-height-500 allow-overflow-y">
+	<div class="pwp-form-card-body<?php echo ! empty( $you_saved_activated ) ? '' : ' hide'; ?>">
 		<div class="row">
 			<div class="col-xs-12 animated fadeInUp">
 				<p><?php echo esc_html__( 'Show a "You saved" text in cart and checkout pages.', 'discount-master-for-woocommerce' ); ?></p>

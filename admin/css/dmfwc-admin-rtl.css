@@ -48,3 +48,11 @@
     right: auto;
     left: 6px;
 }
+
+.rtl .pwp-app .dmfwc-form-advanced > summary::before {
+    transform: rotate(135deg);
+}
+
+.rtl .pwp-app .dmfwc-form-advanced[open] > summary::before {
+    transform: rotate(45deg);
+}

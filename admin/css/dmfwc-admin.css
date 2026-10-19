@@ -686,10 +686,9 @@
     line-height: 1.5;
 }
 
-/* Setting sub-fields */
+/* Setting sub-fields. No line above them, so an open setting and its fields read as one group. */
 .dmfwc-admin-page .dmfwc-setting .pwp-form-card-body {
-    padding: var(--pwp-space-5) var(--pwp-space-6);
-    border-top: 1px solid var(--pwp-line);
+    padding: 0 var(--pwp-space-6) var(--pwp-space-5);
 }
 
 /* Setting field rhythm */
@@ -701,6 +700,14 @@
     display: flex;
     flex-direction: column;
     gap: var(--pwp-space-5);
+}
+
+/* Setting fields that belong to the switch above them, indented under it with one line */
+.dmfwc-admin-page #settings-panel-display .dmfwc-setting .pwp-form-card-body > .row > [class*="col-"] {
+    max-width: calc(100% - var(--pwp-space-5));
+    margin-inline-start: var(--pwp-space-5);
+    padding-inline-start: var(--pwp-space-4);
+    border-inline-start: 2px solid var(--pwp-line);
 }
 
 /* Setting field margins */
@@ -757,19 +764,6 @@
 .dmfwc-admin-page #content ol li,
 .dmfwc-admin-page #content ul li {
     margin: 0 0 10px;
-}
-
-.dmfwc-admin-page .height-100 {
-    height: 100%;
-    max-height: 500px;
-}
-
-.dmfwc-admin-page .max-height-500 {
-    max-height: 500px;
-}
-
-.dmfwc-admin-page .allow-overflow-y {
-    overflow-y: auto;
 }
 
 .dmfwc-admin-page .container-fluid form,
@@ -956,7 +950,7 @@
     }
 
     /* Responsive - stacked discounts table */
-    .dmfwc-admin-page .pwp-data-table:not(.dmfwc-feature-table) thead {
+    .dmfwc-admin-page .pwp-data-table thead {
         border: none;
         clip: rect(0 0 0 0);
         height: 1px;
@@ -967,7 +961,7 @@
         width: 1px;
     }
 
-    .dmfwc-admin-page .pwp-data-table:not(.dmfwc-feature-table) tr {
+    .dmfwc-admin-page .pwp-data-table tr {
         display: block;
         border-bottom: 1px solid var(--dmfwc-color-gray-400);
     }
@@ -976,7 +970,7 @@
         background-color: var(--dmfwc-color-gray-300);
     }
 
-    .dmfwc-admin-page .pwp-data-table:not(.dmfwc-feature-table) td {
+    .dmfwc-admin-page .pwp-data-table td {
         display: block;
         min-height: 20px;
         border-bottom: 0;
@@ -991,7 +985,7 @@
         text-align: left;
     }
 
-    .dmfwc-admin-page .pwp-data-table:not(.dmfwc-feature-table) td::before {
+    .dmfwc-admin-page .pwp-data-table td::before {
         content: attr(data-label);
         display: block;
         margin-bottom: 5px;
@@ -1592,9 +1586,21 @@
     flex-basis: 100%;
 }
 
-/* Display step switches */
-.dmfwc-admin-page .pwp-tab-content[data-tab="display"] .pwp-form-card-body > .row {
-    row-gap: var(--pwp-space-4);
+/* Option that only means something while the switch above it is on */
+.dmfwc-admin-page .pwp-field-group.dmfwc-switch-child {
+    max-width: calc(100% - var(--pwp-space-5));
+    margin-inline-start: var(--pwp-space-5);
+    padding-inline-start: var(--pwp-space-4);
+    border-inline-start: 2px solid var(--pwp-line);
+    /* Reach up across the row gap so neighbouring children share one unbroken line */
+    margin-block-start: calc(-1 * var(--pwp-space-4));
+    padding-block-start: var(--pwp-space-4);
+}
+
+/* The first child keeps the row gap above it, so the line starts clear of the switch's text */
+.dmfwc-admin-page .pwp-field-group:not(.dmfwc-switch-child) + .pwp-field-group.dmfwc-switch-child {
+    margin-block-start: 0;
+    padding-block-start: 0;
 }
 
 /* Button width */
@@ -1627,26 +1633,6 @@
     margin-top: calc(var(--pwp-space-3) - var(--pwp-space-5));
 }
 
-/* Feature comparison tables */
-.dmfwc-admin-page .dmfwc-feature-table th:not(:first-child),
-.dmfwc-admin-page .dmfwc-feature-table td:not(:first-child) {
-    width: 60px;
-    text-align: center;
-}
-
-.dmfwc-admin-page .dmfwc-feature-yes {
-    color: var(--pwp-moss);
-}
-
-.dmfwc-admin-page .dmfwc-feature-pro {
-    color: var(--pwp-rust);
-}
-
-.dmfwc-admin-page .dmfwc-feature-no {
-    color: var(--pwp-muted-2);
-}
-
-
 /* Dashboard layout */
 .dmfwc-admin-page .dmfwc-dashboard-row > [class*="col-"] {
     display: flex;
@@ -1661,10 +1647,68 @@
     border-top: 1px solid var(--pwp-line);
 }
 
+/* Dashboard: needs-attention notices */
+.dmfwc-admin-page .dmfwc-dashboard-notices .pwp-alert + .pwp-alert {
+    margin-top: var(--pwp-space-3);
+}
+
+.dmfwc-admin-page .dmfwc-dashboard-notices .pwp-alert a {
+    margin-left: var(--pwp-space-2);
+    font-weight: 600;
+}
+
+/* Dashboard: Pro highlights */
+.dmfwc-admin-page .dmfwc-pro-highlights {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: var(--pwp-space-2) var(--pwp-space-5);
+    margin: 0 0 var(--pwp-space-5);
+    padding: 0;
+    list-style: none;
+}
+
+.dmfwc-admin-page .dmfwc-pro-highlights li {
+    margin: 0;
+}
+
+.dmfwc-admin-page .dmfwc-pro-highlights li::before {
+    content: "\2713";
+    margin-right: var(--pwp-space-2);
+    color: var(--pwp-rust);
+    font-weight: 700;
+}
+
+/* Discounts list: filter links */
+.dmfwc-admin-page .dmfwc-status-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--pwp-space-1) var(--pwp-space-4);
+    margin: 0 0 var(--pwp-space-4);
+    padding: 0;
+    list-style: none;
+}
+
+.dmfwc-admin-page .dmfwc-status-links li {
+    margin: 0;
+}
+
+.dmfwc-admin-page .dmfwc-status-links a {
+    color: var(--pwp-muted);
+    text-decoration: none;
+}
+
+.dmfwc-admin-page .dmfwc-status-links a:hover,
+.dmfwc-admin-page .dmfwc-status-links a.current {
+    color: var(--pwp-ink);
+}
+
+.dmfwc-admin-page .dmfwc-status-links a.current {
+    font-weight: 600;
+}
+
 @media (max-width: 61.99em) {
 
-    .dmfwc-admin-page .dmfwc-dashboard-row > [class*="col-"],
-    .dmfwc-admin-page .dmfwc-feature-columns > [class*="col-"] {
+    .dmfwc-admin-page .dmfwc-dashboard-row > [class*="col-"] {
         margin-bottom: var(--pwp-space-5);
     }
 }
@@ -1852,4 +1896,129 @@
     border: none;
     box-shadow: none;
     background: transparent;
+}
+
+/* Discount editor: General tab sections */
+.pwp-app .dmfwc-form-section,
+.pwp-app .dmfwc-form-section-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pwp-space-4);
+}
+
+.pwp-app .dmfwc-form-section + .dmfwc-form-section {
+    padding-top: var(--pwp-space-5);
+    border-top: 1px solid var(--pwp-line);
+}
+
+.pwp-app .dmfwc-form-section-title {
+    display: flex;
+    align-items: center;
+    gap: var(--pwp-space-2);
+    margin: 0;
+    color: var(--pwp-muted);
+    font-size: var(--pwp-text-xs);
+    font-weight: 600;
+    letter-spacing: var(--pwp-tracking-upper);
+    text-transform: uppercase;
+}
+
+.pwp-app .dmfwc-form-section .row {
+    row-gap: var(--pwp-space-4);
+}
+
+.pwp-app .dmfwc-form-advanced > summary {
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+}
+
+.pwp-app .dmfwc-form-advanced > summary::-webkit-details-marker {
+    display: none;
+}
+
+.pwp-app .dmfwc-form-advanced > summary::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    margin-inline-end: 2px;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(-45deg);
+    transition: transform 0.15s ease;
+}
+
+.pwp-app .dmfwc-form-advanced[open] > summary::before {
+    transform: rotate(45deg);
+}
+
+.pwp-app .dmfwc-form-advanced > summary:hover,
+.pwp-app .dmfwc-form-advanced > summary:focus-visible {
+    color: var(--pwp-ink);
+}
+
+.pwp-app .dmfwc-form-advanced-count[hidden] {
+    display: none;
+}
+
+.pwp-app .dmfwc-form-section textarea.dmfwc-autogrow {
+    min-height: 0;
+    overflow-y: hidden;
+    resize: none;
+}
+
+/* Hover hint beside a field label */
+.pwp-app .dmfwc-hint {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 15px;
+    height: 15px;
+    margin-inline-start: 4px;
+    border: 1px solid var(--pwp-line-2);
+    border-radius: 50%;
+    color: var(--pwp-muted);
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1;
+    vertical-align: middle;
+    cursor: help;
+}
+
+.pwp-app .dmfwc-hint::after {
+    content: attr(data-hint);
+    position: absolute;
+    bottom: calc(100% + 8px);
+    inset-inline-start: -8px;
+    z-index: 20;
+    width: max-content;
+    max-width: 280px;
+    padding: 8px 10px;
+    border-radius: var(--pwp-radius-sm);
+    background: var(--pwp-ink);
+    color: var(--pwp-surface);
+    font-size: var(--pwp-text-xs);
+    font-weight: 400;
+    line-height: 1.4;
+    letter-spacing: normal;
+    text-transform: none;
+    white-space: normal;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.12s ease;
+    pointer-events: none;
+}
+
+.pwp-app .dmfwc-hint:hover::after,
+.pwp-app .dmfwc-hint:focus::after {
+    opacity: 1;
+    visibility: visible;
+}
+
+.pwp-app .dmfwc-hint:hover,
+.pwp-app .dmfwc-hint:focus {
+    border-color: var(--pwp-moss);
+    color: var(--pwp-moss);
+    outline: none;
 }

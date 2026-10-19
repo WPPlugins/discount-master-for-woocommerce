@@ -6,7 +6,7 @@
  * registers the activation and deactivation functions, and defines a function
  * that starts the plugin.
  * @package           Discount Master for WooCommerce
- * @version           2.3.0
+ * @version           2.4.0
  * @author            PrecisionWP
  * @copyright         PrecisionWP
  * @license           GPL-2.0-or-later
@@ -15,11 +15,11 @@
  * Requires Plugins: woocommerce
  * Plugin URI: https://precisionwp.net/product/discount-master-for-woocommerce/
  * Description: WooCommerce dynamic pricing and discounts: bulk, tiered, BOGO, role-based, and scheduled - all in one plugin.
- * Version: 2.3.0
+ * Version: 2.4.0
  * Requires at least: 5.3
  * Requires PHP: 7.4
  * WC requires at least: 7.8
- * WC tested up to: 11.1
+ * WC tested up to: 11.2
  * Author: PrecisionWP
  * Author URI: https://precisionwp.net/
  * License: GPL-2.0+
@@ -160,7 +160,40 @@ add_action( 'admin_notices', 'dmfwc_pro_version_notice' );
  * not affect the page life cycle.
  */
 function dmfwc_run() {
+	if( !function_exists( 'wc_get_price_decimals' ) ) {
+		add_action(
+			'admin_notices',
+			function (): void {
+				echo '<div class="notice notice-error"><p>' . esc_html__( 'Discount Master for WooCommerce requires WooCommerce to be installed and activated.', 'discount-master-for-woocommerce' ) . '</p></div>';
+			}
+		);
+
+		return;
+	}
+
 	DMFWC::get_instance()->run();
 }
 
 add_action( 'plugins_loaded', 'dmfwc_run', 10 );
+
+/**
+ * Points WordPress at the translations bundled with the plugin.
+ *
+ * They are not found on their own: WordPress looks in wp-content/languages, where the
+ * wordpress.org language pack lands, and in whatever folder a plugin registers for itself,
+ * and nowhere else. A pack still wins when one exists; registering ours covers the gap
+ * before it does, so a finished locale is on screen the day the plugin is installed rather
+ * than whenever translate.wordpress.org approves it.
+ *
+ * On init rather than plugins_loaded, because WordPress 6.7 and later warn about a text
+ * domain loaded any earlier. Built from this file, which sits in the plugin root, so the
+ * relative path is the plugin folder and not something one level too deep.
+ *
+ * @return void
+ */
+function dmfwc_load_textdomain() {
+	// phpcs:ignore PluginCheck.CodeAnalysis.DiscouragedFunctions.load_plugin_textdomainFound -- The bundled translations are unreachable without it.
+	load_plugin_textdomain( 'discount-master-for-woocommerce', false, dirname( plugin_basename( __FILE__ ) ) . '/languages' );
+}
+
+add_action( 'init', 'dmfwc_load_textdomain' );
