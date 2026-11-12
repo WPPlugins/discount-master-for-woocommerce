@@ -4,6 +4,11 @@ if( !defined( 'ABSPATH' ) ) {
 }
 // phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Template partial, included within function/method scope.
 
+// Shop managers reach the Settings tab, but this switch wipes every rule on uninstall, so it is for administrators.
+if( !current_user_can( 'manage_options' ) ) {
+	return;
+}
+
 $delete_data_on_uninstall = get_option( DMFWC::$DMFWC_PLUGIN_SLUG . '_delete_data_on_uninstall', 0 );
 ?>
 <div class="dmfwc-setting" data-panel="delete-data-on-uninstall" id="panel-delete-data-on-uninstall">

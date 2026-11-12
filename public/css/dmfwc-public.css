@@ -276,3 +276,12 @@
 dl.variation dt[class~="variation-"] {
     display: none;
 }
+
+.dmfwc-blocks-rule-notes {
+	font-size: 0.875em;
+	opacity: 0.8;
+}
+
+.dmfwc-blocks-rule-notes p {
+	margin: 0.25em 0;
+}

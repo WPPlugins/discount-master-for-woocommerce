@@ -96,6 +96,10 @@ if( !defined( 'ABSPATH' ) ) {
 												'name'     => __( 'Product tiered discount', 'discount-master-for-woocommerce' ),
 												'disabled' => true,
 											],
+											'bundle-price'       => [
+												'name'     => __( 'Bundle price (any N for a fixed price)', 'discount-master-for-woocommerce' ),
+												'disabled' => true,
+											],
 										],
 									],
 									'cart'     => [
@@ -313,6 +317,21 @@ if( !defined( 'ABSPATH' ) ) {
 								],
 								'value'         => DMFWC_Action_Product_Tiered::COUNT_LINE,
 								'description'   => __( 'Which quantity picks the tier. With mix and match, 2 shirts and 3 hats in the cart count as 5.', 'discount-master-for-woocommerce' ),
+							];
+
+							DMFWC_Admin::render_field( $args );
+
+							$args = [
+								'type'          => 'select',
+								'name'          => 'discount_actions_bundle_units[]',
+								'wrapper_class' => 'col-sm-6 col-xs-12 hide',
+								'label'         => __( 'Units in a bundle', 'discount-master-for-woocommerce' ),
+								'options'       => [
+									DMFWC_Action_Bundle_Price::UNITS_CHEAPEST  => __( 'The cheapest units', 'discount-master-for-woocommerce' ),
+									DMFWC_Action_Bundle_Price::UNITS_EXPENSIVE => __( 'The most expensive units', 'discount-master-for-woocommerce' ),
+								],
+								'value'         => DMFWC_Action_Bundle_Price::UNITS_CHEAPEST,
+								'description'   => __( 'Which units go into a bundle when the products cost different amounts. The cheapest is safer for the shop, the most expensive gives a bigger saving.', 'discount-master-for-woocommerce' ),
 							];
 
 							DMFWC_Admin::render_field( $args );

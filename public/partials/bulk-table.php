@@ -5,7 +5,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 // phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Template partial, included within method scope.
 ?>
-<div class="dmfwc-bulk-table-wrap">
+<div class="dmfwc-bulk-table-wrap" data-product-id="<?php echo esc_attr( $product->get_id() ); ?>">
 	<table class="dmfwc-bulk-table">
 		<thead>
 			<tr>
@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<?php foreach ( $tier_sets as $set_variation_id => $tiers ) { ?>
 			<tbody class="dmfwc-bulk-tiers<?php echo (int) $set_variation_id === (int) $default_variation_id ? ' dmfwc-bulk-tiers-default dmfwc-bulk-tiers-active' : ''; ?>"<?php echo 0 === (int) $set_variation_id ? '' : ' data-variation-id="' . esc_attr( $set_variation_id ) . '"'; ?>>
 				<?php foreach ( $tiers as $index => $tier ) { ?>
-					<tr class="dmfwc-tier<?php echo empty( $tier['base'] ) ? '' : ' dmfwc-tier-base'; ?>">
+					<tr class="dmfwc-tier<?php echo empty( $tier['base'] ) ? '' : ' dmfwc-tier-base'; ?>" data-min-qty="<?php echo esc_attr( $tier['min_qty'] ); ?>"<?php echo isset( $tier['unit_price'] ) ? ' data-unit-price="' . esc_attr( wc_format_decimal( $tier['unit_price'], 6, true ) ) . '"' : ''; ?>>
 						<td>
 							<?php
 							$range_end = isset( $tiers[ $index + 1 ] ) ? (int) $tiers[ $index + 1 ]['min_qty'] - 1 : null;

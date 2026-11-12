@@ -20,6 +20,13 @@ class DMFWC_Public {
 	private array $blocked_coupons = [];
 
 	/**
+	 * Product IDs whose bulk table was already printed on this page, so one product never gets two.
+	 *
+	 * @var array
+	 */
+	private array $bulk_tables_printed = [];
+
+	/**
 	 * Returns the active discounts, loading them once per request on first use.
 	 *
 	 * Deliberately not loaded in the constructor. This class is instantiated from
@@ -34,7 +41,7 @@ class DMFWC_Public {
 	 */
 	public function get_active_discounts(): array {
 		if( null === $this->active_discounts ) {
-			$this->active_discounts = DMFWC_Helper::get_active_discounts();
+			$this->active_discounts = DMFWC_Currency::convert_discounts( DMFWC_Helper::get_active_discounts() );
 		}
 
 		return $this->active_discounts;
@@ -709,7 +716,7 @@ class DMFWC_Public {
 
 		$this->blocked_coupons[ $coupon->get_code() ] = esc_html( $message );
 
-		throw new Exception( esc_html( $message ), WC_Coupon::E_WC_COUPON_INVALID_FILTERED );
+		throw new Exception( esc_html( $message ), (int) WC_Coupon::E_WC_COUPON_INVALID_FILTERED );
 	}
 
 	/**
@@ -786,9 +793,9 @@ class DMFWC_Public {
 	public function apply_product_discount( array $discount, array $cart_item, string $cart_item_key, int $discount_id, WC_Cart $cart, array &$dmfwc_public, array $eligible_cart_item_keys = [] ): bool {
 		$product_id     = !empty( $cart_item['variation_id'] ) ? $cart_item['variation_id'] : $cart_item['product_id'];
 		$original_price = $cart_item['data']->get_regular_price();
-		$sale_price     = $cart_item['data']->get_sale_price();
+		$sale_price     = DMFWC_Catalog_Price::get_active_sale_price( $cart_item['data'] );
 		$quantity       = $cart_item['quantity'];
-		$current_price  = !empty( $sale_price ) ? $sale_price : $original_price;
+		$current_price  = '' !== $sale_price ? $sale_price : $original_price;
 
 		$price_before = (float) $cart_item['data']->get_price();
 
@@ -1464,7 +1471,7 @@ class DMFWC_Public {
 
 		foreach( (array) ( $dmfwc_public['products'] ?? [] ) as $product ) {
 			if( !empty( $product['discounted_price'] ) ) {
-				$price   = !empty( $product['sale_price'] ) ? $product['sale_price'] : $product['original_price'];
+				$price   = '' !== (string) ( $product['sale_price'] ?? '' ) ? $product['sale_price'] : $product['original_price'];
 				$savings += ( $price - $product['discounted_price'] ) * $product['quantity'];
 			}
 		}
@@ -1478,8 +1485,8 @@ class DMFWC_Public {
 				continue;
 			}
 
-			$sale_price = $cart_item['data']->get_sale_price();
-			$shelf      = ( '' === $sale_price || null === $sale_price ) ? $cart_item['data']->get_regular_price() : $sale_price;
+			$sale_price = DMFWC_Catalog_Price::get_active_sale_price( $cart_item['data'] );
+			$shelf      = '' === $sale_price ? $cart_item['data']->get_regular_price() : $sale_price;
 			$savings   += max( 0.0, ( (float) $shelf * (int) $cart_item['quantity'] ) - (float) ( $cart_item['line_subtotal'] ?? 0.0 ) );
 		}
 
@@ -1511,11 +1518,11 @@ class DMFWC_Public {
 			}
 
 			if( !empty( $cart_item['dmfwc_free_gift'] ) ) {
-				$sale_price = $cart_item['data']->get_sale_price();
-				$shelf      = ( '' === $sale_price || null === $sale_price ) ? $cart_item['data']->get_regular_price() : $sale_price;
+				$sale_price = DMFWC_Catalog_Price::get_active_sale_price( $cart_item['data'] );
+				$shelf      = '' === $sale_price ? $cart_item['data']->get_regular_price() : $sale_price;
 			} elseif( !empty( $products[ $cart_item_key ]['discounted_price'] ) ) {
 				$product = $products[ $cart_item_key ];
-				$shelf   = !empty( $product['sale_price'] ) ? $product['sale_price'] : $product['original_price'];
+				$shelf   = '' !== (string) ( $product['sale_price'] ?? '' ) ? $product['sale_price'] : $product['original_price'];
 			} else {
 				continue;
 			}
@@ -1763,7 +1770,11 @@ class DMFWC_Public {
 	 * spend_more_amount and spend_more_text carry the spend more message, which does not depend on
 	 * any of the three features or on a rule having applied. The text still holds {amount}, for
 	 * the block to fill in with the amount formatted in the cart's currency.
-	 * @return array{you_saved: int, product_saved: int, regular_subtotal: int, regular_total: int, label: string, spend_more_amount: int, spend_more_text: string}
+	 *
+	 * rule_notes carries the customer-facing description of each cart-level rule currently in the
+	 * cart, as plain text. The classic cart shows it as a tooltip on the fee row, which the blocks
+	 * cannot carry, so the block script prints it as a line under the savings rows instead.
+	 * @return array{you_saved: int, product_saved: int, regular_subtotal: int, regular_total: int, label: string, spend_more_amount: int, spend_more_text: string, rule_notes: string[]}
 	 */
 	public function get_blocks_savings_data(): array {
 		$data = [
@@ -1774,6 +1785,7 @@ class DMFWC_Public {
 			'label'             => '',
 			'spend_more_amount' => 0,
 			'spend_more_text'   => '',
+			'rule_notes'        => [],
 		];
 
 		if( is_admin() || empty( WC()->cart ) || empty( WC()->session ) ) {
@@ -1829,6 +1841,8 @@ class DMFWC_Public {
 
 		$dmfwc_public = WC()->session->get( 'dmfwc_public' );
 
+		$data['rule_notes'] = $this->get_cart_rule_notes( (array) ( $dmfwc_public['cart_discounts']['descriptions'] ?? [] ) );
+
 		if( empty( $this->get_active_discounts() ) || empty( $dmfwc_public['applied'] ) ) {
 			return $data;
 		}
@@ -1850,6 +1864,34 @@ class DMFWC_Public {
 		}
 
 		return $data;
+	}
+
+	/**
+	 * Lists the descriptions of the cart-level rules whose fee row is in the cart right now.
+	 * The stored descriptions are only rewritten when fees are recalculated, so each is checked
+	 * against the cart's fees rather than trusted.
+	 *
+	 * @param array $descriptions Rule descriptions keyed by fee ID.
+	 *
+	 * @return string[] Plain text descriptions, empty ones left out.
+	 */
+	private function get_cart_rule_notes( array $descriptions ): array {
+		$notes = [];
+
+		foreach( WC()->cart->get_fees() as $fee ) {
+			$note = '';
+
+			if( isset( $descriptions[ $fee->id ] ) ) {
+				$text = preg_replace( '#<br\s*/?>|</(?:p|li)>#i', ' ', (string) $descriptions[ $fee->id ] );
+				$note = trim( preg_replace( '/\s+/', ' ', html_entity_decode( wp_strip_all_tags( $text ), ENT_QUOTES | ENT_HTML5, get_bloginfo( 'charset' ) ) ) );
+			}
+
+			if( '' !== $note ) {
+				$notes[] = $note;
+			}
+		}
+
+		return array_values( array_unique( $notes ) );
 	}
 
 	/**
@@ -1889,7 +1931,17 @@ class DMFWC_Public {
 		$dmfwc_public = WC()->session->get( 'dmfwc_public' );
 
 		if( empty( $dmfwc_public ) ) {
-			if( DMFWC_Usage::record_applied_rules( $order, [] ) && $save ) {
+			$changed = DMFWC_Usage::record_applied_rules( $order, [] );
+
+			foreach( [ '_dmfwc_you_saved', '_dmfwc_you_saved_gross', '_dmfwc_cart_applied_discounts' ] as $meta_key ) {
+				if( $order->meta_exists( $meta_key ) ) {
+					$order->delete_meta_data( $meta_key );
+
+					$changed = true;
+				}
+			}
+
+			if( $changed && $save ) {
 				$order->save();
 			}
 
@@ -1904,6 +1956,8 @@ class DMFWC_Public {
 
 		if( !empty( $dmfwc_public['cart_applied_discounts'] ) && is_array( $dmfwc_public['cart_applied_discounts'] ) ) {
 			$order->update_meta_data( '_dmfwc_cart_applied_discounts', $dmfwc_public['cart_applied_discounts'] );
+		} else {
+			$order->delete_meta_data( '_dmfwc_cart_applied_discounts' );
 		}
 
 		$applied_rules = $dmfwc_public['applied_rules'] ?? [];
@@ -2084,8 +2138,8 @@ class DMFWC_Public {
 			return;
 		}
 
-		$sale_price     = $product->get_sale_price();
-		$original_price = ( '' === $sale_price || null === $sale_price ) ? $product->get_regular_price() : $sale_price;
+		$sale_price     = DMFWC_Catalog_Price::get_active_sale_price( $product );
+		$original_price = '' === $sale_price ? $product->get_regular_price() : $sale_price;
 
 		if( '' === $original_price || null === $original_price ) {
 			return;
@@ -2269,7 +2323,7 @@ class DMFWC_Public {
 		}
 		
 		if( !empty( $dmfwc_public['products'][ $cart_item_key ] ) ) {
-			$current_price    = !empty( $dmfwc_public['products'][ $cart_item_key ]['sale_price'] ) ? $dmfwc_public['products'][ $cart_item_key ]['sale_price'] : $dmfwc_public['products'][ $cart_item_key ]['original_price'];
+			$current_price    = '' !== (string) ( $dmfwc_public['products'][ $cart_item_key ]['sale_price'] ?? '' ) ? $dmfwc_public['products'][ $cart_item_key ]['sale_price'] : $dmfwc_public['products'][ $cart_item_key ]['original_price'];
 			$discounted_price = $dmfwc_public['products'][ $cart_item_key ]['discounted_price'] ?? '';
 
 			if( '' !== $discounted_price ) {
@@ -2307,7 +2361,7 @@ class DMFWC_Public {
 		}
 		
 		if( !empty( $dmfwc_public['products'][ $cart_item_key ] ) ) {
-			$current_price    = !empty( $dmfwc_public['products'][ $cart_item_key ]['sale_price'] ) ? $dmfwc_public['products'][ $cart_item_key ]['sale_price'] : $dmfwc_public['products'][ $cart_item_key ]['original_price'];
+			$current_price    = '' !== (string) ( $dmfwc_public['products'][ $cart_item_key ]['sale_price'] ?? '' ) ? $dmfwc_public['products'][ $cart_item_key ]['sale_price'] : $dmfwc_public['products'][ $cart_item_key ]['original_price'];
 			$discounted_price = $dmfwc_public['products'][ $cart_item_key ]['discounted_price'] ?? '';
 
 			if( '' !== $discounted_price ) {
@@ -2349,15 +2403,32 @@ class DMFWC_Public {
 			return $price_html;
 		}
 
-		if( empty( $this->get_active_discounts() ) ) {
+		if( empty( $this->get_active_discounts() ) && !DMFWC_Omnibus::is_active() ) {
 			return $price_html;
 		}
 
 		$base_price = DMFWC_Catalog_Price::get_base_price( $product );
-		$new_price  = DMFWC_Catalog_Price::get_display_price( $product, $base_price );
+
+		if( empty( $this->get_active_discounts() ) ) {
+			return DMFWC_Omnibus::filter_price_html( $price_html, $product, $base_price, null );
+		}
+
+		if( $product instanceof WC_Product_Variable ) {
+			$range_html = $this->get_variable_price_range_html( $price_html, $product );
+
+			if( null !== $range_html ) {
+				if( $range_html !== $price_html ) {
+					$price_html = apply_filters( DMFWC::$DMFWC_PLUGIN_SLUG . '_get_price_html', $range_html, $product );
+				}
+
+				return DMFWC_Omnibus::filter_price_html( $price_html, $product, $base_price, null );
+			}
+		}
+
+		$new_price = DMFWC_Catalog_Price::get_display_price( $product, $base_price );
 
 		if( null === $new_price ) {
-			return $price_html;
+			return DMFWC_Omnibus::filter_price_html( $price_html, $product, $base_price, null );
 		}
 
 		$price_html = wc_format_sale_price(
@@ -2365,9 +2436,78 @@ class DMFWC_Public {
 			(float) wc_get_price_to_display( $product, [ 'price' => $new_price ] )
 		);
 
-		return apply_filters( DMFWC::$DMFWC_PLUGIN_SLUG . '_get_price_html', $price_html, $product );
+		$price_html = apply_filters( DMFWC::$DMFWC_PLUGIN_SLUG . '_get_price_html', $price_html, $product );
+
+		return DMFWC_Omnibus::filter_price_html( $price_html, $product, $base_price, $new_price );
 	}
-	
+
+	/**
+	 * Builds a variable product's shop price from each purchasable variation's own discounted price.
+	 *
+	 * Each variation is priced by DMFWC_Catalog_Price, as available_variation() prices it, so the
+	 * range matches the cart. One price is shown when every variation ends on the same figure, a
+	 * range otherwise. The loop shares the Omnibus note's cap (dmfwc_omnibus_max_variations) so an
+	 * archive page stays cheap.
+	 *
+	 * @param string              $price_html The price HTML WooCommerce built.
+	 * @param WC_Product_Variable $product    The variable product.
+	 *
+	 * @return string|null The new price HTML, $price_html unchanged when no rule moves any variation,
+	 *                     or null when the product has more variations than the cap.
+	 */
+	private function get_variable_price_range_html( string $price_html, WC_Product_Variable $product ): ?string {
+		$children = $product->get_visible_children();
+
+		/** This filter is documented in includes/class-dmfwc-omnibus.php */
+		$max = (int) apply_filters( DMFWC::$DMFWC_PLUGIN_SLUG . '_omnibus_max_variations', DMFWC_Omnibus::MAX_VARIATIONS, $product );
+
+		if( count( $children ) > $max ) {
+			return null;
+		}
+
+		_prime_post_caches( $children, false, false );
+		update_meta_cache( 'post', $children );
+
+		$moved = false;
+		$bases = [];
+		$news  = [];
+
+		foreach( $children as $child_id ) {
+			$variation = wc_get_product( $child_id );
+
+			if( !$variation instanceof WC_Product || !$variation->is_purchasable() ) {
+				continue;
+			}
+
+			$base_price = DMFWC_Catalog_Price::get_base_price( $variation );
+			$new_price  = DMFWC_Catalog_Price::get_display_price( $variation, $base_price );
+
+			if( null !== $new_price ) {
+				$moved = true;
+			}
+
+			$bases[] = (float) wc_get_price_to_display( $variation, [ 'price' => $base_price ] );
+			$news[]  = (float) wc_get_price_to_display( $variation, [ 'price' => null === $new_price ? $base_price : $new_price ] );
+		}
+
+		if( !$moved ) {
+			return $price_html;
+		}
+
+		$min_new = min( $news );
+		$max_new = max( $news );
+
+		if( wc_format_decimal( $min_new, wc_get_price_decimals() ) !== wc_format_decimal( $max_new, wc_get_price_decimals() ) ) {
+			return wc_format_price_range( $min_new, $max_new ) . $product->get_price_suffix();
+		}
+
+		if( wc_format_decimal( min( $bases ), wc_get_price_decimals() ) === wc_format_decimal( max( $bases ), wc_get_price_decimals() ) ) {
+			return wc_format_sale_price( min( $bases ), $min_new ) . $product->get_price_suffix();
+		}
+
+		return wc_price( $min_new ) . $product->get_price_suffix();
+	}
+
 	/**
 	 * Modifies the CSS class of a cart item to include the "dmfwc" class.
 	 *
@@ -2503,6 +2643,12 @@ class DMFWC_Public {
 			$condition_values = $condition_row['values'];
 
 			$handler = $conditions_registry->get( $condition_name );
+
+			if( null !== $handler && null === $condition_values ) {
+				$filter_results[] = false;
+
+				continue;
+			}
 
 			if( null !== $handler ) {
 				$filter_results[] = $handler->matches( $condition_values, $context );
@@ -2951,7 +3097,7 @@ class DMFWC_Public {
 
 		$active_discounts = $this->get_active_discounts();
 
-		if( empty( $active_discounts ) ) {
+		if( empty( $active_discounts ) && !DMFWC_Omnibus::is_active() ) {
 			return $args;
 		}
 
@@ -2962,7 +3108,7 @@ class DMFWC_Public {
 		}
 
 		$base_price = DMFWC_Catalog_Price::get_base_price( $variation );
-		$new_price  = DMFWC_Catalog_Price::get_display_price( $variation, $base_price );
+		$new_price  = empty( $active_discounts ) ? null : DMFWC_Catalog_Price::get_display_price( $variation, $base_price );
 
 		if( null !== $new_price ) {
 			$args['price_html'] = wc_format_sale_price(
@@ -2971,7 +3117,17 @@ class DMFWC_Public {
 			);
 		}
 
-		return apply_filters( DMFWC::$DMFWC_PLUGIN_SLUG . '_available_variation', $args, $active_discounts );
+		if( empty( $active_discounts ) ) {
+			return $args;
+		}
+
+		$args = apply_filters( DMFWC::$DMFWC_PLUGIN_SLUG . '_available_variation', $args, $active_discounts );
+
+		if( null !== $new_price && isset( $args['price_html'] ) && '' !== $args['price_html'] ) {
+			$args['price_html'] = DMFWC_Omnibus::filter_price_html( (string) $args['price_html'], $variation, $base_price, $new_price );
+		}
+
+		return $args;
 	}
 	
 	/**
@@ -2980,18 +3136,23 @@ class DMFWC_Public {
 	 * purchasable variation, all but the default hidden, which dmfwc-public.js swaps
 	 * on found_variation - prices stay formatted server side so currency and tax
 	 * display need no counterpart in JS.
-	 * Hooked to woocommerce_single_product_summary at priority 25.
+	 * Hooked to woocommerce_single_product_summary at priority 25, and called by the
+	 * [dmfwc_bulk_table] shortcode with the product it was given.
+	 *
+	 * @param WC_Product|mixed $product The product to show. Anything else (the hook passes an empty string) means the product page being viewed.
 	 *
 	 * @return void
 	 */
-	public function render_bulk_table(): void {
-		if( !is_product() ) {
-			return;
+	public function render_bulk_table( $product = null ): void {
+		if( !$product instanceof WC_Product ) {
+			if( !is_product() ) {
+				return;
+			}
+
+			$product = wc_get_product( get_the_ID() );
 		}
 
-		$product = wc_get_product( get_the_ID() );
-
-		if( !$product ) {
+		if( !$product || isset( $this->bulk_tables_printed[ $product->get_id() ] ) ) {
 			return;
 		}
 
@@ -3033,7 +3194,58 @@ class DMFWC_Public {
 			return;
 		}
 
+		$this->bulk_tables_printed[ $product->get_id() ] = true;
+
 		include DMFWC::$DMFWC_PLUGIN_DIR_PATH . 'public/partials/bulk-table.php';
+	}
+
+	/**
+	 * The [dmfwc_bulk_table] shortcode: prints the bulk pricing table anywhere, such as a page
+	 * builder product template. Use id="123" to name a product, otherwise it shows the product of
+	 * the page, or nothing when there is none.
+	 *
+	 * @param array|string $atts Shortcode attributes.
+	 *
+	 * @return string The table HTML, empty when no rule gives this product a table.
+	 */
+	public function bulk_table_shortcode( $atts = [] ): string {
+		$atts       = shortcode_atts( [ 'id' => 0 ], (array) $atts, 'dmfwc_bulk_table' );
+		$product_id = absint( $atts['id'] );
+
+		if( !$product_id ) {
+			$product_id = absint( get_the_ID() );
+		}
+
+		$product = $product_id ? wc_get_product( $product_id ) : null;
+
+		if( !$product || $product->is_type( 'variation' ) || !$this->can_see_bulk_table_of( $product ) ) {
+			return '';
+		}
+
+		ob_start();
+		$this->render_bulk_table( $product );
+
+		return (string) ob_get_clean();
+	}
+
+	/**
+	 * Whether the current visitor may see the table of a product placed by the shortcode.
+	 *
+	 * Users who can edit the product always may. Everyone else needs it published and, when it
+	 * has a password, to have entered it.
+	 *
+	 * @param WC_Product $product The product.
+	 *
+	 * @return bool
+	 */
+	private function can_see_bulk_table_of( WC_Product $product ): bool {
+		$product_id = $product->get_id();
+
+		if( current_user_can( 'edit_post', $product_id ) ) {
+			return true;
+		}
+
+		return 'publish' === get_post_status( $product_id ) && !post_password_required( $product_id );
 	}
 
 	/**
@@ -3137,6 +3349,7 @@ class DMFWC_Public {
 						'min_qty'    => $tier['min_qty'],
 						'label'      => $discount_label,
 						'price_html' => wc_format_sale_price( $product_price, $tier_price ),
+						'unit_price' => $tier_price,
 					];
 
 					$has_tiered_tiers = true;
@@ -3251,6 +3464,7 @@ class DMFWC_Public {
 				'min_qty'    => 1,
 				'label'      => __( 'Regular price', 'discount-master-for-woocommerce' ),
 				'price_html' => wc_price( $product_price ),
+				'unit_price' => $product_price,
 				'base'       => true,
 			] );
 		}

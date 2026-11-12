@@ -33,7 +33,7 @@ if( !empty( $discounts ) ) {
 		$row_index++;
 		$discount_id   = $discount->ID;
 		$discount_meta = get_post_meta( $discount_id );
-		$discount_url  = admin_url( 'admin.php?page=' . DMFWC::$DMFWC_PLUGIN_SLUG . '-discounts&tab=edit-discount&post_id=' . $discount_id );
+		$discount_url  = admin_url( 'admin.php?page=' . DMFWC::$DMFWC_PLUGIN_SLUG . '&tab=edit-discount&post_id=' . $discount_id . '#tab-discounts' );
 		?>
         <tr>
             <td class="d-cb" data-post_id="<?php echo esc_attr( $discount_id ); ?>" data-label="<?php echo esc_attr__( 'ID', 'discount-master-for-woocommerce' ); ?>">
@@ -130,11 +130,18 @@ if( !empty( $discounts ) ) {
 				?>
             </td>
 
+            <td class="d-orders" data-label="<?php echo esc_attr__( 'Orders', 'discount-master-for-woocommerce' ); ?>"><?php echo esc_html( number_format_i18n( DMFWC_Usage::get_usage_count( (int) $discount_id ) ) ); ?></td>
+
             <td class="d-actions" data-label="<?php echo esc_attr__( 'Actions', 'discount-master-for-woocommerce' ); ?>">
                 <div class="pwp-action-group">
                     <a class="pwp-btn pwp-btn-sm btn-actions" href="<?php echo esc_url( $discount_url ); ?>" title="<?php echo esc_attr__( 'Edit', 'discount-master-for-woocommerce' ); ?>" data-action="edit">
                         <svg class="dmfwc-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>
                     </a>
+
+                    <label class="pwp-switch dmfwc-rule-switch" title="<?php echo esc_attr__( 'Turn this discount on or off', 'discount-master-for-woocommerce' ); ?>">
+                        <input type="checkbox" class="dmfwc-rule-toggle" role="switch" data-post_id="<?php echo esc_attr( $discount_id ); ?>" aria-label="<?php echo esc_attr( sprintf( /* translators: %s: discount title */ __( 'Active: %s', 'discount-master-for-woocommerce' ), '' !== $discount->post_title ? $discount->post_title : '#' . $discount_id ) ); ?>"<?php checked( ! empty( $activated ) ); ?>>
+                        <span class="pwp-switch-track" aria-hidden="true"></span>
+                    </label>
 
                     <button type="button" class="pwp-btn pwp-btn-secondary pwp-btn-sm btn-actions" title="<?php echo esc_attr__( 'Delete', 'discount-master-for-woocommerce' ); ?>" data-action="delete" data-post_id="<?php echo esc_attr( $discount_id ); ?>">
                         <svg class="dmfwc-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
@@ -155,7 +162,7 @@ if( !empty( $discounts ) ) {
 } else {
 	?>
     <tr>
-        <td class="dmfwc-no-discounts" colspan="8"><?php esc_html_e( 'No discounts found.', 'discount-master-for-woocommerce' ); ?></td>
+        <td class="dmfwc-no-discounts" colspan="9"><?php esc_html_e( 'No discounts found.', 'discount-master-for-woocommerce' ); ?></td>
     </tr>
 	<?php
 }

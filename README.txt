@@ -1,16 +1,16 @@
-=== Discount Master - Dynamic Pricing & Discount Rules for WooCommerce ===
+=== Discount Master - Dynamic Pricing, Tiered Pricing & Discount Rules for WooCommerce ===
 Contributors: precisionwp
 Tags: bulk discount, discount rules, dynamic pricing, tiered pricing, woocommerce
 Tested up to: 7.1
 Requires at least: 5.3
 Requires PHP: 7.4
-Stable tag: 2.4.0
+Stable tag: 2.5.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Text Domain: discount-master-for-woocommerce
 Domain Path: /languages
 
-WooCommerce dynamic pricing and discount rules: bulk and quantity discounts, tiered pricing, BOGO, buy X get Y, wholesale and scheduled discounts.
+Scheduled discounts and dynamic pricing for WooCommerce: discount rules, bulk and quantity discounts, tiered pricing, BOGO, buy X get Y, wholesale.
 
 == Description ==
 
@@ -18,7 +18,7 @@ Discount Master runs automatic, rule-based discounts and dynamic pricing, no cou
 
 **Requires WooCommerce.** This is an extension for WooCommerce, not a standalone plugin. WooCommerce 7.8 or newer must be installed and active. Tested up to WooCommerce 11.2.
 
-- **No custom code**: Bulk discounts, tiered pricing, BOGO deals, and role-based wholesale pricing, all from one rules engine.
+- **No custom code**: Bulk discounts, tiered pricing, BOGO deals, and fixed price lists, all from one rules engine.
 - **Full control**: Drag-and-drop rule priority with AND/OR conditions, so overlapping discounts behave exactly as you intend.
 - **Matches your ads**: Optionally push discounted prices to your Google, Facebook, Bing, Pinterest, and TikTok product feeds.
 
@@ -28,12 +28,12 @@ Discount Master runs automatic, rule-based discounts and dynamic pricing, no cou
 * **Bulk and Quantity Discounts**: Set up volume discounts and quantity discounts (bulk pricing) to encourage larger purchases.
 * **Cart Discounts**: Give a cart discount based on cart total, item quantity, or specific products in the cart.
 * **Product Discounts**: Assign a product discount to individual products or variations.
-* **Fixed Price Lists**: Set a product's price to a flat amount rather than a discount off it, for member and wholesale pricing where the price is the same whatever the product normally costs.
+* **Fixed Price Lists**: Set a product's price to a flat amount rather than a discount off it, for price lists where the price is the same whatever the product normally costs. Limit one to logged-in customers if you like.
 * **Shipping Discounts**: Give free shipping, or charge one flat rate instead of the calculated cost, on the methods you choose.
 * **Discount Limits**: Cap what any rule may take off, and set a floor under the price it may leave, so a generous rule cannot run away with your margin.
 * **Category Discounts**: Apply discounts to entire product categories to promote specific collections.
 * **BOGO and Buy X Get Y Deals**: Create "Buy X, Get 1" offers with flexible quantity thresholds, not just strict one-for-one. Tiered BOGO deals, and deals that run across two different products such as "buy 2 shirts, get a pair of jeans at 10% off", are available in [Discount Master for WooCommerce Pro](https://precisionwp.net/product/discount-master-for-woocommerce/).
-* **Role Based Pricing**: Customize pricing for different user roles, such as wholesale pricing and wholesale discounts for trade customers, or special prices for subscribers. Pro unlocks more targeting, including specific users, purchase history, and coupon usage.
+* **Logged-in and Guest Pricing**: Give a rule to logged-in customers only, or to guests only. Targeting by user role, specific users, purchase history, and coupon usage is available in [Discount Master for WooCommerce Pro](https://precisionwp.net/product/discount-master-for-woocommerce/).
 * **Scheduled Discounts**: Plan promotions in advance by setting start and end dates for discounts.
 * **Exclusion Rules**: Exclude specific products or categories from discount rules as needed.
 * **Your Wording in the Cart**: Decide what the discount line under a product says, rule by rule. Hide the "Discount" label or replace it with wording of your own, and take the text beside it from the discount, the rule's title, its description, or anything you type.
@@ -59,10 +59,10 @@ Discount Master runs automatic, rule-based discounts and dynamic pricing, no cou
 * **BOGO (Buy X, Get 1) Offers**: Encourage larger purchases with flexible-quantity BOGO deals.
 *Example*: Buy 3 T-shirts and get the 4th at 50% off.
 
-* **Role Based Pricing**: Provide special pricing for specific user groups.
+* **Role Based Pricing (Pro)**: Provide special pricing for specific user roles, available in [Discount Master for WooCommerce Pro](https://precisionwp.net/product/discount-master-for-woocommerce/).
 *Example*: Wholesale customers receive a 30% discount on all products.
 
-* **First Order Discount**: Attract new customers by offering a discount on their first purchase.
+* **First Order Discount (Pro)**: Attract new customers by offering a discount on their first purchase, available in [Discount Master for WooCommerce Pro](https://precisionwp.net/product/discount-master-for-woocommerce/).
 *Example*: New users get a 10% discount on their first order.
 
 == Compatibility ==
@@ -112,11 +112,11 @@ Yes. BOGO rules let you set how many items the customer buys and what they get, 
 
 = Can I give a cart discount or a wholesale discount? =
 
-Yes. A cart discount can apply when the cart reaches a total, an item quantity, or contains specific products. For a wholesale discount or wholesale pricing, target the rule at a user role such as your wholesale customers.
+Yes. A cart discount can apply when the cart reaches a total, an item quantity, or contains specific products. For a price list, use a fixed price list, which you can limit to logged-in customers. Targeting a rule at a user role such as your wholesale customers is in [Discount Master for WooCommerce Pro](https://precisionwp.net/product/discount-master-for-woocommerce/); the free plugin can limit a rule to logged-in customers or to guests.
 
 = Does Discount Master for WooCommerce support discounts for specific user roles? =
 
-Absolutely. You can define discounts exclusive to certain user roles, such as wholesalers or premium members.
+Not in the free plugin, which can limit a rule to logged-in customers or to guests. Discounts for chosen user roles, such as wholesalers or premium members, are in [Discount Master for WooCommerce Pro](https://precisionwp.net/product/discount-master-for-woocommerce/).
 
 = Is it possible to schedule discounts for future dates? =
 
@@ -208,6 +208,30 @@ Yes. [Discount Master for WooCommerce Pro](https://precisionwp.net/product/disco
 - Sales flash badges
 - Tooltips
 
+= Can I manage the plugin from the command line? =
+
+Yes. With WP-CLI you can do everything the free plugin offers on its screens, for scripts, staging syncs and AI tools.
+
+Rules:
+
+`wp dmfwc rule list --status=active --format=json`
+`wp dmfwc rule get 12` (prints the rule as JSON)
+`wp dmfwc rule create --file=rule.json`
+`wp dmfwc rule update 12 --data='{"dmfwc_post_title":"Spring sale"}'`
+`wp dmfwc rule enable 12 15` / `wp dmfwc rule disable 12`
+`wp dmfwc rule test 34` (which rules pick up product 34, and why)
+`wp dmfwc rule export --file=rules.json`, `wp dmfwc rule import rules.json`
+`wp dmfwc schema actions`, `schema conditions`, `schema fields` (what a rule can contain)
+`wp dmfwc rule duplicate 12`, `wp dmfwc rule reorder 15 12`, `wp dmfwc rule delete 12 --yes`
+
+Settings:
+
+`wp dmfwc settings list`
+`wp dmfwc settings set dmfwc_omnibus_activated 1`
+`wp dmfwc settings update --data='{"dmfwc_best_discount_activated":"1"}'`
+
+Rules and settings are checked exactly like a save on the screen, and nothing is saved if a check fails. Run any command with `--help` for its options.
+
 = Where can I get support? =
 
 For support, please visit our [support page](https://precisionwp.net/my-account/support/) or contact us through the plugin's support forum.
@@ -234,6 +258,29 @@ Unlock all Pro features with Discount Master for WooCommerce Pro.
 8. Tools
 
 == Changelog ==
+
+= 2.5.0 =
+
+* Added: EU Omnibus "lowest price in the last 30 days" note, including on variable product price ranges
+* Added: Bundle price action (any 3 for $10)
+* Added: Fixed amounts follow the visitor's currency (WPML and currency switchers)
+* Added: Shortcode to place the quantity discount table anywhere
+* Added: Discount messages in the Cart and Checkout blocks
+* Added: Rules list: usage column and on/off switch
+* Added: "Why is my rule not applying?" product check tool
+* Added: Sale badge showing the percent saved
+* Added: WP-CLI commands for discount rules
+* Added: Editor checks for impossible values and for tier rows in tiered pricing rules
+* Added: Warning before leaving the discount editor with unsaved changes
+* Added: Discounted price range for variable products on shop pages
+* Fixed: Only users who can manage WooCommerce can edit or trash discount rules (security)
+* Fixed: Rule screens in the WordPress admin menu are no longer reachable outside the plugin
+* Fixed: Trashing or restoring a rule from outside the plugin takes effect at once
+* Fixed: Bulk actions only act on discount rules (security)
+* Fixed: Saving a rule can no longer overwrite a non-rule post (security)
+* Fixed: Exported and imported rule files no longer stay public in uploads (security)
+* Fixed: A product's sale price is ignored when its sale is not running
+* Fixed: A reused order no longer keeps old savings data
 
 = 2.4.0 =
 

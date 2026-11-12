@@ -173,6 +173,31 @@ class DMFWC_Catalog_Price {
 	}
 
 	/**
+	 * The product's sale price, but only while the sale is running.
+	 *
+	 * A sale price saved with dates that have not started or have already ended is not what the shop
+	 * charges, so a rule must not discount it. A sale price of 0 is a real price and is returned. An ended sale whose price WooCommerce
+	 * has not reset yet is still the charged price and is returned too.
+	 *
+	 * @param WC_Product $product The product to read.
+	 *
+	 * @return string The sale price, or an empty string when the product is not on sale now.
+	 */
+	public static function get_active_sale_price( WC_Product $product ): string {
+		$sale_price = $product->get_sale_price();
+
+		if( '' === $sale_price || null === $sale_price ) {
+			return '';
+		}
+
+		if( !$product->is_on_sale() && (float) $product->get_price() !== (float) $sale_price ) {
+			return '';
+		}
+
+		return (string) $sale_price;
+	}
+
+	/**
 	 * The unit price a rule computes from: the sale price when one is set, otherwise the regular one.
 	 *
 	 * Falls back to the product's own current price, which is the only figure a variable or grouped
@@ -184,9 +209,9 @@ class DMFWC_Catalog_Price {
 	 * @return float The base price, or 0.0 when the product carries no usable one.
 	 */
 	public static function get_base_price( WC_Product $product ): float {
-		$sale_price = $product->get_sale_price();
+		$sale_price = self::get_active_sale_price( $product );
 
-		if( '' !== $sale_price && null !== $sale_price ) {
+		if( '' !== $sale_price ) {
 			return (float) $sale_price;
 		}
 
@@ -219,7 +244,7 @@ class DMFWC_Catalog_Price {
 			return null;
 		}
 
-		$active_discounts = DMFWC_Helper::get_active_discounts();
+		$active_discounts = DMFWC_Currency::convert_discounts( DMFWC_Helper::get_active_discounts() );
 
 		if( empty( $active_discounts ) ) {
 			return null;

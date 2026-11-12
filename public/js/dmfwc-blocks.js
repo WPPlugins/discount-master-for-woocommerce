@@ -41,6 +41,17 @@
 	};
 
 	/**
+	 * Whether any applied cart level rule has a description to show.
+	 *
+	 * @param {Object} savings The savings figures.
+	 *
+	 * @return {boolean} True when there is at least one note.
+	 */
+	const hasNotes = ( savings ) => {
+		return Array.isArray( savings.rule_notes ) && savings.rule_notes.length > 0;
+	};
+
+	/**
 	 * Whether there is anything worth drawing for the cart as it stands.
 	 *
 	 * @param {Object} savings The savings figures.
@@ -48,7 +59,7 @@
 	 * @return {boolean} True when at least one row has a value.
 	 */
 	const hasRows = ( savings ) => {
-		return savings.you_saved > 0 || savings.regular_subtotal > 0 || savings.regular_total > 0;
+		return savings.you_saved > 0 || savings.regular_subtotal > 0 || savings.regular_total > 0 || hasNotes( savings );
 	};
 
 	/**
@@ -114,6 +125,14 @@
 				label: __( 'Total before discount', 'discount-master-for-woocommerce' ),
 				value: regularPrice( savings.regular_total, currency ),
 			} ) );
+		}
+
+		if ( hasNotes( savings ) ) {
+			rows.push( createElement(
+				'div',
+				{ key: 'dmfwc-rule-notes', className: 'dmfwc-blocks-rule-notes' },
+				savings.rule_notes.map( ( note, index ) => createElement( 'p', { key: index }, note ) )
+			) );
 		}
 
 		return createElement( Fragment, null, rows );

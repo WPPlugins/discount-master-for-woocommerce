@@ -140,6 +140,13 @@ class DMFWC_Blocks_Integration implements \Automattic\WooCommerce\Blocks\Integra
 				'context'     => [ 'view', 'edit' ],
 				'readonly'    => true,
 			],
+			'rule_notes'        => [
+				'description' => __( 'Customer-facing descriptions of the cart level rules applied to the cart, as plain text.', 'discount-master-for-woocommerce' ),
+				'type'        => 'array',
+				'items'       => [ 'type' => 'string' ],
+				'context'     => [ 'view', 'edit' ],
+				'readonly'    => true,
+			],
 		];
 	}
 

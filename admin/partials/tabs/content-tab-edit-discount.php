@@ -7,7 +7,7 @@ if( !current_user_can( 'manage_woocommerce' ) ) {
 	return;
 }
 ?>
-<div id="content">
+<div class="dmfwc-tab-content">
 	<?php
 
 

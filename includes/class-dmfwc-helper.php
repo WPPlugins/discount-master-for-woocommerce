@@ -346,6 +346,15 @@ class DMFWC_Helper {
 					$discount_action_bogo_qty   = maybe_unserialize( $discount_meta[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_actions_bogo_quantity' ][0] ?? [] );
 					$discount_action_bogo_qty   = $discount_action_bogo_qty[ $discount_actions_key ] ?? '';
 					$actions['bogo-percentage'] = '<strong>' . __( 'Buy X get 1 at % off (BOGO)', 'discount-master-for-woocommerce' ) . '</strong>: ' . $discount_action_bogo_qty . ' × ' . $discount_action_amount . '%';
+				} elseif ( 'bundle-price' === $discount_action ) {
+					$discount_action_bogo_qty = maybe_unserialize( $discount_meta[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_actions_bogo_quantity' ][0] ?? [] );
+					$discount_action_bogo_qty = is_array( $discount_action_bogo_qty ) ? (int) ( $discount_action_bogo_qty[ $discount_actions_key ] ?? 0 ) : 0;
+					$actions['bundle-price']  = '<strong>' . __( 'Bundle price (any N for a fixed price)', 'discount-master-for-woocommerce' ) . '</strong>: ' . sprintf(
+						/* translators: 1: number of items in a bundle, 2: formatted bundle price. */
+						__( 'Any %1$s for %2$s', 'discount-master-for-woocommerce' ),
+						esc_html( (string) max( 1, $discount_action_bogo_qty ) ),
+						wc_price( $discount_action_amount )
+					);
 				} elseif ( 'bogo-free' === $discount_action ) {
 					$discount_action_bogo_qty = maybe_unserialize( $discount_meta[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_actions_bogo_quantity' ][0] ?? [] );
 					$discount_action_bogo_qty = is_array( $discount_action_bogo_qty ) ? (int) ( $discount_action_bogo_qty[ $discount_actions_key ] ?? 0 ) : 0;
@@ -1619,6 +1628,11 @@ class DMFWC_Helper {
 
 				if ( null !== $handler ) {
 					$handler->parse( $k, $form_data, $slug, $row_conditions );
+				} else {
+					$discount['condition_rows'][] = [
+						'type'   => (string) $condition_type,
+						'values' => null,
+					];
 				}
 
 				foreach ( $row_conditions as $row_type => $row_values ) {
@@ -1880,6 +1894,14 @@ class DMFWC_Helper {
 
 					/* translators: %s: formatted money amount. */
 					$label = sprintf( __( 'Now %s', 'discount-master-for-woocommerce' ), wp_strip_all_tags( wc_price( $amount ) ) );
+
+					break;
+				case 'bundle-price':
+					$entry = reset( $actions['bundle-price'] );
+					$qty   = isset( $entry['bundle_quantity'] ) ? (int) $entry['bundle_quantity'] : 1;
+
+					/* translators: 1: number of items in a bundle, 2: formatted bundle price. */
+					$label = sprintf( __( 'Any %1$d for %2$s', 'discount-master-for-woocommerce' ), $qty, wp_strip_all_tags( wc_price( isset( $entry['amount'] ) ? (float) $entry['amount'] : 0.0 ) ) );
 
 					break;
 				case 'product-percentage':

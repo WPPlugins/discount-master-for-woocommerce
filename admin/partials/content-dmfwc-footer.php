@@ -13,5 +13,9 @@ if( !defined( 'ABSPATH' ) ) {
  * @package    DMFWC
  * @subpackage DMFWC/admin/partials
  */
+
+if( !empty( $GLOBALS['dmfwc_app_printing_panels'] ) ) {
+	return; // An old-style add-on panel asking for the footer: the page prints its own.
+}
 ?>
 </section>

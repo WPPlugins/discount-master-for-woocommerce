@@ -7,7 +7,7 @@ if( !current_user_can( 'manage_woocommerce' ) ) {
 	return;
 }
 ?>
-<div id="content">
+<div class="dmfwc-tab-content">
 	<div class="container-fluid">
 		<div class="row">
 			<div class="col-xs-12 animated fadeInUp">

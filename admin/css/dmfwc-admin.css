@@ -47,6 +47,11 @@
     padding-top: var(--pwp-space-8);
 }
 
+/* One panel per tab on the plugin page; the hidden attribute is what dmfwc-admin.js toggles. */
+.dmfwc-admin-page .dmfwc-tab-panel[hidden] {
+    display: none;
+}
+
 /* Page container */
 .dmfwc-admin-page .container-fluid {
     max-width: none;
@@ -410,6 +415,52 @@
 
 .dmfwc-admin-page #content .dmfwc-tester-note {
     font-size: 12px;
+}
+
+/* Product check (Tools) */
+.dmfwc-admin-page #content .dmfwc-checker-results:empty {
+    display: none;
+}
+
+.dmfwc-admin-page #content .dmfwc-checker-rule {
+    margin-bottom: 8px;
+    padding: 10px 12px;
+    border: 1px solid var(--pwp-muted-2);
+    border-left-width: 3px;
+    border-radius: 4px;
+}
+
+.dmfwc-admin-page #content .dmfwc-checker-rule.is-pass {
+    border-left-color: var(--pwp-success);
+}
+
+.dmfwc-admin-page #content .dmfwc-checker-rule.is-fail {
+    border-left-color: var(--pwp-danger);
+}
+
+.dmfwc-admin-page #content .dmfwc-checker-rule summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: baseline;
+    cursor: pointer;
+}
+
+.dmfwc-admin-page #content .dmfwc-checker-verdict {
+    font-weight: 600;
+}
+
+.dmfwc-admin-page #content .dmfwc-checker-rule.is-pass .dmfwc-checker-verdict {
+    color: var(--pwp-success);
+}
+
+.dmfwc-admin-page #content .dmfwc-checker-rule.is-fail .dmfwc-checker-verdict {
+    color: var(--pwp-danger);
+}
+
+.dmfwc-admin-page #content .dmfwc-checker-edit {
+    display: inline-block;
+    margin: 8px 0;
 }
 
 /* Pro hint */
@@ -837,9 +888,23 @@
     word-break: break-all;
 }
 
+.dmfwc-admin-page .pwp-data-table thead th#d-orders,
+.dmfwc-admin-page .pwp-data-table tbody td.d-orders {
+    width: 7%;
+    text-align: center;
+}
+
+.dmfwc-admin-page .pwp-data-table .dmfwc-rule-toggle[aria-busy="true"] ~ .pwp-switch-track {
+    opacity: 0.5;
+}
+
+.dmfwc-admin-page .pwp-data-table .dmfwc-rule-switch {
+    margin-inline: var(--pwp-space-1);
+}
+
 .dmfwc-admin-page .pwp-data-table thead th#d-actions,
 .dmfwc-admin-page .pwp-data-table tbody td.d-actions {
-    width: 15%;
+    width: 19%;
 }
 
 .dmfwc-admin-page .pwp-data-table thead th#d-menu-order,
@@ -976,8 +1041,13 @@
         border-bottom: 0;
     }
 
-    .dmfwc-admin-page .pwp-data-table tbody td.d-actions {
+    .dmfwc-admin-page .pwp-data-table tbody td.d-actions,
+    .dmfwc-admin-page .pwp-data-table tbody td.d-orders {
         width: auto;
+    }
+
+    .dmfwc-admin-page .pwp-data-table tbody td.d-orders {
+        text-align: left;
     }
 
     .dmfwc-admin-page .pwp-data-table tbody td.d-menu-order {
@@ -1540,6 +1610,12 @@
 
 /* Design system bridge */
 
+/* Field descriptions use the small text size */
+.dmfwc-admin-page .pwp-field-desc,
+.dmfwc-admin-page .description {
+    font-size: var(--pwp-text-sm);
+}
+
 /* Disabled tabs */
 .dmfwc-admin-page .pwp-tabs .pwp-tab.disabled {
     opacity: 0.5;
@@ -1642,11 +1718,6 @@
     width: 100%;
 }
 
-.dmfwc-admin-page .dmfwc-dashboard-upgrade {
-    padding-top: var(--pwp-space-5);
-    border-top: 1px solid var(--pwp-line);
-}
-
 /* Dashboard: needs-attention notices */
 .dmfwc-admin-page .dmfwc-dashboard-notices .pwp-alert + .pwp-alert {
     margin-top: var(--pwp-space-3);
@@ -1655,27 +1726,6 @@
 .dmfwc-admin-page .dmfwc-dashboard-notices .pwp-alert a {
     margin-left: var(--pwp-space-2);
     font-weight: 600;
-}
-
-/* Dashboard: Pro highlights */
-.dmfwc-admin-page .dmfwc-pro-highlights {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-    gap: var(--pwp-space-2) var(--pwp-space-5);
-    margin: 0 0 var(--pwp-space-5);
-    padding: 0;
-    list-style: none;
-}
-
-.dmfwc-admin-page .dmfwc-pro-highlights li {
-    margin: 0;
-}
-
-.dmfwc-admin-page .dmfwc-pro-highlights li::before {
-    content: "\2713";
-    margin-right: var(--pwp-space-2);
-    color: var(--pwp-rust);
-    font-weight: 700;
 }
 
 /* Discounts list: filter links */
@@ -1726,9 +1776,15 @@
 }
 
 /* Review request notice */
+/* Other notices on the plugin's screens (the PRO license notice) only get the same margin; their
+   colours, stripe and dismiss padding stay with the .pwp-app .notice rules in PrecisionWP.css. */
+body.pwp-app #wpbody-content > .notice {
+    margin: calc(var(--pwp-space-5) + 12px);
+}
+
 .dmfwc-admin-page .dmfwc-review-notice {
-    margin: var(--pwp-space-5);
-    padding: var(--pwp-space-2) var(--pwp-space-4);
+    margin: calc(var(--pwp-space-5) + 12px);
+    padding: var(--pwp-space-4) var(--pwp-space-4) var(--pwp-space-2);
     background: var(--pwp-surface);
     border: 1px solid var(--pwp-line);
     border-left-width: 4px;
@@ -2021,4 +2077,18 @@
     border-color: var(--pwp-moss);
     color: var(--pwp-moss);
     outline: none;
+}
+
+/* License tab: Pro promotion */
+.dmfwc-admin-page .dmfwc-promo-intro {
+    margin: 0 0 var(--pwp-space-4);
+}
+
+.dmfwc-admin-page .dmfwc-promo-table {
+    margin: 0 0 var(--pwp-space-5);
+    border-radius: var(--pwp-radius);
+}
+
+.dmfwc-admin-page .dmfwc-promo-cta {
+    margin: 0;
 }

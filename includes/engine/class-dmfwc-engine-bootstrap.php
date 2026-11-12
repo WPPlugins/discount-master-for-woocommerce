@@ -83,6 +83,7 @@ final class DMFWC_Engine_Bootstrap {
 		self::$conditions->register( new DMFWC_Condition_Url_Referrer() );
 
 		self::$actions->register( new DMFWC_Action_Product_Price() );
+		self::$actions->register( new DMFWC_Action_Bundle_Price() );
 		self::$actions->register( new DMFWC_Action_Product_Fixed() );
 		self::$actions->register( new DMFWC_Action_Product_Percentage() );
 		self::$actions->register( new DMFWC_Action_Bogo_Percentage() );

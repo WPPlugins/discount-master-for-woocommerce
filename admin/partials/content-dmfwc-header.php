@@ -4,23 +4,27 @@ if( !defined( 'ABSPATH' ) ) {
 }
 // phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Template partial, included within function/method scope.
 
+if( !empty( $GLOBALS['dmfwc_app_printing_panels'] ) ) {
+	return; // An old-style add-on panel asking for the header: the page prints its own.
+}
+
 /**
  * Opens the PrecisionWP app shell and renders the brand bar + tab rail.
  *
  * This partial OPENS the .pwp-app wrapper; admin/partials/content-dmfwc-footer.php
- * closes it. Every entry point that includes this file must also include the
- * footer, or the section will be left unclosed.
+ * closes it. Only admin/partials/content-dmfwc-app.php includes the pair: the plugin is
+ * one admin page and every tab is a panel inside it, reached through #tab-<key>.
  *
  * @package    DMFWC
  * @subpackage DMFWC/admin/partials
  */
 
-$page          = sanitize_key( wp_unslash( $_GET['page'] ?? '' ) );  // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 $disabled      = !is_plugin_active( 'woocommerce/woocommerce.php' ) ? ' disabled' : '';
 $is_pro_active = is_plugin_active( 'discount-master-for-woocommerce-pro/dmfwc-pro.php' );
 
 
 
+$tab_base         = admin_url( 'admin.php?page=' . DMFWC::$DMFWC_PLUGIN_SLUG );
 $dmfwc_theme      = DMFWC_Admin::get_admin_theme();
 $dmfwc_theme_attr = ( 'auto' === $dmfwc_theme ) ? '' : $dmfwc_theme;
 
@@ -35,30 +39,37 @@ $menu_items = [
 	'dashboard' => [
 		'icon'   => $svg_open . '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>' . $svg_close,
 		'text'   => __( 'Dashboard', 'discount-master-for-woocommerce' ),
-		'link'   => admin_url( 'admin.php?page=dmfwc' ),
-		'active' => $page === 'dmfwc' ? 'active' : '',
+		'link'   => $tab_base . '#tab-dashboard',
+		'active' => '',
 	],
 	'discounts' => [
 		'icon'   => $svg_open . '<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/>' . $svg_close,
 		'text'   => __( 'Discounts', 'discount-master-for-woocommerce' ),
-		'link'   => admin_url( 'admin.php?page=dmfwc-discounts' ),
-		'active' => $page === 'dmfwc-discounts' ? 'active' : '',
+		'link'   => $tab_base . '#tab-discounts',
+		'active' => '',
 	],
 	'settings'  => [
 		'icon'   => $svg_open . '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>' . $svg_close,
 		'text'   => __( 'Settings', 'discount-master-for-woocommerce' ),
-		'link'   => admin_url( 'admin.php?page=dmfwc-settings' ),
-		'active' => $page === 'dmfwc-settings' ? 'active' : '',
+		'link'   => $tab_base . '#tab-settings',
+		'active' => '',
 	],
 	'tools'     => [
 		'icon'   => $svg_open . '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>' . $svg_close,
 		'text'   => __( 'Tools', 'discount-master-for-woocommerce' ),
-		'link'   => admin_url( 'admin.php?page=dmfwc-tools' ),
-		'active' => $page === 'dmfwc-tools' ? 'active' : '',
+		'link'   => $tab_base . '#tab-tools',
+		'active' => '',
+	],
+	'license'   => [
+		'icon'   => $svg_open . '<circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 8l-3-3"/>' . $svg_close,
+		'text'   => __( 'License', 'discount-master-for-woocommerce' ),
+		'link'   => $tab_base . '#tab-license',
+		'active' => '',
 	],
 ];
 
 $menu_items = apply_filters( 'dmfwc_menu_items', $menu_items );
+
 
 $app_classes = apply_filters( 'dmfwc_app_wrapper_classes', [ 'dmfwc-admin-page', 'pwp-app' ] );
 ?>
@@ -106,8 +117,20 @@ $app_classes = apply_filters( 'dmfwc_app_wrapper_classes', [ 'dmfwc-admin-page',
 	<nav class="pwp-tabs">
 		<?php
 		foreach( $menu_items as $key => $menu_item ) {
+			// An item with no panel (an external link, another admin screen) is a plain link; a panel the user may not open is left out.
+			if( !isset( $panels[ $key ] ) ) {
+				if( isset( $menu_item['link'] ) && '' !== $menu_item['link'] && false === strpos( (string) $menu_item['link'], 'page=' . DMFWC::$DMFWC_PLUGIN_SLUG . '-' ) && false === strpos( (string) $menu_item['link'], 'page=' . DMFWC::$DMFWC_PLUGIN_SLUG . '#tab-' ) && !in_array( $key, [ 'dashboard', 'discounts', 'settings', 'tools', 'license' ], true ) ) {
+					?>
+					<a href="<?php echo esc_url( $menu_item['link'] ); ?>" class="pwp-tab <?php echo esc_attr( trim( $disabled ) ); ?>">
+						<?php echo $menu_item['icon']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG markup. ?>
+						<span class="text"><?php echo esc_html( $menu_item['text'] ); ?></span>
+					</a>
+					<?php
+				}
+				continue;
+			}
 			?>
-			<a href="<?php echo esc_url( $menu_item['link'] ); ?>" class="pwp-tab <?php echo esc_attr( trim( $menu_item['active'] . $disabled ) ); ?>">
+			<a href="<?php echo esc_url( $tab_base . '#tab-' . $key ); ?>" class="pwp-tab <?php echo esc_attr( trim( ( $key === $active_tab ? 'active ' : '' ) . $disabled ) ); ?>" data-dmfwc-tab="<?php echo esc_attr( $key ); ?>">
 				<?php echo $menu_item['icon']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG markup. ?>
 				<span class="text"><?php echo esc_html( $menu_item['text'] ); ?></span>
 			</a>

@@ -8,7 +8,7 @@ if( !current_user_can( 'manage_woocommerce' ) ) {
 	return;
 }
 ?>
-<div id="content">
+<div class="dmfwc-tab-content">
     <div class="container-fluid">
 		<?php
 		if( !is_plugin_active( 'woocommerce/woocommerce.php' ) ) {
@@ -33,7 +33,7 @@ if( !current_user_can( 'manage_woocommerce' ) ) {
                     </div>
 
                     <div class="col-xs-6 bottom-xs animated fadeInUp">
-                        <a class="pwp-btn pwp-btn-primary" href="<?php echo esc_url( admin_url( '/admin.php?page=' . DMFWC::$DMFWC_PLUGIN_SLUG . '-discounts&tab=add-discount' ) ); ?>">
+                        <a class="pwp-btn pwp-btn-primary" href="<?php echo esc_url( admin_url( '/admin.php?page=' . DMFWC::$DMFWC_PLUGIN_SLUG . '&tab=add-discount#tab-discounts' ) ); ?>">
                             <?php esc_html_e( 'Add a discount', 'discount-master-for-woocommerce' ); ?>
                         </a>
                     </div>
@@ -184,6 +184,7 @@ if( !current_user_can( 'manage_woocommerce' ) ) {
                                     <th scope="col" id="d-end-date"><?php esc_html_e( 'End date', 'discount-master-for-woocommerce' ); ?></th>
                                     <th scope="col" id="d-discount-action"><?php esc_html_e( 'Discount actions', 'discount-master-for-woocommerce' ); ?></th>
                                     <th scope="col" id="d-status"><?php esc_html_e( 'Status', 'discount-master-for-woocommerce' ); ?></th>
+                                    <th scope="col" id="d-orders" title="<?php echo esc_attr__( 'Orders this rule has been used on.', 'discount-master-for-woocommerce' ); ?>"><?php esc_html_e( 'Orders', 'discount-master-for-woocommerce' ); ?></th>
                                     <th scope="col" id="d-actions"><?php esc_html_e( 'Actions', 'discount-master-for-woocommerce' ); ?></th>
                                 </tr>
                                 </thead>

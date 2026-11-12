@@ -15,19 +15,33 @@ jQuery( document ).ready( function( $ ) {
 			body.on( 'updated_checkout', DMFWCPublic.updatedCheckout );
 		},
 		foundVariation: function( e, variation ) {
-			$( '.single_variation_wrap .woocommerce-variation-price' ).html( variation[ 'price_html' ] );
+			// Only the form that fired the event: a shop loop can hold many variation forms, and each one
+			// must keep its own price (and Omnibus note) instead of taking the last variation clicked.
+			let elPrice = $( e.target ).closest( '.variations_form' ).find( '.single_variation_wrap .woocommerce-variation-price' );
 
-			DMFWCPublic.showBulkTiers( variation[ 'variation_id' ] );
+			if( 0 === elPrice.length ) {
+				elPrice = $( '.single_variation_wrap .woocommerce-variation-price' );
+			}
+
+			elPrice.html( variation[ 'price_html' ] );
+
+			DMFWCPublic.showBulkTiers( variation[ 'variation_id' ], $( e.target ).closest( '.variations_form' ).data( 'product_id' ) );
 		},
 		/**
 		 * Reveals the bulk table rows belonging to the selected variation.
 		 * A variation the discount does not target has no rows of its own, so the whole
 		 * table is hidden rather than left showing another variation's prices. Tables on
-		 * simple products carry no per-variation rows and are left untouched.
+		 * simple products carry no per-variation rows and are left untouched. With several
+		 * variable products on one page, only the tables of the form's own product change.
 		 */
-		showBulkTiers: function( variationId ) {
+		showBulkTiers: function( variationId, productId ) {
 			$( '.dmfwc-bulk-table-wrap' ).each( function() {
 				let elWrap = $( this );
+
+				if( ! DMFWCPublic.tableBelongsTo( elWrap, productId ) ) {
+					return;
+				}
+
 				let elBodies = elWrap.find( 'tbody[data-variation-id]' );
 
 				if( 0 === elBodies.length ) {
@@ -41,9 +55,24 @@ jQuery( document ).ready( function( $ ) {
 				elWrap.toggleClass( 'dmfwc-bulk-table-empty', 0 === elMatch.length );
 			} );
 		},
-		resetVariation: function() {
+		/**
+		 * Whether a bulk table answers to the variation form of the given product. A table or
+		 * form with no product id is treated as a match, as before.
+		 */
+		tableBelongsTo: function( elWrap, productId ) {
+			let tableProductId = elWrap.attr( 'data-product-id' );
+
+			return ! tableProductId || ! productId || String( tableProductId ) === String( productId );
+		},
+		resetVariation: function( e ) {
+			let productId = e && e.target ? $( e.target ).closest( '.variations_form' ).data( 'product_id' ) : 0;
+
 			$( '.dmfwc-bulk-table-wrap' ).each( function() {
 				let elWrap = $( this );
+
+				if( ! DMFWCPublic.tableBelongsTo( elWrap, productId ) ) {
+					return;
+				}
 				let elBodies = elWrap.find( 'tbody[data-variation-id]' );
 
 				if( 0 === elBodies.length ) {

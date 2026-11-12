@@ -50,7 +50,7 @@ class DMFWC_Review_Request {
 	/**
 	 * Decides whether to render the notice on the current request.
 	 * Called directly from admin/partials/content-dmfwc-header.php - not hooked
-	 * to admin_notices, so the notice renders inside the plugin's own header
+	 * to admin_notices, so the notice renders above the plugin's own header
 	 * instead of WP's native top-of-page notices stack.
 	 * @return void
 	 */

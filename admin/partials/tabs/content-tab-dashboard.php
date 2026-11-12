@@ -4,15 +4,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 // phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Template partial, included within function/method scope.
 
-require_once DMFWC::$DMFWC_PLUGIN_DIR_PATH . 'admin/partials/content-dmfwc-header.php';
-
-$is_pro_active  = is_plugin_active( 'discount-master-for-woocommerce-pro/dmfwc-pro.php' );
 $discount_stats = DMFWC_Helper::get_discount_stats();
 $savings_stats  = DMFWC_Helper::get_savings_stats();
 $notices        = DMFWC_Helper::get_dashboard_notices( $discount_stats );
 $top_discounts  = DMFWC_Helper::get_top_discounts();
-$add_url        = admin_url( 'admin.php?page=' . DMFWC::$DMFWC_PLUGIN_SLUG . '-discounts&tab=add-discount' );
-$pro_url        = 'https://precisionwp.net/product/discount-master-for-woocommerce/';
+$add_url        = admin_url( 'admin.php?page=' . DMFWC::$DMFWC_PLUGIN_SLUG . '&tab=add-discount#tab-discounts' );
 
 // The action lines carry wc_price() output, whose <bdi> wp_kses_post() would strip.
 $action_allowed_html        = wp_kses_allowed_html( 'post' );
@@ -24,16 +20,8 @@ $status_badges = [
 	'expired'   => [ 'label' => __( 'Expired', 'discount-master-for-woocommerce' ), 'class' => 'pwp-badge-info' ],
 	'inactive'  => [ 'label' => __( 'Inactive', 'discount-master-for-woocommerce' ), 'class' => 'pwp-badge-danger' ],
 ];
-
-$pro_highlights = [
-	__( 'Product tiered discount', 'discount-master-for-woocommerce' ),
-	__( 'Buy X get Y at % off (mix and match)', 'discount-master-for-woocommerce' ),
-	__( 'Give free gift(s)', 'discount-master-for-woocommerce' ),
-	__( 'Percentage / fixed amount off shipping cost', 'discount-master-for-woocommerce' ),
-	__( 'Specific users and user roles', 'discount-master-for-woocommerce' ),
-];
 ?>
-<div id="content">
+<div class="dmfwc-tab-content">
 	<div class="container-fluid">
 		<?php if ( ! is_plugin_active( 'woocommerce/woocommerce.php' ) ) { ?>
 			<div class="row">
@@ -252,7 +240,7 @@ $pro_highlights = [
 												?>
 												<tr>
 													<td data-label="<?php echo esc_attr__( 'Title', 'discount-master-for-woocommerce' ); ?>">
-														<a href="<?php echo esc_url( admin_url( 'admin.php?page=' . DMFWC::$DMFWC_PLUGIN_SLUG . '-discounts&tab=edit-discount&post_id=' . $top_discount['id'] ) ); ?>"><?php echo esc_html( $top_discount['title'] ); ?></a>
+														<a href="<?php echo esc_url( admin_url( 'admin.php?page=' . DMFWC::$DMFWC_PLUGIN_SLUG . '&tab=edit-discount&post_id=' . $top_discount['id'] . '#tab-discounts' ) ); ?>"><?php echo esc_html( $top_discount['title'] ); ?></a>
 													</td>
 													<td data-label="<?php echo esc_attr__( 'Discount action', 'discount-master-for-woocommerce' ); ?>">
 														<?php echo wp_kses( implode( '<br />', DMFWC_Helper::get_discount_action_lines( get_post_meta( $top_discount['id'] ) ) ), $action_allowed_html ); ?>
@@ -301,33 +289,5 @@ $pro_highlights = [
 				</div>
 			</div>
 		</div>
-
-		<?php if ( ! $is_pro_active ) { ?>
-			<!-- Upgrade -->
-			<div class="row">
-				<div class="col-xs-12 animated fadeInUp">
-					<div class="pwp-form-card">
-						<header class="pwp-form-card-head">
-							<h2 class="pwp-section-title"><svg class="dmfwc-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg><?php esc_html_e( 'Features & Plans', 'discount-master-for-woocommerce' ); ?></h2>
-						</header>
-
-						<div class="pwp-form-card-body">
-							<p><?php esc_html_e( 'Pro adds more ways to discount and to choose who gets a discount, including:', 'discount-master-for-woocommerce' ); ?></p>
-
-							<ul class="dmfwc-pro-highlights">
-								<?php foreach ( $pro_highlights as $pro_highlight ) { ?>
-									<li><?php echo esc_html( $pro_highlight ); ?></li>
-								<?php } ?>
-							</ul>
-
-							<div class="dmfwc-dashboard-upgrade">
-								<a href="<?php echo esc_url( $pro_url ); ?>" target="_blank" rel="noopener" class="pwp-btn pwp-btn-primary"><?php esc_html_e( 'Upgrade to Pro →', 'discount-master-for-woocommerce' ); ?></a>
-							</div>
-						</div>
-					</div>
-				</div>
-			</div>
-		<?php } ?>
 	</div>
 </div>
-<?php include DMFWC::$DMFWC_PLUGIN_DIR_PATH . 'admin/partials/content-dmfwc-footer.php'; ?>

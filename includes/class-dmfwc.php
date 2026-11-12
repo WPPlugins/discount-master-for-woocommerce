@@ -27,7 +27,7 @@ class DMFWC {
 	 * @return void
 	 */
 	public function __construct() {
-		self::$DMFWC_PLUGIN_VERSION   = '2.4.0';
+		self::$DMFWC_PLUGIN_VERSION   = '2.5.0';
 		self::$DMFWC_PLUGIN_NAME      = 'Discounts Master for Woocommerce';
 		self::$DMFWC_PLUGIN_SLUG      = 'dmfwc';
 		self::$DMFWC_PLUGIN_SLUG_LONG = 'discount-master-for-woocommerce';
@@ -70,8 +70,21 @@ class DMFWC {
 		require_once DMFWC::$DMFWC_PLUGIN_DIR_PATH . 'public/class-' . DMFWC::$DMFWC_PLUGIN_SLUG . '-public.php';
 		require_once DMFWC::$DMFWC_PLUGIN_DIR_PATH . 'includes/class-' . DMFWC::$DMFWC_PLUGIN_SLUG . '-review-request.php';
 		require_once DMFWC::$DMFWC_PLUGIN_DIR_PATH . 'includes/class-' . DMFWC::$DMFWC_PLUGIN_SLUG . '-catalog-price.php';
+		require_once DMFWC::$DMFWC_PLUGIN_DIR_PATH . 'includes/class-' . DMFWC::$DMFWC_PLUGIN_SLUG . '-currency.php';
+		require_once DMFWC::$DMFWC_PLUGIN_DIR_PATH . 'includes/class-' . DMFWC::$DMFWC_PLUGIN_SLUG . '-omnibus.php';
 		require_once DMFWC::$DMFWC_PLUGIN_DIR_PATH . 'includes/class-' . DMFWC::$DMFWC_PLUGIN_SLUG . '-product-feed-integration.php';
 		require_once DMFWC::$DMFWC_PLUGIN_DIR_PATH . 'includes/class-' . DMFWC::$DMFWC_PLUGIN_SLUG . '-product-feed-manager-integration.php';
+
+		if( defined( 'WP_CLI' ) && WP_CLI ) {
+			require_once DMFWC::$DMFWC_PLUGIN_DIR_PATH . 'includes/class-' . DMFWC::$DMFWC_PLUGIN_SLUG . '-cli.php';
+
+			require_once DMFWC::$DMFWC_PLUGIN_DIR_PATH . 'includes/class-' . DMFWC::$DMFWC_PLUGIN_SLUG . '-cli-settings.php';
+			require_once DMFWC::$DMFWC_PLUGIN_DIR_PATH . 'includes/class-' . DMFWC::$DMFWC_PLUGIN_SLUG . '-cli-schema.php';
+
+			WP_CLI::add_command( DMFWC::$DMFWC_PLUGIN_SLUG . ' rule', 'DMFWC_CLI' );
+			WP_CLI::add_command( DMFWC::$DMFWC_PLUGIN_SLUG . ' settings', 'DMFWC_CLI_Settings' );
+			WP_CLI::add_command( DMFWC::$DMFWC_PLUGIN_SLUG . ' schema', 'DMFWC_CLI_Schema' );
+		}
 
 		$this->loader = new DMFWC_Loader();
 	}
@@ -94,9 +107,15 @@ class DMFWC {
 		$this->loader->add_action( 'admin_enqueue_scripts', $DMFWC_Admin, 'enqueue_styles' );
 		$this->loader->add_action( 'admin_enqueue_scripts', $DMFWC_Admin, 'enqueue_scripts' );
 		$this->loader->add_action( 'admin_menu', $DMFWC_Admin, 'admin_menu' );
+		$this->loader->add_action( 'admin_page_access_denied', $DMFWC_Admin, 'redirect_legacy_pages' );
 		$this->loader->add_action( 'init', $DMFWC_Admin, 'create_custom_post_type' );
+		$this->loader->add_action( 'deleted_post', $DMFWC_Admin, 'clear_active_discounts_cache', 10, 2 );
+		$this->loader->add_action( 'transition_post_status', $DMFWC_Admin, 'clear_active_discounts_cache', 10, 3 );
+		$this->loader->add_action( 'current_screen', $DMFWC_Admin, 'redirect_native_screens' );
 		$this->loader->add_action( 'wp_ajax_admin_ajax_endpoint', $DMFWC_Admin, 'admin_ajax_endpoint' );
+		$this->loader->add_action( 'admin_post_dmfwc_export_discounts', $DMFWC_Admin, 'handle_export_discounts' );
 		$this->loader->add_action( 'admin_init', $DMFWC_Admin, 'maybe_backfill_hpos_savings_meta' );
+		$this->loader->add_action( 'admin_init', $DMFWC_Admin, 'maybe_remove_old_export_files' );
 		$this->loader->add_action( 'dmfwc_settings_tab_content_display', $DMFWC_Admin, 'settings_tab_content_display' );
 		$this->loader->add_action( 'dmfwc_settings_tab_content_pricing', $DMFWC_Admin, 'settings_tab_content_pricing' );
 		$this->loader->add_action( 'dmfwc_settings_tab_content_performance', $DMFWC_Admin, 'settings_tab_content_performance' );
@@ -136,6 +155,7 @@ class DMFWC {
 		$this->loader->add_action( 'woocommerce_cart_calculate_fees', $DMFWC_Public, 'cart_calculate_fees' );
 		$this->loader->add_action( 'woocommerce_after_calculate_totals', $DMFWC_Public, 'record_cart_discount_gross', 5 );
 		$this->loader->add_action( 'woocommerce_single_product_summary', $DMFWC_Public, 'render_bulk_table', 25 );
+		$this->loader->add_shortcode( 'dmfwc_bulk_table', $DMFWC_Public, 'bulk_table_shortcode' );
 		$this->loader->add_filter( 'woocommerce_cart_totals_order_total_html', $DMFWC_Public, 'cart_totals_order_total_html' );
 		$this->loader->add_filter( 'woocommerce_cart_totals_fee_html', $DMFWC_Public, 'cart_totals_fee_html', 10, 2 );
 		$this->loader->add_filter( 'woocommerce_cart_subtotal', $DMFWC_Public, 'cart_subtotal', 10, 3 );

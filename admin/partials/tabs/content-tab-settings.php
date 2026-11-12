@@ -3,10 +3,8 @@ if( !defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-include( DMFWC::$DMFWC_PLUGIN_DIR_PATH . 'admin/partials/content-dmfwc-header.php' );
-
 ?>
-<div id="content">
+<div class="dmfwc-tab-content">
 	<div class="container-fluid">
 		<?php
 		if( !is_plugin_active( 'woocommerce/woocommerce.php' ) ) {
@@ -118,4 +116,3 @@ include( DMFWC::$DMFWC_PLUGIN_DIR_PATH . 'admin/partials/content-dmfwc-header.ph
 		</form>
 	</div>
 </div>
-<?php include DMFWC::$DMFWC_PLUGIN_DIR_PATH . 'admin/partials/content-dmfwc-footer.php'; ?>

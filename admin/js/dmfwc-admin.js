@@ -239,25 +239,194 @@ jQuery( document ).ready( function( $ ) {
 
 	DMFWCTheme.init();
 
+	/**
+	 * The plugin is one admin page and every tab is a panel inside it (admin/partials/content-dmfwc-app.php).
+	 * The address says which one is open: admin.php?page=dmfwc#tab-settings, or #tab-settings:display
+	 * for a panel of the settings sidebar. Clicking a tab in the page or in the WordPress admin menu
+	 * swaps the panel and the address without a page load; back and forward follow the hash.
+	 */
+	var DMFWCPageTabs = {
+		hashPattern: /^#tab-([a-z0-9_-]+)(?::([a-z0-9_-]+))?$/i,
+		init: function() {
+			if( 0 === $( '.dmfwc-tab-panel' ).length ) {
+				return;
+			}
+
+			$( document ).on( 'click', '.dmfwc-admin-page .pwp-tabs a.pwp-tab[data-dmfwc-tab]:not(.disabled)', DMFWCPageTabs.tabClick );
+			$( document ).on( 'click', '#adminmenu .toplevel_page_dmfwc .wp-submenu a', DMFWCPageTabs.menuClick );
+			window.addEventListener( 'hashchange', DMFWCPageTabs.hashChange );
+
+			let location = DMFWCPageTabs.fromHash();
+
+			DMFWCPageTabs.home = DMFWCPageTabs.current();
+
+			if( ! DMFWCPageTabs.hasPanel( location.tab ) ) {
+				// Give an address with no tab one, so Back to it later has a tab to go to.
+				window.history.replaceState( null, '', window.location.pathname + window.location.search + '#tab-' + DMFWCPageTabs.home + ( location.panel ? ':' + location.panel : '' ) );
+			}
+
+			DMFWCPageTabs.show( DMFWCPageTabs.hasPanel( location.tab ) ? location.tab : DMFWCPageTabs.home );
+		},
+		/**
+		 * @return {{tab: string, panel: string}} What the address asks for. A hash that is not #tab-... is an older
+		 * settings sidebar address (#display) and counts as a panel of whichever tab is open.
+		 */
+		fromHash: function() {
+			let hash = window.location.hash;
+			let match = DMFWCPageTabs.hashPattern.exec( hash );
+
+			if( match ) {
+				return { tab: match[ 1 ].toLowerCase(), panel: ( match[ 2 ] || '' ).toLowerCase() };
+			}
+
+			return { tab: '', panel: hash.replace( /^#/, '' ).replace( /[^a-z0-9_-]/gi, '' ) };
+		},
+		hasPanel: function( tab ) {
+			return '' !== tab && 1 === $( '.dmfwc-tab-panel[data-dmfwc-tab="' + tab + '"]' ).length;
+		},
+		/**
+		 * @return {string} The tab that is open now. The server marks one by leaving its panel without [hidden].
+		 */
+		current: function() {
+			return $( '.dmfwc-tab-panel:not([hidden])' ).first().attr( 'data-dmfwc-tab' ) || 'dashboard';
+		},
+		show: function( tab ) {
+			if( ! DMFWCPageTabs.hasPanel( tab ) ) {
+				return;
+			}
+
+			$( '.dmfwc-tab-panel' ).each( function() {
+				$( this ).prop( 'hidden', tab !== $( this ).attr( 'data-dmfwc-tab' ) );
+			} );
+
+			$( '.dmfwc-admin-page .pwp-tabs a.pwp-tab[data-dmfwc-tab]' ).each( function() {
+				$( this ).toggleClass( 'active', tab === $( this ).attr( 'data-dmfwc-tab' ) );
+			} );
+
+			DMFWCPageTabs.highlightMenu( tab );
+
+			// A box that was hidden when the page loaded measures zero, so it could not size itself then.
+			if( 'undefined' !== typeof DMFWCFields && 'function' === typeof DMFWCFields.autogrow ) {
+				DMFWCFields.autogrow( $( '#dmfwc-tab-' + tab + ' .dmfwc-autogrow:visible' ) );
+			}
+
+			$( document.body ).attr( 'data-dmfwc-tab', tab );
+
+			let location = DMFWCPageTabs.fromHash();
+
+			if( location.panel && ( location.tab === tab || '' === location.tab ) ) {
+				DMFWCPageTabs.openSidebarPanel( tab, location.panel );
+			}
+		},
+		openSidebarPanel: function( tab, panel ) {
+			let elScope = '' === tab ? $( '.dmfwc-tab-panel' ) : $( '.dmfwc-tab-panel[data-dmfwc-tab="' + tab + '"]' );
+
+			elScope.find( '.pwp-settings-nav-btn[data-settings-panel="' + panel + '"]' ).first().trigger( 'click' );
+		},
+		/**
+		 * Marks the WordPress admin menu entry of the open tab as the current one.
+		 */
+		highlightMenu: function( tab ) {
+			let elItems = $( '#adminmenu .toplevel_page_dmfwc .wp-submenu li' );
+
+			if( 0 === elItems.length ) {
+				return;
+			}
+
+			let elLink = elItems.find( 'a[href$="#tab-' + tab + '"]' );
+
+			if( 0 === elLink.length && 'dashboard' === tab ) {
+				elLink = elItems.find( 'a' ).filter( function() {
+					return -1 === ( $( this ).attr( 'href' ) || '' ).indexOf( '#tab-' );
+				} );
+			}
+
+			elItems.removeClass( 'current' ).find( 'a' ).removeClass( 'current' ).removeAttr( 'aria-current' );
+
+			elLink.first().addClass( 'current' ).attr( 'aria-current', 'page' ).closest( 'li' ).addClass( 'current' );
+		},
+		/**
+		 * Opens a tab and puts it in the address.
+		 */
+		go: function( tab ) {
+			let url = new URL( window.location.href );
+
+			// Clicking Discounts while an add / edit screen is open means "back to the list", which is a page of its own.
+			// Coming back to Discounts from another tab with an add / edit screen still in the address means the list too.
+			if( 'discounts' === tab && url.searchParams.has( 'tab' ) ) {
+				window.location.href = DMFWCAdmin[ 'ajaxObj' ][ 'discountsUrl' ];
+
+				return;
+			}
+
+			if( tab !== DMFWCPageTabs.current() ) {
+				url.hash = '#tab-' + tab;
+
+				window.history.pushState( null, '', url.toString() );
+			}
+
+			DMFWCPageTabs.show( tab );
+		},
+		tabClick: function( e ) {
+			let tab = $( this ).attr( 'data-dmfwc-tab' );
+
+			if( ! DMFWCPageTabs.hasPanel( tab ) ) {
+				return;
+			}
+
+			e.preventDefault();
+
+			DMFWCPageTabs.go( tab );
+		},
+		menuClick: function( e ) {
+			let href = $( this ).attr( 'href' ) || '';
+
+			if( -1 === href.indexOf( 'page=dmfwc' ) ) {
+				return;
+			}
+
+			let match = /#tab-([a-z0-9_-]+)$/i.exec( href );
+			let tab = match ? match[ 1 ].toLowerCase() : 'dashboard';
+
+			if( ! DMFWCPageTabs.hasPanel( tab ) || /[?&]page=dmfwc-/.test( href ) ) {
+				return;
+			}
+
+			e.preventDefault();
+
+			DMFWCPageTabs.go( tab );
+		},
+		hashChange: function() {
+			let location = DMFWCPageTabs.fromHash();
+
+			DMFWCPageTabs.show( DMFWCPageTabs.hasPanel( location.tab ) ? location.tab : DMFWCPageTabs.home );
+		},
+	}
+
+	DMFWCPageTabs.init();
+
 	var DMFWCSortable = {
 		tab: DMFWCAdmin[ 'urlParams' ].get( 'tab' ),
 		page: DMFWCAdmin[ 'urlParams' ].get( 'page' ),
 		discountsTable: null,
 		init: function() {
-			if( 'dmfwc-discounts' === DMFWCSortable.page && null === DMFWCSortable.tab ) {
-				DMFWCSortable.discountsTable = DMFWCSortable.initElement( $( '.pwp-table-wrap tbody' )[ 0 ], { draggable: 'tr' } );
+			let elDiscountsTbody = $( '#dmfwc-tab-discounts .pwp-table-wrap tbody' )[ 0 ];
+			let elRepeaterItems = $( '#dmfwc-tab-discounts .dmfwc-repeater-items' )[ 0 ];
+
+			if( 'dmfwc' === DMFWCSortable.page && null === DMFWCSortable.tab && elDiscountsTbody ) {
+				DMFWCSortable.discountsTable = DMFWCSortable.initElement( elDiscountsTbody, { draggable: 'tr' } );
 
 				DMFWCSortable.refreshDiscountsTable();
 			}
 
-			if( 'dmfwc-discounts' === DMFWCSortable.page && 'edit-discount' === DMFWCSortable.tab ) {
-				DMFWCSortable.initElement( $( '.dmfwc-repeater-items' )[ 0 ], { draggable: '.row' } );
+			if( 'dmfwc' === DMFWCSortable.page && 'edit-discount' === DMFWCSortable.tab && elRepeaterItems ) {
+				DMFWCSortable.initElement( elRepeaterItems, { draggable: '.row', onEnd: function() { DMFWCFields.markDirty(); } } );
 			}
 
 			DMFWCSortable.initEvents();
 		},
 		initEvents: function() {
-			$( document ).on( 'dragend', '.pwp-table-wrap tbody', DMFWCSortable.discountsTableSortableStop );
+			$( document ).on( 'dragend', '#dmfwc-tab-discounts .pwp-table-wrap tbody', DMFWCSortable.discountsTableSortableStop );
 		},
 		initElement: function( el, options ) {
 			let sortableSettings = {
@@ -284,7 +453,7 @@ jQuery( document ).ready( function( $ ) {
 				return;
 			}
 
-			let elTableWrap = $( '.pwp-table-wrap' );
+			let elTableWrap = $( '#dmfwc-tab-discounts .pwp-table-wrap' );
 			let locked = '1' === elTableWrap.attr( 'data-reorder_locked' );
 			let i18n = DMFWCAdmin[ 'ajaxObj' ][ 'i18n' ];
 
@@ -294,7 +463,7 @@ jQuery( document ).ready( function( $ ) {
 			elTableWrap.find( '.btn-move' ).attr( 'title', locked ? i18n[ 'reorderLocked' ] : i18n[ 'reorderMove' ] );
 		},
 		discountsTableSortableStop: function() {
-			let elTableWrap = $( '.pwp-table-wrap' );
+			let elTableWrap = $( '#dmfwc-tab-discounts .pwp-table-wrap' );
 
 			if( '1' === elTableWrap.attr( 'data-reorder_locked' ) ) {
 				return;
@@ -350,9 +519,11 @@ jQuery( document ).ready( function( $ ) {
 		page: DMFWCAdmin[ 'urlParams' ].get( 'page' ),
 		tab: DMFWCAdmin[ 'urlParams' ].get( 'tab' ),
 		init: function() {
-			if( 'dmfwc-discounts' !== DMFWCDiscountsTable.page || null !== DMFWCDiscountsTable.tab ) {
+			if( 'dmfwc' !== DMFWCDiscountsTable.page || null !== DMFWCDiscountsTable.tab || ! $( '#dmfwc-tab-discounts .discount-search-form' ).length ) {
 				return;
 			}
+
+			DMFWCDiscountsTable.search = window.location.search;
 
 			DMFWCDiscountsTable.initEvents();
 
@@ -404,6 +575,13 @@ jQuery( document ).ready( function( $ ) {
 			DMFWCDiscountsTable.load( $.extend( state, { paged: paged } ) );
 		},
 		popstate: function() {
+			// Switching tabs only changes the hash, which fires popstate too. The list has nothing to reload then.
+			if( window.location.search === DMFWCDiscountsTable.search ) {
+				return;
+			}
+
+			DMFWCDiscountsTable.search = window.location.search;
+
 			let params = new URLSearchParams( window.location.search );
 			let state = {
 				search: params.get( 'discount_search' ) || '',
@@ -421,7 +599,7 @@ jQuery( document ).ready( function( $ ) {
 			state = state || DMFWCDiscountsTable.state();
 			pushState = false !== pushState;
 
-			let elTableWrap = $( '.dmfwc-admin-page .pwp-table-wrap' );
+			let elTableWrap = $( '#dmfwc-tab-discounts .pwp-table-wrap' );
 			let elTable = elTableWrap.children( 'table' );
 			let data = {
 				action: DMFWCAdmin[ 'ajaxEndpoint' ],
@@ -498,6 +676,8 @@ jQuery( document ).ready( function( $ ) {
 			}
 
 			window.history.pushState( state, '', url.toString() );
+
+			DMFWCDiscountsTable.search = window.location.search;
 		},
 	}
 
@@ -507,52 +687,12 @@ jQuery( document ).ready( function( $ ) {
 		init: function() {
 			let elDMFWC = $( '.dmfwc-admin-page' );
 			
-			elDMFWC.on( 'click', '#export-discounts', DMFWCActions.Events.exportDiscounts );
 			elDMFWC.on( 'click', '#import-discounts', DMFWCActions.Events.importDiscounts );
 			elDMFWC.on( 'change', '#dmfwc_import-discounts-file', DMFWCActions.Events.importDiscountsFileChanged );
 		},
 	}
 	
 	DMFWCActions.Events = {
-		exportDiscounts: function( e ) {
-			let el = $( this );
-			let data = {
-				action: DMFWCAdmin[ 'ajaxEndpoint' ],
-				security: el.attr( 'data-security' ),
-				callback: 'export_discounts',
-			}
-			
-			el.addClass( 'loading' );
-			
-			$.post( DMFWCAdmin[ 'ajaxObj' ][ 'ajaxUrl' ], data, function( response ) {
-				el.removeClass( 'loading' );
-				
-				if( response[ 'success' ] ) {
-					let elExportResults = $( '.export-results' );
-					
-					if( !elExportResults.hasClass( 'm-t-10' ) ) {
-						elExportResults.addClass( 'm-t-10' );
-					}
-					
-					if( response[ 'data' ][ 'file' ] ) {
-						let downloadLink = $( '<a href="' + response[ 'data' ][ 'file' ] + '">Download CSV</a>' );
-						
-						elExportResults.html( downloadLink );
-						downloadLink[ 0 ].click();
-						downloadLink.remove();
-					}
-					
-					if( response[ 'data' ][ 'message' ] ) {
-						dmfwcShowToast( 'success', response[ 'data' ][ 'message' ] );
-					}
-				}
-				else {
-					if( response[ 'data' ][ 0 ][ 'message' ] ) {
-						dmfwcShowToast( 'error', response[ 'data' ][ 0 ][ 'message' ] );
-					}
-				}
-			} );
-		},
 		importDiscounts: function( e ) {
 			e.preventDefault();
 
@@ -759,7 +899,7 @@ jQuery( document ).ready( function( $ ) {
 				$( this ).trigger( 'change' );
 			} );
 			
-			DMFWCSortable.initElement( elRepeaterItems[ 0 ], { draggable: '.row' } );
+			DMFWCSortable.initElement( elRepeaterItems[ 0 ], { draggable: '.row', onEnd: function() { DMFWCFields.markDirty(); } } );
 		},
 		repeaterRemove: function( e ) {
 			e.preventDefault();
@@ -876,6 +1016,9 @@ jQuery( document ).ready( function( $ ) {
 			locale: {
 				firstDayOfWeek: DMFWCAdmin[ 'ajaxObj' ][ 'startOfWeek' ],
 			},
+			onChange: function() {
+				DMFWCFields.markDirty();
+			},
 		},
 		init: function() {
 			DMFWCDatepickers.initEvents();
@@ -910,6 +1053,14 @@ jQuery( document ).ready( function( $ ) {
 	DMFWCDatepickers.init();
 	
 	var DMFWCFields = {
+		/** True once the user changed the rule form and has not saved it yet. */
+		isDirty: false,
+		/** Counts changes, so a save only clears the flag when nothing changed while it was in flight. */
+		changeSeq: 0,
+		markDirty: function() {
+			DMFWCFields.isDirty = true;
+			DMFWCFields.changeSeq++;
+		},
 		init: function() {
 			DMFWCFields.initEvents();
 			DMFWCFields.restoreSettingsSidebarPanel();
@@ -945,6 +1096,7 @@ jQuery( document ).ready( function( $ ) {
 			elDMFWC.on( 'change', '.dmfwc-bogo-tier-type', DMFWCFields.Events.bogoTierTypeChanged );
 			elDMFWC.on( 'change keyup', '.dmfwc-field-error', DMFWCFields.Events.fieldErrorChanged );
 			elDMFWC.on( 'click', '.dmfwc-tester-run', DMFWCFields.Events.ruleTesterRunClick );
+			elDMFWC.on( 'click', '.dmfwc-checker-run', DMFWCFields.Events.ruleCheckerRunClick );
 			elDMFWC.on( 'click', '#save-discount-submit', DMFWCFields.Events.saveDiscountSubmitClick );
 			elDMFWC.on( 'click', '#save-and-activate-discount-submit', DMFWCFields.Events.saveDiscountSubmitClick );
 			elDMFWC.on( 'click', '#dmfwc-inactive-modal [data-dmfwc_modal_action]', DMFWCFields.Events.inactiveModalActionClick );
@@ -952,6 +1104,7 @@ jQuery( document ).ready( function( $ ) {
 			elDMFWC.on( 'click', '.btn-actions[data-action="delete"]', DMFWCFields.Events.discountsDeleteButtonClick );
 			elDMFWC.on( 'click', '.btn-actions[data-action="duplicate"]', DMFWCFields.Events.discountsDuplicateButtonClick );
 			elDMFWC.on( 'change', '#discount-per-page', DMFWCFields.Events.discountsPerPageChanged );
+			elDMFWC.on( 'change', '.dmfwc-rule-toggle', DMFWCFields.Events.discountToggleChange );
 			elDMFWC.on( 'change', '.discounts-bulk-actions', DMFWCFields.Events.discountsBulkActionsChanged );
 			elDMFWC.on( 'click', '#btn-discounts-bulk-actions', DMFWCFields.Events.btnDiscountsBulkActionsClick );
 			elDMFWC.on( 'click', '[data-panel_toggle="true"]', DMFWCFields.Events.panelToggle );
@@ -959,6 +1112,14 @@ jQuery( document ).ready( function( $ ) {
 			elDMFWC.on( 'click', '#dmfwc-settings-submit', DMFWCFields.Events.settingsSubmitClick );
 			elDMFWC.on( 'input focus', '.dmfwc-autogrow', DMFWCFields.Events.autogrowInput );
 			elDMFWC.on( 'change input', '.dmfwc-form-advanced :input', DMFWCFields.refreshAdvancedCount );
+
+			// Warn before leaving the rule editor with unsaved changes. Only real user events count:
+			// populateDiscountFields() fires synthetic ones while it fills the form.
+			elDMFWC.on( 'input change', '#add-discount :input:not([type="search"]), #edit-discount :input:not([type="search"])', DMFWCFields.Events.formInputChanged );
+			elDMFWC.on( 'click', '#add-discount .repeater-add, #add-discount .repeater-remove, #add-discount .repeater-clone, #add-discount .select-all-results, #add-discount .search-results li[data-post_id], #add-discount .item-remove, #edit-discount .repeater-add, #edit-discount .repeater-remove, #edit-discount .repeater-clone, #edit-discount .select-all-results, #edit-discount .search-results li[data-post_id], #edit-discount .item-remove', DMFWCFields.Events.formClickChanged );
+			// Add-ons that set values with .val().trigger( 'change' ) can flag a change explicitly.
+			$( 'body' ).on( 'dmfwc_form_dirty', DMFWCFields.markDirty );
+			$( window ).on( 'beforeunload', DMFWCFields.Events.beforeUnload );
 
 			// toggle does not bubble, so it cannot be delegated.
 			$( '.dmfwc-form-advanced' ).on( 'toggle', DMFWCFields.Events.advancedToggle );
@@ -1110,6 +1271,13 @@ jQuery( document ).ready( function( $ ) {
 
 										DMFWCFields.Events.actionTargetRestore( row, _key, responseData );
 									}
+									else if( 'bundle-price' === _value ) {
+										row.find( '[name="dmfwc_discount_actions_amount[]"]' ).val( responseData[ 'dmfwc_discount_actions_amount' ][ _key ] );
+										row.find( '[name="dmfwc_discount_actions_bogo_quantity[]"]' ).val( responseData[ 'dmfwc_discount_actions_bogo_quantity' ][ _key ] );
+										row.find( '[name="dmfwc_discount_actions_bundle_units[]"]' ).val( ( responseData[ 'dmfwc_discount_actions_bundle_units' ] || {} )[ _key ] || 'cheapest' );
+
+										DMFWCFields.Events.actionTargetRestore( row, _key, responseData );
+									}
 									else if( 'bogo-tiered' === _value ) {
 										let elBogoTiersRepeater = row.find( '.dmfwc-bogo-tiers-repeater' );
 										let elBogoTierTemplate = elBogoTiersRepeater.find( '.dmfwc-bogo-tier-template' );
@@ -1193,7 +1361,20 @@ jQuery( document ).ready( function( $ ) {
 										row = $( '[data-tab="conditions"] .dmfwc-repeater-items > .row:nth-of-type(' + _key + ')' );
 									}
 
-									row.find( '[name="dmfwc_discount_conditions[]"]' ).val( _value ).trigger( 'change' );
+									let elConditionSelect = row.find( '[name="dmfwc_discount_conditions[]"]' );
+
+									elConditionSelect.val( _value );
+
+									if( _value && 0 === elConditionSelect.find( 'option' ).filter( function() { return this.value === _value; } ).length ) {
+										// The saved type is not offered now (a PRO condition while PRO is off): show it greyed out, so the empty field is explained. The option stays enabled so the row keeps posting its type and the other rows stay aligned.
+										let label = String( _value ).replace( /-/g, ' ' );
+
+										label = label.charAt( 0 ).toUpperCase() + label.slice( 1 );
+
+										elConditionSelect.append( $( '<option>' ).val( _value ).text( label + ' (PRO)' ).css( 'color', '#8c8f94' ) ).val( _value );
+									}
+
+									elConditionSelect.trigger( 'change' );
 									
 									if( 'products' === _value ) {
 										let elFormGroup = row.find( '[name="dmfwc_discount_conditions_products[]"]' ).closest( '.pwp-field-group' );
@@ -1338,13 +1519,13 @@ jQuery( document ).ready( function( $ ) {
 			} );
 		},
 		restoreSettingsSidebarPanel: function() {
-			let panel = window.location.hash.replace( '#', '' );
+			let location = DMFWCPageTabs.fromHash();
 
-			if( '' === panel ) {
+			if( '' === location.panel ) {
 				return;
 			}
 
-			$( '.pwp-settings-nav-btn[data-settings-panel="' + panel + '"]' ).trigger( 'click' );
+			DMFWCPageTabs.openSidebarPanel( location.tab, location.panel );
 		},
 		/**
 		 * Posts the discount form. Split out of saveDiscountSubmitClick so the
@@ -1369,6 +1550,7 @@ jQuery( document ).ready( function( $ ) {
 				elActionRow.find( '.dmfwc-bogo-tier-amount' ).attr( 'name', 'dmfwc_discount_actions_bogo_tier_amount[' + index + '][]' );
 			} );
 
+			let seq = DMFWCFields.changeSeq;
 			let data = {
 				action: DMFWCAdmin[ 'ajaxEndpoint' ],
 				security: $( '#save-discount-security' ).val(),
@@ -1384,6 +1566,10 @@ jQuery( document ).ready( function( $ ) {
 
 				if( response[ 'success' ] ) {
 					elForm.attr( 'data-post_id', response[ 'data' ][ 'postId' ] );
+
+					if( seq === DMFWCFields.changeSeq ) {
+						DMFWCFields.isDirty = false;
+					}
 
 					dmfwcShowToast( 'success', response[ 'data' ][ 'message' ] );
 
@@ -1602,6 +1788,77 @@ jQuery( document ).ready( function( $ ) {
 				}
 
 				elResults.empty().append( DMFWCFields.Events.ruleTesterResults( response[ 'data' ] ) );
+			} );
+		},
+		/**
+		 * Checks the chosen product against every saved rule and lists which ones pick it up.
+		 */
+		ruleCheckerRunClick: function() {
+			let el = $( this );
+			let elChecker = el.closest( '.dmfwc-rule-checker' );
+			let elResults = elChecker.find( '.dmfwc-checker-results' );
+			let productId = elChecker.find( '.dmfwc-checker-product' ).val();
+			let i18n = DMFWCAdmin[ 'ajaxObj' ][ 'i18n' ];
+
+			if( '' === productId || 'undefined' === typeof productId ) {
+				dmfwcShowToast( 'error', i18n[ 'testerNoProduct' ] );
+
+				return;
+			}
+
+			let data = {
+				action: DMFWCAdmin[ 'ajaxEndpoint' ],
+				security: elChecker.attr( 'data-check_security' ),
+				callback: 'check_product_rules',
+				data: {
+					productId: productId,
+				},
+			}
+
+			el.addClass( 'loading' ).attr( 'disabled', 'disabled' );
+
+			$.post( DMFWCAdmin[ 'ajaxObj' ][ 'ajaxUrl' ], data, function( response ) {
+				el.removeClass( 'loading' ).removeAttr( 'disabled' );
+
+				if( !response[ 'success' ] ) {
+					dmfwcShowToast( 'error', response[ 'data' ][ 0 ][ 'message' ] );
+
+					return;
+				}
+
+				let result = response[ 'data' ];
+
+				elResults.empty().append( $( '<p class="dmfwc-tester-summary"></p>' ).text( result[ 'summary' ] ) );
+
+				if( result[ 'note' ] ) {
+					elResults.append( $( '<p class="dmfwc-tester-note"></p>' ).text( result[ 'note' ] ) );
+				}
+
+				if( 0 === result[ 'rules' ].length ) {
+					elResults.append( $( '<p class="dmfwc-tester-note"></p>' ).text( i18n[ 'checkerNoRules' ] ) );
+
+					return;
+				}
+
+				$.each( result[ 'rules' ], function( index, rule ) {
+					let elRule = $( '<details class="dmfwc-checker-rule"></details>' ).addClass( rule[ 'applies' ] ? 'is-pass' : 'is-fail' );
+					let elHead = $( '<summary></summary>' );
+
+					elHead.append( $( '<strong></strong>' ).text( rule[ 'title' ] ) );
+					elHead.append( $( '<span class="dmfwc-checker-verdict"></span>' ).text( rule[ 'applies' ] ? ( rule[ 'cart' ] ? i18n[ 'checkerDepends' ] : i18n[ 'checkerApplies' ] ) : i18n[ 'checkerSkipped' ] ) );
+					elHead.append( $( '<span class="dmfwc-tester-note"></span>' ).text( rule[ 'status' ] ) );
+					elRule.append( elHead );
+
+					let elBody = DMFWCFields.Events.ruleTesterResults( { summary: '', matches: rule[ 'applies' ], rows: rule[ 'rows' ], note: rule[ 'note' ] } );
+
+					elRule.append( $( '<a class="dmfwc-checker-edit"></a>' ).attr( 'href', rule[ 'url' ] ).text( i18n[ 'checkerEdit' ] ) );
+					elRule.append( elBody.not( '.dmfwc-tester-summary' ) );
+					elResults.append( elRule );
+				} );
+			} ).fail( function() {
+				el.removeClass( 'loading' ).removeAttr( 'disabled' );
+
+				dmfwcShowToast( 'error', i18n[ 'checkerFailed' ] );
 			} );
 		},
 		/**
@@ -2277,6 +2534,14 @@ jQuery( document ).ready( function( $ ) {
 					DMFWCFields.Events.actionTargetSync( elParentRow );
 
 					break;
+				case 'bundle-price':
+					elParentRow.find( '[name="dmfwc_discount_actions_amount[]"]' ).closest( '.pwp-field-group' ).removeClass( 'hide' );
+					elParentRow.find( '[name="dmfwc_discount_actions_bogo_quantity[]"]' ).closest( '.pwp-field-group' ).removeClass( 'hide' );
+					elParentRow.find( '[name="dmfwc_discount_actions_bundle_units[]"]' ).closest( '.pwp-field-group' ).removeClass( 'hide' );
+					elParentRow.find( '[name="dmfwc_discount_actions_target_type[]"]' ).closest( '.pwp-field-group' ).removeClass( 'hide' );
+					DMFWCFields.Events.actionTargetSync( elParentRow );
+
+					break;
 				case 'product-tiered':
 					elParentRow.find( '.dmfwc-tiers' ).removeClass( 'hide' );
 					elParentRow.find( '[name="dmfwc_discount_actions_target_type[]"]' ).closest( '.pwp-field-group' ).removeClass( 'hide' );
@@ -2378,6 +2643,31 @@ jQuery( document ).ready( function( $ ) {
 			}
 			
 			$( 'body' ).trigger( 'dmfwc_discount_conditions_changed', [e, el] );
+		},
+		formInputChanged: function( e ) {
+			let elTarget = $( e.target );
+
+			// Unsaved or purely navigational controls: the rule tester, the results pager and fields without a name.
+			if( ! e.originalEvent || ! e.originalEvent.isTrusted || ! elTarget.attr( 'name' ) || elTarget.closest( '.dmfwc-rule-tester, .search-results, .pagination-wrapper, .go-to-page' ).length || elTarget.hasClass( 'posts-per-page' ) ) {
+				return;
+			}
+
+			DMFWCFields.markDirty();
+		},
+		formClickChanged: function( e ) {
+			if( e.originalEvent && e.originalEvent.isTrusted && ! $( e.target ).closest( '.dmfwc-rule-tester' ).length ) {
+				DMFWCFields.markDirty();
+			}
+		},
+		beforeUnload: function( e ) {
+			if( ! DMFWCFields.isDirty ) {
+				return;
+			}
+
+			e.preventDefault();
+			e.returnValue = '';
+
+			return '';
 		},
 		saveDiscountSubmitClick: function( e ) {
 			e.preventDefault();
@@ -2500,6 +2790,59 @@ jQuery( document ).ready( function( $ ) {
 				}
 			} );
 		},
+		discountToggleChange: function() {
+			let el = $( this );
+			let on = el.is( ':checked' );
+			// The wrapper that holds this switch: other panels (the Dashboard) have a .pwp-table-wrap too, without the nonces.
+			let elWrapper = el.closest( '.pwp-table-wrap' );
+			let data = {
+				action: DMFWCAdmin[ 'ajaxEndpoint' ],
+				callback: on ? 'activate_discounts' : 'deactivate_discounts',
+				security: elWrapper.attr( on ? 'data-activate_security' : 'data-deactivate_security' ),
+				data: {
+					postIds: [ el.attr( 'data-post_id' ) ],
+				},
+			};
+			let revert = function() {
+				el.prop( 'checked', !on );
+			};
+
+			if( 'true' === el.attr( 'aria-busy' ) ) {
+				return;
+			}
+
+			el.attr( 'aria-busy', 'true' );
+
+			$.post( DMFWCAdmin[ 'ajaxObj' ][ 'ajaxUrl' ], data, function( response ) {
+				el.removeAttr( 'aria-busy' );
+
+				if( !response[ 'success' ] ) {
+					revert();
+					dmfwcShowToast( 'error', response[ 'data' ] && response[ 'data' ][ 0 ] ? response[ 'data' ][ 0 ][ 'message' ] : '' );
+
+					return;
+				}
+
+				$.each( response[ 'data' ][ 'badges' ] || {}, function( postId, badge ) {
+					let elBadge = el.closest( 'tr' ).children( '.d-status' ).children( '.pwp-badge' );
+
+					elBadge.removeClass( 'pwp-badge-primary pwp-badge-info pwp-badge-danger' ).addClass( badge[ 'class' ] );
+					elBadge.text( badge[ 'label' ] );
+				} );
+
+				if( 'undefined' !== typeof response[ 'data' ][ 'activeDiscountsCount' ] ) {
+					$( '.dmfwc-admin-page .active-discounts-count' ).html( response[ 'data' ][ 'activeDiscountsCount' ] );
+				}
+
+				$.each( response[ 'data' ][ 'statusCounts' ] || {}, function( status, count ) {
+					$( '.dmfwc-admin-page [data-status-count="' + status + '"]' ).text( count );
+				} );
+			} ).fail( function() {
+				el.removeAttr( 'aria-busy' );
+				revert();
+				dmfwcShowToast( 'error', DMFWCAdmin[ 'ajaxObj' ][ 'i18n' ][ 'ajaxError' ] || '' );
+			} );
+		},
 		discountsPerPageChanged: function() {
 			DMFWCDiscountsTable.load( $.extend( DMFWCDiscountsTable.state(), { paged: 1 } ) );
 		},
@@ -2516,7 +2859,7 @@ jQuery( document ).ready( function( $ ) {
 		},
 		btnDiscountsBulkActionsClick: function() {
 			let elBulkActionsVal = $( '.dmfwc-admin-page .discounts-bulk-actions' ).val();
-			let elDiscountsWrapper = $( '.dmfwc-admin-page .pwp-table-wrap' );
+			let elDiscountsWrapper = $( '#dmfwc-tab-discounts .pwp-table-wrap' );
 			let postIds = [];
 			
 			$( '[name="cb[]"]' ).each( function() {
@@ -2589,6 +2932,8 @@ jQuery( document ).ready( function( $ ) {
 
 								elBadge.removeClass( 'pwp-badge-primary pwp-badge-info pwp-badge-danger' ).addClass( badge[ 'class' ] );
 								elBadge.text( badge[ 'label' ] );
+
+								$( '.dmfwc-admin-page .dmfwc-rule-toggle[data-post_id="' + postId + '"]' ).prop( 'checked', 'activate' === elBulkActionsVal );
 							} );
 
 							break;
@@ -2685,14 +3030,15 @@ jQuery( document ).ready( function( $ ) {
 		settingsSidebarNavClick: function() {
 			let el = $( this );
 			let panel = el.attr( 'data-settings-panel' );
+			let elLayout = el.closest( '.pwp-settings-layout' );
 
-			$( '.pwp-settings-nav-btn' ).removeClass( 'active' );
+			elLayout.find( '.pwp-settings-nav-btn' ).removeClass( 'active' );
 			el.addClass( 'active' );
-			$( '.pwp-settings-panel' ).removeClass( 'active' );
-			$( '#settings-panel-' + panel ).addClass( 'active' );
+			elLayout.find( '.pwp-settings-panel' ).removeClass( 'active' );
+			elLayout.find( '#settings-panel-' + panel ).addClass( 'active' );
 
 			if( history.replaceState ) {
-				history.replaceState( null, null, '#' + panel );
+				history.replaceState( null, null, '#tab-' + el.closest( '.dmfwc-tab-panel' ).attr( 'data-dmfwc-tab' ) + ':' + panel );
 			}
 		},
 	}
@@ -2789,7 +3135,7 @@ jQuery( document ).ready( function( $ ) {
 		}
 	} );
 
-	const DMFWC_PRODUCT_SCOPE_ACTIONS = [ 'product-percentage', 'product-fixed', 'product-price', 'product-tiered', 'bogo-percentage', 'bogo-tiered', 'bogo-free', 'bogo-cross-percentage' ];
+	const DMFWC_PRODUCT_SCOPE_ACTIONS = [ 'product-percentage', 'product-fixed', 'product-price', 'product-tiered', 'bundle-price', 'bogo-percentage', 'bogo-tiered', 'bogo-free', 'bogo-cross-percentage' ];
 	const DMFWC_CART_SCOPE_ACTIONS    = [ 'cart-percentage-subtotal', 'cart-fixed-subtotal', 'cart-percentage-total', 'cart-fixed-total' ];
 
 	function dmfwcRefreshDisplayScopes() {
