@@ -7,11 +7,11 @@ if( !defined( 'ABSPATH' ) ) {
 /**
  * EU Omnibus note: the lowest price of the last 30 days, shown next to a price reduction.
  *
- * Off by default. While it is on, the price a product is quoted at is written to a small history
- * on the product, but only when it differs from the last figure written, so the history grows with
- * price changes rather than with page views. The figure comes from what the storefront quotes, so a
- * rule that only applies to some customers can lower it; the note then errs on the low side, which
- * is the safe direction for the notice.
+ * Off by default. While it is on, the product's stable price (DMFWC_Catalog_Price::get_stable_price(),
+ * the same on every page and for every visitor) is written to a small history on the product, but
+ * only when it differs from the last figure written, so the history grows with price changes rather
+ * than with page views. A reduction only some visitors get (a cart or customer rule) is never
+ * written; its note looks back 30 days from now over the stored prices instead.
  *
  * The history is a list of [ timestamp, price ] pairs in the product meta `_dmfwc_price_history`,
  * oldest first, each price valid until the next entry. It is trimmed to the 30 days that lead up to
@@ -161,7 +161,7 @@ class DMFWC_Omnibus {
 	}
 
 	/**
-	 * Records the quoted price and returns the lowest earlier price when the product is reduced now.
+	 * Records the stable price and returns the lowest earlier price when the product is reduced now.
 	 *
 	 * @param WC_Product $product    A simple product or a variation.
 	 * @param float      $base_price The price a rule computes from.
@@ -189,10 +189,29 @@ class DMFWC_Omnibus {
 			return null;
 		}
 
-		$history = self::record( $product, $current );
+		$stable  = DMFWC_Catalog_Price::get_stable_price( $product, $base_price ) ?? $base_price;
+		$history = self::record( $product, $stable );
 
 		if( $current >= $before ) {
 			return null;
+		}
+
+		if( abs( $current - $stable ) >= 0.000001 ) {
+			$now     = time();
+			$history = array_values(
+				array_filter(
+					$history,
+					static function( array $entry ) use ( $now ): bool {
+						return $entry[0] < $now;
+					}
+				)
+			);
+
+			if( empty( $history ) ) {
+				return null;
+			}
+
+			$history[] = [ $now, $current ];
 		}
 
 		return self::lowest_before_current( $history );

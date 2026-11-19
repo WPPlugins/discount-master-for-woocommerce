@@ -35,7 +35,7 @@ if( !defined( 'ABSPATH' ) ) {
 				'type'          => 'text',
 				'name'          => 'discount_max_discount',
 				'id'            => 'discount_max_discount',
-				'wrapper_class' => 'col-sm-6 col-xs-12',
+				'wrapper_class' => 'col-sm-4 col-xs-12',
 				'class'         => 'only-numeric',
 				'label'         => __( 'Maximum discount', 'discount-master-for-woocommerce' ),
 				'attributes'    => [
@@ -51,13 +51,29 @@ if( !defined( 'ABSPATH' ) ) {
 				'type'          => 'text',
 				'name'          => 'discount_min_price',
 				'id'            => 'discount_min_price',
-				'wrapper_class' => 'col-sm-6 col-xs-12',
+				'wrapper_class' => 'col-sm-4 col-xs-12',
 				'class'         => 'only-numeric',
 				'label'         => __( 'Minimum price', 'discount-master-for-woocommerce' ),
 				'attributes'    => [
 					'inputmode' => 'decimal',
 				],
 				'description'   => __( 'The lowest price this rule may leave an item at. Applies to product actions only. Leave empty for no limit.', 'discount-master-for-woocommerce' ),
+				'value'         => '',
+			];
+
+			DMFWC_Admin::render_field( $args );
+
+			$args = [
+				'type'          => 'text',
+				'name'          => 'discount_max_units',
+				'id'            => 'discount_max_units',
+				'wrapper_class' => 'col-sm-4 col-xs-12',
+				'class'         => 'only-numeric',
+				'label'         => __( 'Max units discounted', 'discount-master-for-woocommerce' ),
+				'attributes'    => [
+					'inputmode' => 'numeric',
+				],
+				'description'   => __( 'How many units of each product in the cart get the discount. The rest stay at full price. Applies to percentage, fixed, set price and tiered product actions. Leave empty for no limit.', 'discount-master-for-woocommerce' ),
 				'value'         => '',
 			];
 

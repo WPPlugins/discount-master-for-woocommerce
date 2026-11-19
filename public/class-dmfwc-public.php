@@ -20,7 +20,7 @@ class DMFWC_Public {
 	private array $blocked_coupons = [];
 
 	/**
-	 * Product IDs whose bulk table was already printed on this page, so one product never gets two.
+	 * Product IDs whose bulk table was already handled on this page: true when printed, false when the product has none, so one product never gets two and is not built twice.
 	 *
 	 * @var array
 	 */
@@ -63,6 +63,37 @@ class DMFWC_Public {
 		];
 		
 		return $this->display_settings;
+	}
+
+	/**
+	 * Tells a real admin request apart from a front-end call through admin-ajax.php.
+	 *
+	 * is_admin() is true for every admin-ajax.php call, so a shop's load more, quick view or
+	 * filter that fetches products that way got the undiscounted price. An AJAX call counts as
+	 * front end when its referer is a page outside wp-admin. No referer stays admin, the old
+	 * behaviour, so an admin screen is never shown a discounted price by mistake.
+	 *
+	 * @return bool True on an admin screen or an AJAX call sent from one.
+	 */
+	private function is_admin_request(): bool {
+		if( !is_admin() ) {
+			return false;
+		}
+
+		if( !wp_doing_ajax() ) {
+			return true;
+		}
+
+		$referer = wp_get_referer();
+
+		if( false === $referer ) {
+			return true;
+		}
+
+		$admin_path   = (string) wp_parse_url( admin_url(), PHP_URL_PATH );
+		$referer_path = (string) wp_parse_url( $referer, PHP_URL_PATH );
+
+		return 0 === strpos( $referer_path, $admin_path );
 	}
 	
 	/**
@@ -720,6 +751,65 @@ class DMFWC_Public {
 	}
 
 	/**
+	 * Keeps a coupon set to "Exclude sale items" off a line a rule has already discounted.
+	 *
+	 * Discount Master lowers the line with set_price(), so WooCommerce still reports the product
+	 * as not on sale and the coupon would take a second discount off it. The cart row carries
+	 * `dmfwc_applied_discounts` when a rule moved its price, which is what is checked here. Order
+	 * items and lines no rule moved are left to WooCommerce.
+	 *
+	 * @param bool       $valid   Whether the coupon is valid for the product.
+	 * @param WC_Product $product The product the coupon is checked against.
+	 * @param WC_Coupon  $coupon  The coupon.
+	 * @param mixed      $values  The cart item array, or the order item on an order.
+	 *
+	 * @return bool False for a line a rule moved when the coupon excludes sale items.
+	 */
+	public function exclude_discounted_lines( $valid, $product, $coupon, $values ) {
+		if( !$valid || !$coupon instanceof WC_Coupon || !$coupon->get_exclude_sale_items() || !is_array( $values ) || !isset( $values['dmfwc_applied_discounts'] ) ) {
+			return $valid;
+		}
+
+		/**
+		 * Filters whether a coupon that excludes sale items also skips a line a rule discounted.
+		 *
+		 * @since 2.6.0
+		 *
+		 * @param bool      $exclude Whether to skip the line. Default true.
+		 * @param WC_Coupon $coupon  The coupon being checked.
+		 * @param array     $values  The cart item array.
+		 */
+		return !apply_filters( DMFWC::$DMFWC_PLUGIN_SLUG . '_coupon_excludes_discounted_line', true, $coupon, $values );
+	}
+
+	/**
+	 * Refuses a whole-cart coupon that excludes sale items when a rule discounted a cart line.
+	 *
+	 * A fixed cart coupon is never checked line by line, WooCommerce 11.1 and later asks this filter
+	 * whether the cart has sale items instead. A cart with a line a rule moved counts as having one,
+	 * the same answer WooCommerce gives for a product on sale. Older versions keep the old behaviour.
+	 *
+	 * @param bool         $valid     Whether the coupon is valid given the sale items in the cart.
+	 * @param WC_Coupon    $coupon    The coupon.
+	 * @param WC_Discounts $discounts What the coupon is checked against.
+	 *
+	 * @return bool False when a cart line was discounted by a rule.
+	 */
+	public function exclude_discounted_cart( $valid, $coupon, $discounts ) {
+		if( !$valid || !$coupon instanceof WC_Coupon || !$discounts instanceof WC_Discounts || !$discounts->get_object() instanceof WC_Cart ) {
+			return $valid;
+		}
+
+		foreach( $discounts->get_object()->get_cart() as $values ) {
+			if( !$this->exclude_discounted_lines( true, null, $coupon, $values ) ) {
+				return false;
+			}
+		}
+
+		return $valid;
+	}
+
+	/**
 	 * Says why a coupon was removed from the cart, when a blocking rule is the reason.
 	 *
 	 * WC_Cart::check_cart_coupons() removes a coupon that stopped being valid with a notice calling
@@ -827,6 +917,7 @@ class DMFWC_Public {
 
 			if ( null !== $new_price ) {
 				$new_price = DMFWC_Helper::clamp_product_price( (float) $current_price, (float) $new_price, $discount );
+				$new_price = DMFWC_Helper::limit_discounted_units( (float) $current_price, $new_price, (int) $quantity, $discount, (string) $action_slug );
 
 				if( isset( $dmfwc_public['products'][ $cart_item_key ]['discounted_price'] ) && DMFWC_Helper::best_discount_wins() ) {
 					$decimals = wc_get_price_decimals();
@@ -1933,7 +2024,7 @@ class DMFWC_Public {
 		if( empty( $dmfwc_public ) ) {
 			$changed = DMFWC_Usage::record_applied_rules( $order, [] );
 
-			foreach( [ '_dmfwc_you_saved', '_dmfwc_you_saved_gross', '_dmfwc_cart_applied_discounts' ] as $meta_key ) {
+			foreach( [ '_dmfwc_you_saved', '_dmfwc_you_saved_gross', '_dmfwc_cart_applied_discounts', '_dmfwc_order_total_rows' ] as $meta_key ) {
 				if( $order->meta_exists( $meta_key ) ) {
 					$order->delete_meta_data( $meta_key );
 
@@ -1956,8 +2047,10 @@ class DMFWC_Public {
 
 		if( !empty( $dmfwc_public['cart_applied_discounts'] ) && is_array( $dmfwc_public['cart_applied_discounts'] ) ) {
 			$order->update_meta_data( '_dmfwc_cart_applied_discounts', $dmfwc_public['cart_applied_discounts'] );
+			$order->update_meta_data( '_dmfwc_order_total_rows', $this->build_order_total_rows( $dmfwc_public['cart_applied_discounts'] ) );
 		} else {
 			$order->delete_meta_data( '_dmfwc_cart_applied_discounts' );
+			$order->delete_meta_data( '_dmfwc_order_total_rows' );
 		}
 
 		$applied_rules = $dmfwc_public['applied_rules'] ?? [];
@@ -2234,6 +2327,37 @@ class DMFWC_Public {
 	}
 
 	/**
+	 * Freezes the order totals rows of the rules that applied, as they read at checkout.
+	 *
+	 * Only rules with "show on order" switched on get a row. The result is what
+	 * get_order_item_totals() prints later, so turning a rule off or deleting it does not
+	 * change an order that was already placed.
+	 *
+	 * @param array $applied Cart-level labels keyed by discount ID.
+	 *
+	 * @return array Rows keyed by discount ID, each with a "label" (no colon) and a "value".
+	 */
+	private function build_order_total_rows( array $applied ): array {
+		$active_discounts = DMFWC_Helper::get_active_discounts();
+		$rows             = [];
+
+		foreach( $applied as $discount_id => $label ) {
+			$discount_id = (int) $discount_id;
+
+			if( empty( $active_discounts[ $discount_id ]['visibility']['action_as_order_meta'] ) ) {
+				continue;
+			}
+
+			$rows[ $discount_id ] = [
+				'label' => DMFWC_Helper::get_discount_meta_label( $active_discounts[ $discount_id ] ),
+				'value' => (string) $label,
+			];
+		}
+
+		return $rows;
+	}
+
+	/**
 	 * Injects a "Discount: ..." row into the order totals table shown on the Thank You page,
 	 * in the My Account order detail view, and in order emails - one row per cart-level
 	 * discount whose per-rule `visibility.action_as_order_meta` toggle is ON.
@@ -2255,26 +2379,43 @@ class DMFWC_Public {
 			return $total_rows;
 		}
 		
-		$active_discounts = DMFWC_Helper::get_active_discounts();
-		$extra_rows       = [];
+		$stored     = $order->get_meta( '_dmfwc_order_total_rows' );
+		$extra_rows = [];
 		
-		foreach( $applied as $discount_id => $label ) {
-			$discount_id = (int) $discount_id;
-			
-			if( !isset( $active_discounts[ $discount_id ] ) ) {
-				continue;
+		if( is_array( $stored ) ) {
+			foreach( $stored as $discount_id => $row ) {
+				if( !is_array( $row ) || !isset( $row['value'] ) ) {
+					continue;
+				}
+				
+				$meta_label = (string) ( $row['label'] ?? '' );
+				
+				$extra_rows[ 'dmfwc_discount_' . (int) $discount_id ] = [
+					'label' => ( '' === $meta_label ) ? '' : esc_html( $meta_label . ':' ),
+					'value' => esc_html( (string) $row['value'] ),
+				];
 			}
+		} else {
+			$active_discounts = DMFWC_Helper::get_active_discounts();
 			
-			if( empty( $active_discounts[ $discount_id ]['visibility']['action_as_order_meta'] ) ) {
-				continue;
+			foreach( $applied as $discount_id => $label ) {
+				$discount_id = (int) $discount_id;
+				
+				if( !isset( $active_discounts[ $discount_id ] ) ) {
+					continue;
+				}
+				
+				if( empty( $active_discounts[ $discount_id ]['visibility']['action_as_order_meta'] ) ) {
+					continue;
+				}
+				
+				$meta_label = DMFWC_Helper::get_discount_meta_label( $active_discounts[ $discount_id ] );
+				
+				$extra_rows[ 'dmfwc_discount_' . $discount_id ] = [
+					'label' => ( '' === $meta_label ) ? '' : esc_html( $meta_label . ':' ),
+					'value' => esc_html( (string) $label ),
+				];
 			}
-			
-			$meta_label = DMFWC_Helper::get_discount_meta_label( $active_discounts[ $discount_id ] );
-
-			$extra_rows[ 'dmfwc_discount_' . $discount_id ] = [
-				'label' => ( '' === $meta_label ) ? '' : esc_html( $meta_label . ':' ),
-				'value' => esc_html( (string) $label ),
-			];
 		}
 		
 		if( empty( $extra_rows ) ) {
@@ -2399,7 +2540,7 @@ class DMFWC_Public {
 	 *                for discounts, or the original price HTML if no conditions are met.
 	 */
 	public function get_price_html( string $price_html, WC_Product $product ): string {
-		if( is_admin() ) {
+		if( $this->is_admin_request() ) {
 			return $price_html;
 		}
 
@@ -3063,9 +3204,9 @@ class DMFWC_Public {
 		$label = (string) apply_filters( 'dmfwc_you_saved_custom_text', $label );
 
 		if( $plain_text ) {
-			echo esc_html( $label ) . ': ' . esc_html( wp_strip_all_tags( wc_price( $you_saved ) ) ) . "\n";
+			echo esc_html( $label ) . ': ' . esc_html( wp_strip_all_tags( wc_price( $you_saved, [ 'currency' => $order->get_currency() ] ) ) ) . "\n";
 		} else {
-			echo '<p><strong>' . esc_html( $label ) . ':</strong> ' . wp_kses_post( wc_price( $you_saved ) ) . '</p>';
+			echo '<p><strong>' . esc_html( $label ) . ':</strong> ' . wp_kses_post( wc_price( $you_saved, [ 'currency' => $order->get_currency() ] ) ) . '</p>';
 		}
 	}
 	
@@ -3091,7 +3232,7 @@ class DMFWC_Public {
 	 *               if there are no active discounts, the original array is returned.
 	 */
 	public function available_variation( array $args ): array {
-		if( is_admin() ) {
+		if( $this->is_admin_request() ) {
 			return $args;
 		}
 
@@ -3136,7 +3277,8 @@ class DMFWC_Public {
 	 * purchasable variation, all but the default hidden, which dmfwc-public.js swaps
 	 * on found_variation - prices stay formatted server side so currency and tax
 	 * display need no counterpart in JS.
-	 * Hooked to woocommerce_single_product_summary at priority 25, and called by the
+	 * Hooked to woocommerce_single_product_summary at priority 25 and, for block theme
+	 * product templates, to woocommerce_after_add_to_cart_form. Called by the
 	 * [dmfwc_bulk_table] shortcode with the product it was given.
 	 *
 	 * @param WC_Product|mixed $product The product to show. Anything else (the hook passes an empty string) means the product page being viewed.
@@ -3145,14 +3287,14 @@ class DMFWC_Public {
 	 */
 	public function render_bulk_table( $product = null ): void {
 		if( !$product instanceof WC_Product ) {
-			if( !is_product() ) {
+			if( !is_product() || get_the_ID() !== get_queried_object_id() || post_password_required() ) {
 				return;
 			}
 
 			$product = wc_get_product( get_the_ID() );
 		}
 
-		if( !$product || isset( $this->bulk_tables_printed[ $product->get_id() ] ) ) {
+		if( !$product || array_key_exists( $product->get_id(), $this->bulk_tables_printed ) ) {
 			return;
 		}
 
@@ -3191,6 +3333,8 @@ class DMFWC_Public {
 		}
 
 		if( empty( $tier_sets ) ) {
+			$this->bulk_tables_printed[ $product->get_id() ] = false;
+
 			return;
 		}
 
@@ -3316,6 +3460,10 @@ class DMFWC_Public {
 			return $tiers;
 		}
 
+		$to_display = static function( float $price ) use ( $bulk_product ): float {
+			return (float) wc_get_price_to_display( $bulk_product, [ 'price' => $price ] );
+		};
+
 		foreach( $this->get_active_discounts() as $discount ) {
 			if( empty( $discount['visibility']['bulk_table'] ) || empty( $discount['visibility']['single_product'] ) ) {
 				continue;
@@ -3330,6 +3478,10 @@ class DMFWC_Public {
 			$tiered_entry = $this->get_bulk_action_entry( $actions, 'product-tiered', $target_ids );
 
 			if( null !== $tiered_entry && !empty( $tiered_entry['data']['tiers'] ) ) {
+				if( !empty( $discount['max_units'] ) ) {
+					continue;
+				}
+
 				foreach( $tiered_entry['data']['tiers'] as $tier ) {
 					$tier_price = $product_price;
 
@@ -3348,8 +3500,8 @@ class DMFWC_Public {
 					$tiers[] = [
 						'min_qty'    => $tier['min_qty'],
 						'label'      => $discount_label,
-						'price_html' => wc_format_sale_price( $product_price, $tier_price ),
-						'unit_price' => $tier_price,
+						'price_html' => wc_format_sale_price( $to_display( $product_price ), $to_display( $tier_price ) ),
+						'unit_price' => $to_display( $tier_price ),
 					];
 
 					$has_tiered_tiers = true;
@@ -3397,7 +3549,7 @@ class DMFWC_Public {
 					$tiers[] = [
 						'min_qty'    => $bogo_qty + 1,
 						'label'      => $discount_label,
-						'price_html' => wc_format_sale_price( $bundle_original, $bundle_discounted ),
+						'price_html' => wc_format_sale_price( $to_display( $bundle_original ), $to_display( $bundle_discounted ) ),
 						'bogo'       => $bogo_index !== $bogo_last_index,
 					];
 				}
@@ -3444,7 +3596,7 @@ class DMFWC_Public {
 					$tiers[] = [
 						'min_qty'    => $bogo_qty + 1,
 						'label'      => $discount_label,
-						'price_html' => wc_format_sale_price( $bundle_original, $bundle_discounted ),
+						'price_html' => wc_format_sale_price( $to_display( $bundle_original ), $to_display( $bundle_discounted ) ),
 						'bogo'       => true,
 					];
 				}
@@ -3463,8 +3615,8 @@ class DMFWC_Public {
 			array_unshift( $tiers, [
 				'min_qty'    => 1,
 				'label'      => __( 'Regular price', 'discount-master-for-woocommerce' ),
-				'price_html' => wc_price( $product_price ),
-				'unit_price' => $product_price,
+				'price_html' => wc_price( $to_display( $product_price ) ),
+				'unit_price' => $to_display( $product_price ),
 				'base'       => true,
 			] );
 		}

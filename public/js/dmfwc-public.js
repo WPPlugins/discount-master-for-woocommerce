@@ -13,6 +13,40 @@ jQuery( document ).ready( function( $ ) {
 			body.on( 'found_variation', DMFWCPublic.foundVariation );
 			body.on( 'reset_data', DMFWCPublic.resetVariation );
 			body.on( 'updated_checkout', DMFWCPublic.updatedCheckout );
+			// The Add to Cart with Options block never fires found_variation: it only sets the form's hidden
+			// variation_id, at a moment of its own (after a click, a fetch, or on load for a preselected
+			// variation). So look at that field every 250 ms instead of guessing when it has changed.
+			let selector = 'form[data-wp-interactive="woocommerce/add-to-cart-with-options"]';
+
+			setInterval( function() {
+				$( selector ).each( function() {
+					DMFWCPublic.syncBlockVariation( $( this ) );
+				} );
+			}, 250 );
+		},
+		/**
+		 * Follows the variation chosen in the Add to Cart with Options block by reading the form's
+		 * hidden variation_id, and does nothing when it has not changed since the last look.
+		 */
+		syncBlockVariation: function( elForm ) {
+			let variationId = elForm.find( 'input[name="variation_id"]' ).val() || '';
+			let productId = elForm.find( 'input[name="product_id"]' ).val();
+
+			if( variationId && ! /^\d+$/.test( variationId ) ) {
+				return;
+			}
+
+			if( elForm.data( 'dmfwcVariation' ) === variationId || ( undefined === elForm.data( 'dmfwcVariation' ) && '' === variationId ) ) {
+				return;
+			}
+
+			elForm.data( 'dmfwcVariation', variationId );
+
+			if( variationId ) {
+				DMFWCPublic.showBulkTiers( variationId, productId );
+			} else {
+				DMFWCPublic.resetBulkTiers( productId );
+			}
 		},
 		foundVariation: function( e, variation ) {
 			// Only the form that fired the event: a shop loop can hold many variation forms, and each one
@@ -65,8 +99,12 @@ jQuery( document ).ready( function( $ ) {
 			return ! tableProductId || ! productId || String( tableProductId ) === String( productId );
 		},
 		resetVariation: function( e ) {
-			let productId = e && e.target ? $( e.target ).closest( '.variations_form' ).data( 'product_id' ) : 0;
-
+			DMFWCPublic.resetBulkTiers( e && e.target ? $( e.target ).closest( '.variations_form' ).data( 'product_id' ) : 0 );
+		},
+		/**
+		 * Puts the bulk tables of the given product back on their default tiers.
+		 */
+		resetBulkTiers: function( productId ) {
 			$( '.dmfwc-bulk-table-wrap' ).each( function() {
 				let elWrap = $( this );
 

@@ -76,6 +76,27 @@ class DMFWC_Helper {
 	}
 	
 	/**
+	 * Whether a product is in a product category or in one of its subcategories.
+	 *
+	 * `has_term()` only matches the exact category, so a rule for Clothing gave nothing on a
+	 * product filed only under Clothing > Shirts. WooCommerce's own coupons count the children,
+	 * and so does this. Other taxonomies keep the exact match.
+	 *
+	 * @param int    $term_id    The term picked in the rule.
+	 * @param string $taxonomy   The taxonomy.
+	 * @param int    $product_id The product (never a variation, terms live on the parent).
+	 *
+	 * @return bool
+	 */
+	public static function product_has_term( int $term_id, string $taxonomy, int $product_id ): bool {
+		if ( 'product_cat' !== $taxonomy ) {
+			return has_term( $term_id, $taxonomy, $product_id );
+		}
+
+		return in_array( $term_id, array_map( 'intval', wc_get_product_cat_ids( $product_id ) ), true );
+	}
+
+	/**
 	 * Retrieves a list of discounts based on provided arguments.
 	 * This function queries and returns discounts with specified query parameters,
 	 * combining defaults with the arguments passed.
@@ -1596,6 +1617,7 @@ class DMFWC_Helper {
 			'on_sale_products' => (string) ( $form_data[ $slug . '_discount_on_sale_products' ] ?? '' ),
 			'max_discount'     => self::read_optional_amount( $form_data[ $slug . '_discount_max_discount' ] ?? '' ),
 			'min_price'        => self::read_optional_amount( $form_data[ $slug . '_discount_min_price' ] ?? '' ),
+			'max_units'        => self::read_usage_limit( $form_data[ $slug . '_discount_max_units' ] ?? '' ),
 			'usage_limit'      => self::read_usage_limit( $form_data[ $slug . '_discount_usage_limit' ] ?? '' ),
 		];
 
@@ -1831,6 +1853,34 @@ class DMFWC_Helper {
 		}
 
 		return max( 0, min( $baseline, $new_price ) );
+	}
+
+	/**
+	 * Limits a rule's discount to the first N units of a cart line ("Max units discounted").
+	 *
+	 * A cart line carries one unit price, so the limit is expressed as a blended price: N units at
+	 * the discounted price and the rest at the price the action started from, averaged over the
+	 * line. The line total is then exactly what charging the two groups separately would give.
+	 *
+	 * Only the plain product actions (`product-*`: percentage, fixed, set price, tiered) are
+	 * limited. BOGO and bundle price already decide themselves which units are discounted.
+	 *
+	 * @param float  $baseline    The unit price the action computed from.
+	 * @param float  $new_price   The discounted unit price, after the rule's other limits.
+	 * @param int    $quantity    Units on the cart line.
+	 * @param array  $discount    Processed discount array (as returned by process_discount_meta()).
+	 * @param string $action_slug The action that produced the price.
+	 *
+	 * @return float The unit price to charge for the whole line.
+	 */
+	public static function limit_discounted_units( float $baseline, float $new_price, int $quantity, array $discount, string $action_slug ): float {
+		$max_units = (int) ( $discount['max_units'] ?? 0 );
+
+		if ( $max_units <= 0 || $quantity <= $max_units || 0 !== strpos( $action_slug, 'product-' ) ) {
+			return $new_price;
+		}
+
+		return ( $new_price * $max_units + $baseline * ( $quantity - $max_units ) ) / $quantity;
 	}
 
 	/**

@@ -141,6 +141,74 @@ class DMFWC_Catalog_Price {
 	}
 
 	/**
+	 * Returns the lowest unit price any page shows every visitor, or null when no rule moves it.
+	 *
+	 * The Omnibus price history records this figure, so it must not change with the page or the
+	 * visitor. The cascade runs once per page type a rule can be hidden on (product page, archives,
+	 * cart, checkout, any other page) and the lowest result wins, so a reduction shown on one page
+	 * only is still recorded and the figure errs low. A rule with a condition the product alone
+	 * cannot answer (cart, customer, URL), or that dmfwc_discount_is_feed_safe refuses, is left out.
+	 *
+	 * @param WC_Product $product    The product to price.
+	 * @param float      $base_price The price before any rule is applied.
+	 *
+	 * @return float|null The discounted price, or null when no rule moves it.
+	 */
+	public static function get_stable_price( WC_Product $product, float $base_price ): ?float {
+		$pages = [ '' ];
+
+		foreach( [ 'single_product', 'product_archives', 'cart', 'checkout' ] as $page ) {
+			foreach( DMFWC_Helper::get_active_discounts() as $discount ) {
+				if( empty( $discount['visibility'][ $page ] ) ) {
+					$pages[] = $page;
+					break;
+				}
+			}
+		}
+
+		$allow_cartless = static function(): bool {
+			return true;
+		};
+
+		add_filter( DMFWC::$DMFWC_PLUGIN_SLUG . '_allow_cartless_conditions', $allow_cartless );
+
+		$lowest = null;
+
+		try {
+			foreach( $pages as $page ) {
+				$price = self::resolve(
+					$product,
+					$base_price,
+					static function( array $discount ) use ( $product, $page ): string {
+						if( '' !== $page && empty( $discount['visibility'][ $page ] ) ) {
+							return self::GATE_SKIP;
+						}
+
+						/** This filter is documented in includes/class-dmfwc-catalog-price.php */
+						if( !self::has_feed_safe_conditions( $discount ) || !apply_filters( DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_is_feed_safe', true, $discount ) ) {
+							return self::GATE_SKIP;
+						}
+
+						if( !DMFWC_Public::get_instance()->check_product_discount_conditions( $discount, $product ) ) {
+							return self::GATE_SKIP;
+						}
+
+						return self::GATE_APPLY;
+					}
+				);
+
+				if( null !== $price && ( null === $lowest || $price < $lowest ) ) {
+					$lowest = $price;
+				}
+			}
+		} finally {
+			remove_filter( DMFWC::$DMFWC_PLUGIN_SLUG . '_allow_cartless_conditions', $allow_cartless );
+		}
+
+		return $lowest;
+	}
+
+	/**
 	 * Reads the base price with the resolving flag held.
 	 *
 	 * The feed integration filters the very getters this reads, and it stands aside while the flag is
@@ -354,8 +422,29 @@ class DMFWC_Catalog_Price {
 			return false;
 		}
 
+		if( !self::has_feed_safe_conditions( $discount ) ) {
+			return false;
+		}
+
 		/**
-		 * Filters the condition types that can be evaluated during feed generation.
+		 * Filters whether a rule may contribute to feed prices.
+		 *
+		 * @param bool  $is_feed_safe Whether the rule is safe to evaluate headlessly.
+		 * @param array $discount     The rule being tested.
+		 */
+		return (bool) apply_filters( DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_is_feed_safe', true, $discount );
+	}
+
+	/**
+	 * Whether every condition row of a rule can be answered from the product alone.
+	 *
+	 * @param array $discount Processed discount array.
+	 *
+	 * @return bool
+	 */
+	private static function has_feed_safe_conditions( array $discount ): bool {
+		/**
+		 * Filters the condition types that can be evaluated during feed generation and for the Omnibus stable price.
 		 *
 		 * @param array $feed_safe_condition_types Condition type slugs.
 		 * @param array $discount                  The rule being tested.
@@ -368,12 +457,6 @@ class DMFWC_Catalog_Price {
 			}
 		}
 
-		/**
-		 * Filters whether a rule may contribute to feed prices.
-		 *
-		 * @param bool  $is_feed_safe Whether the rule is safe to evaluate headlessly.
-		 * @param array $discount     The rule being tested.
-		 */
-		return (bool) apply_filters( DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_is_feed_safe', true, $discount );
+		return true;
 	}
 }

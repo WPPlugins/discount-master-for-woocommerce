@@ -1788,6 +1788,12 @@ class DMFWC_Admin {
 			}
 		}
 
+		$max_units = trim( (string) ( $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_max_units' ] ?? '' ) );
+
+		if( '' !== $max_units && !preg_match( '/^\d+$/', $max_units ) ) {
+			$errors[] = [ 'code' => 'invalid_discount_max_units', 'message' => __( 'Max units discounted must be a whole number.', 'discount-master-for-woocommerce' ), 'tab' => 'actions', 'row' => 0, 'field' => $slug . '_discount_max_units' ];
+		}
+
 		$start_ts = strtotime( (string) ( $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_start_date' ] ?? '' ) );
 		$end_ts   = strtotime( (string) ( $form_data[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_end_date' ] ?? '' ) );
 
@@ -2402,6 +2408,86 @@ class DMFWC_Admin {
 	}
 
 	/**
+	 * Registers the "which rules apply" box on the product edit screen.
+	 *
+	 * Skipped for a product that was never saved (auto-draft): it has no categories, price or
+	 * other data for the rules to be judged against yet.
+	 *
+	 * @param string       $post_type Post type of the screen.
+	 * @param WP_Post|null $post      The post being edited.
+	 *
+	 * @return void
+	 */
+	public function add_product_rules_metabox( $post_type, $post = null ): void {
+		if( 'product' !== $post_type || !$post instanceof WP_Post || 'auto-draft' === $post->post_status ) {
+			return;
+		}
+
+		if( !current_user_can( 'manage_woocommerce' ) ) {
+			return;
+		}
+
+		add_meta_box(
+			'dmfwc_product_rules',
+			__( 'Discount Master - rules for this product', 'discount-master-for-woocommerce' ),
+			[ $this, 'render_product_rules_metabox' ],
+			'product',
+			'side',
+			'low'
+		);
+	}
+
+	/**
+	 * Renders the product box: the active rules that pick this product up, each linked to its editor.
+	 *
+	 * The verdicts come from check_product_rules(), so the box and Tools > Product check agree.
+	 *
+	 * @param WP_Post $post The product being edited.
+	 *
+	 * @return void
+	 */
+	public function render_product_rules_metabox( $post ): void {
+		if( !$post instanceof WP_Post || !current_user_can( 'manage_woocommerce' ) ) {
+			return;
+		}
+
+		$result = $this->check_product_rules( (int) $post->ID );
+		$rules  = [];
+
+		if( !is_wp_error( $result ) ) {
+			foreach( $result['data']['rules'] as $rule ) {
+				if( $rule['applies'] ) {
+					$rules[] = $rule;
+				}
+			}
+		}
+
+		if( empty( $rules ) ) {
+			echo '<p>' . esc_html__( 'No rule applies.', 'discount-master-for-woocommerce' ) . '</p>';
+		} else {
+			echo '<ul>';
+
+			foreach( $rules as $rule ) {
+				echo '<li><a href="' . esc_url( $rule['url'] ) . '">' . esc_html( $rule['title'] ) . '</a>';
+
+				if( $rule['cart'] ) {
+					echo ' <span class="description">' . esc_html__( '(if the cart conditions pass)', 'discount-master-for-woocommerce' ) . '</span>';
+				}
+
+				echo '</li>';
+			}
+
+			echo '</ul>';
+		}
+
+		if( !is_wp_error( $result ) && '' !== $result['data']['note'] ) {
+			echo '<p class="description">' . esc_html( $result['data']['note'] ) . '</p>';
+		}
+
+		echo '<p class="description">' . esc_html__( 'Checked against the saved product. Save your changes to refresh.', 'discount-master-for-woocommerce' ) . '</p>';
+	}
+
+	/**
 	 * Whether a rule's product actions cover the product, the way the pricing engine decides it.
 	 *
 	 * A rule with no product action (cart-level actions only) is not narrowed by a target.
@@ -2845,6 +2931,12 @@ class DMFWC_Admin {
 				continue;
 			}
 
+			if( !self::is_valid_setting_value( $key, $value ) ) {
+				$errors[] = $this->rejected_setting_error( $key, $setting_labels );
+
+				continue;
+			}
+
 			if( $savings_cache_duration_key === $key ) {
 				$value = absint( $value );
 
@@ -2910,6 +3002,55 @@ class DMFWC_Admin {
 	}
 
 	/**
+	 * Says whether a value fits the kind of setting it is saved to.
+	 *
+	 * Switches take 1 or 0 (empty counts as off), colours a hex colour (or nothing, which means the theme's own), and
+	 * the tooltip timings and sizes a plain number from zero up. An add-on can name the only values a
+	 * choice setting accepts through the `dmfwc_setting_choices` filter. Everything else is free
+	 * text and passes, and so does the five settings whose own branch in save_settings() checks
+	 * them against their option lists.
+	 *
+	 * @param string $key   The option name.
+	 * @param mixed  $value The submitted value.
+	 *
+	 * @return bool
+	 */
+	public static function is_valid_setting_value( string $key, $value ): bool {
+		$name = substr( $key, strlen( DMFWC::$DMFWC_PLUGIN_SLUG . '_' ) );
+
+		$switches = [ 'cross_subtotal_activated', 'cross_total_activated', 'you_saved_activated', 'you_saved_round', 'omnibus_activated', 'fee_tax_suffix_activated', 'best_discount_activated', 'sales_flash_activated', 'sales_flash_round', 'tooltips_activated', 'tooltips_interactive', 'tooltips_reposition_on_scroll', 'spend_more_progress_activated', 'delete_data_on_uninstall', 'product_catalog_feed_activated', 'product_feed_manager_activated' ];
+		$colours  = [ 'tooltips_background_color', 'tooltips_color' ];
+		$numbers  = [ 'tooltips_animation_duration', 'tooltips_delay', 'tooltips_distance', 'tooltips_min_width', 'tooltips_max_width' ];
+
+		if( in_array( $name, $switches, true ) ) {
+			$value = is_scalar( $value ) ? (string) $value : $value;
+
+			return in_array( $value, [ '', '0', '1' ], true );
+		}
+
+		if( in_array( $name, $colours, true ) ) {
+			return is_string( $value ) && ( '' === $value || null !== sanitize_hex_color( $value ) );
+		}
+
+		if( in_array( $name, $numbers, true ) ) {
+			return is_string( $value ) && ( '' === $value || ( is_numeric( $value ) && (float) $value >= 0 ) );
+		}
+
+		/**
+		 * Lets an add-on name the only values a choice setting may be saved with.
+		 *
+		 * @param array<string, string[]> $choices Option name to its accepted values. A setting not listed is not checked.
+		 */
+		$choices = (array) apply_filters( DMFWC::$DMFWC_PLUGIN_SLUG . '_setting_choices', [] );
+
+		if( isset( $choices[ $key ] ) ) {
+			return is_string( $value ) && in_array( $value, array_map( 'strval', (array) $choices[ $key ] ), true );
+		}
+
+		return true;
+	}
+
+	/**
 	 * Describes one setting the save refused, together with the panel it lives on.
 	 *
 	 * @param string $key    The option name that was rejected.
@@ -2923,7 +3064,7 @@ class DMFWC_Admin {
 		return [
 			'code'    => 'invalid_setting',
 			/* translators: %s: name of the setting. */
-			'message' => sprintf( __( '"%s" was left unchanged: that value is not one of its options.', 'discount-master-for-woocommerce' ), $label ),
+			'message' => sprintf( __( '"%s" was left unchanged: that value does not fit this setting.', 'discount-master-for-woocommerce' ), $label ),
 			'panel'   => $labels[ $key ][0] ?? '',
 			'field'   => $key,
 		];
@@ -3202,10 +3343,29 @@ class DMFWC_Admin {
 			return new WP_Error( 'file_read_error', __( 'Error reading file contents.', 'discount-master-for-woocommerce' ) );
 		}
 		
-		$records = $this->csv_split_records( (string) $file_contents );
+		return $this->import_discounts_from_csv( (string) $file_contents );
+	}
+	
+	/**
+	 * Creates a discount for every record of CSV text written by export_discounts_csv().
+	 *
+	 * Takes the text itself, so nothing is written to the uploads folder.
+	 *
+	 * @param string $file_contents The CSV text.
+	 * @param int    $max_records   Optional. The most records to accept, 0 for no limit.
+	 *
+	 * @return array|WP_Error Returns success message data and the new rule ids, or WP_Error on failure.
+	 */
+	public function import_discounts_from_csv( string $file_contents, int $max_records = 0 ) {
+		$created = [];
+		$records = $this->csv_split_records( $file_contents );
 
 		if( empty( $records ) ) {
 			return new WP_Error( 'empty_import_file', __( 'The selected file contains no discounts.', 'discount-master-for-woocommerce' ) );
+		}
+
+		if( 0 < $max_records && count( $records ) > $max_records + 1 ) {
+			return new WP_Error( 'too_many_records', __( 'The CSV text holds too many discounts.', 'discount-master-for-woocommerce' ) );
 		}
 
 		$headers = $this->csv_parse_record( (string) array_shift( $records ) );
@@ -3248,6 +3408,10 @@ class DMFWC_Admin {
 			$post_id = wp_insert_post( $post_data );
 			
 			if( !is_wp_error( $post_id ) ) {
+				if( 0 < (int) $post_id ) {
+					$created[] = (int) $post_id;
+				}
+
 				$row = array_filter(
 					$row,
 					function( $key ) {
@@ -3283,7 +3447,7 @@ class DMFWC_Admin {
 			}
 		}
 		
-		return [ 'success' => true, 'data' => [ 'message' => __( 'Discounts imported successfully.', 'discount-master-for-woocommerce' ) ] ];
+		return [ 'success' => true, 'data' => [ 'message' => __( 'Discounts imported successfully.', 'discount-master-for-woocommerce' ), 'ids' => $created ] ];
 	}
 	
 	/**
@@ -3534,6 +3698,7 @@ class DMFWC_Admin {
 	 * @return void
 	 */
 	public function settings_tab_content_advanced() {
+		include_once DMFWC::$DMFWC_PLUGIN_DIR_PATH . 'admin/partials/panels/use-with-claude.php';
 		include_once DMFWC::$DMFWC_PLUGIN_DIR_PATH . 'admin/partials/panels/delete-data-on-uninstall.php';
 	}
 
@@ -3701,8 +3866,11 @@ class DMFWC_Admin {
 	 * Runs once: deletes the export CSVs older versions left in the uploads folder.
 	 *
 	 * Older versions wrote every export into uploads under a name starting with "Discount-Export"
-	 * and added it to the Media Library, and an import of such a file left a copy there too. Only
-	 * files with that name and a .csv extension are touched, so other CSVs a shop uploaded stay.
+	 * and added it to the Media Library, and an import of such a file left a copy there too. Some of
+	 * those files have no extension at all, and one was written as "Discount Export - <date>" with
+	 * spaces. Only plain files in uploads, or in a year/month folder of it, whose name starts with
+	 * "Discount-Export" or "Discount Export" are touched, so other files a shop uploaded stay. The done
+	 * marker is "2": a site that finished the first, .csv only version (marker "1") runs this once more.
 	 * Skipped on AJAX and gated on a capability, like the other one-time migrations.
 	 *
 	 * @return void
@@ -3710,7 +3878,7 @@ class DMFWC_Admin {
 	public function maybe_remove_old_export_files(): void {
 		$option_key = DMFWC::$DMFWC_PLUGIN_SLUG . '_old_export_files_removed';
 
-		if( wp_doing_ajax() || !current_user_can( 'manage_options' ) || '1' === get_option( $option_key, '' ) ) {
+		if( wp_doing_ajax() || !current_user_can( 'manage_options' ) || '2' === get_option( $option_key, '' ) ) {
 			return;
 		}
 
@@ -3733,15 +3901,19 @@ class DMFWC_Admin {
 		$upload_dir = wp_upload_dir();
 		$base_dir   = untrailingslashit( $upload_dir['basedir'] );
 		$files      = array_merge(
-			glob( $base_dir . '/Discount-Export*.csv' ) ?: [],
-			glob( $base_dir . '/[0-9][0-9][0-9][0-9]/[0-9][0-9]/Discount-Export*.csv' ) ?: []
+			glob( $base_dir . '/Discount[- ]Export[-. ]*' ) ?: [],
+			glob( $base_dir . '/[0-9][0-9][0-9][0-9]/[0-9][0-9]/Discount[- ]Export[-. ]*' ) ?: []
 		);
 
+		$real_base = (string) realpath( $base_dir );
+
 		foreach( $files as $file ) {
-			wp_delete_file( $file );
+			if( is_file( $file ) && !is_link( $file ) && '' !== $real_base && 0 === strpos( (string) realpath( dirname( $file ) ), $real_base ) ) {
+				wp_delete_file( $file );
+			}
 		}
 
-		update_option( $option_key, '1', false );
+		update_option( $option_key, '2', false );
 	}
 
 	/**
@@ -3933,6 +4105,71 @@ class DMFWC_Admin {
 			'normal',
 			'low'
 		);
+	}
+
+	/**
+	 * Adds the Discount column to the WooCommerce Orders list, right after the order total.
+	 *
+	 * Hooked on both list tables: `manage_edit-shop_order_columns` (legacy post storage) and
+	 * `manage_woocommerce_page_wc-orders_columns` (HPOS).
+	 *
+	 * @param array $columns Column labels keyed by column id.
+	 *
+	 * @return array
+	 */
+	public function add_order_saved_column( $columns ): array {
+		$columns = (array) $columns;
+		$label   = __( 'Discount', 'discount-master-for-woocommerce' );
+
+		if( !isset( $columns['order_total'] ) ) {
+			$columns['dmfwc_saved'] = $label;
+
+			return $columns;
+		}
+
+		$with_column = [];
+
+		foreach( $columns as $key => $value ) {
+			$with_column[ $key ] = $value;
+
+			if( 'order_total' === $key ) {
+				$with_column['dmfwc_saved'] = $label;
+			}
+		}
+
+		return $with_column;
+	}
+
+	/**
+	 * Prints the Discount column cell: the amount saved on the order, or a dash.
+	 *
+	 * Reads `_dmfwc_you_saved` from the order object the list table already loaded, so the
+	 * column adds no query per row. The meta exists with a zero value on orders no rule touched,
+	 * which is why the amount is tested instead of the key.
+	 *
+	 * @param string       $column           Column id being rendered.
+	 * @param int|WC_Order $post_id_or_order Post ID (legacy list) or order object (HPOS list).
+	 *
+	 * @return void
+	 */
+	public function render_order_saved_column( $column, $post_id_or_order ): void {
+		if( 'dmfwc_saved' !== $column ) {
+			return;
+		}
+
+		$order = $post_id_or_order instanceof WC_Order ? $post_id_or_order : wc_get_order( $post_id_or_order );
+		$saved = $order instanceof WC_Order ? (float) $order->get_meta( '_dmfwc_you_saved' ) : 0.0;
+
+		if( $saved <= 0 ) {
+			echo '<span aria-hidden="true">&ndash;</span><span class="screen-reader-text">' . esc_html__( 'No discount', 'discount-master-for-woocommerce' ) . '</span>';
+
+			return;
+		}
+
+		$allowed_html        = wp_kses_allowed_html( 'post' );
+		$allowed_html['bdi'] = [];
+
+		echo wp_kses( wc_price( $saved, [ 'currency' => $order->get_currency() ] ), $allowed_html );
 	}
 
 	/**

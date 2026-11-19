@@ -4,7 +4,7 @@ Tags: bulk discount, discount rules, dynamic pricing, tiered pricing, woocommerc
 Tested up to: 7.1
 Requires at least: 5.3
 Requires PHP: 7.4
-Stable tag: 2.5.0
+Stable tag: 2.6.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Text Domain: discount-master-for-woocommerce
@@ -14,7 +14,7 @@ Scheduled discounts and dynamic pricing for WooCommerce: discount rules, bulk an
 
 == Description ==
 
-Discount Master runs automatic, rule-based discounts and dynamic pricing, no coupon codes required.
+Discount Master adds automatic discount rules, tiered pricing and dynamic pricing to WooCommerce, including scheduled discounts, with no coupon codes required.
 
 **Requires WooCommerce.** This is an extension for WooCommerce, not a standalone plugin. WooCommerce 7.8 or newer must be installed and active. Tested up to WooCommerce 11.2.
 
@@ -25,13 +25,16 @@ Discount Master runs automatic, rule-based discounts and dynamic pricing, no cou
 **Features**
 
 * **Percentage Discounts**: Offer store-wide percentage discounts or apply them to specific products or categories.
-* **Bulk and Quantity Discounts**: Set up volume discounts and quantity discounts (bulk pricing) to encourage larger purchases.
+* **Bulk and Quantity Discounts**: Set up tiered pricing, volume discounts and quantity discounts (bulk pricing) to encourage larger purchases.
 * **Cart Discounts**: Give a cart discount based on cart total, item quantity, or specific products in the cart.
 * **Product Discounts**: Assign a product discount to individual products or variations.
 * **Fixed Price Lists**: Set a product's price to a flat amount rather than a discount off it, for price lists where the price is the same whatever the product normally costs. Limit one to logged-in customers if you like.
 * **Shipping Discounts**: Give free shipping, or charge one flat rate instead of the calculated cost, on the methods you choose.
 * **Discount Limits**: Cap what any rule may take off, and set a floor under the price it may leave, so a generous rule cannot run away with your margin.
-* **Category Discounts**: Apply discounts to entire product categories to promote specific collections.
+* **Category Discounts**: Give a category discount on entire product categories to promote specific collections.
+* **Subcategories**: Tick Include subcategories on a rule, and a category you pick also covers the categories filed under it.
+* **Max Units Discounted**: Limit a product discount to the first few units of each cart line. The rest are charged the normal price.
+* **Rules at a Glance**: The product edit screen lists the rules that apply to that product. The WooCommerce Orders list shows what each order saved.
 * **BOGO and Buy X Get Y Deals**: Create "Buy X, Get 1" offers with flexible quantity thresholds, not just strict one-for-one. Tiered BOGO deals, and deals that run across two different products such as "buy 2 shirts, get a pair of jeans at 10% off", are available in [Discount Master for WooCommerce Pro](https://precisionwp.net/product/discount-master-for-woocommerce/).
 * **Logged-in and Guest Pricing**: Give a rule to logged-in customers only, or to guests only. Targeting by user role, specific users, purchase history, and coupon usage is available in [Discount Master for WooCommerce Pro](https://precisionwp.net/product/discount-master-for-woocommerce/).
 * **Scheduled Discounts**: Plan promotions in advance by setting start and end dates for discounts.
@@ -118,15 +121,23 @@ Yes. A cart discount can apply when the cart reaches a total, an item quantity, 
 
 Not in the free plugin, which can limit a rule to logged-in customers or to guests. Discounts for chosen user roles, such as wholesalers or premium members, are in [Discount Master for WooCommerce Pro](https://precisionwp.net/product/discount-master-for-woocommerce/).
 
-= Is it possible to schedule discounts for future dates? =
+= Can I set up a scheduled discount for future dates? =
 
-Yes, you can set start and end dates for each discount rule, enabling automated promotions during specific periods.
+Yes, you can set a start and end date on each discount rule, so a scheduled discount starts and stops automatically during the period you choose.
 
 = How does Discount Master for WooCommerce handle overlapping discount rules? =
 
 Rules are checked in the order they appear on the Discounts screen, top first. The Priority column shows that order, and you change it by dragging a rule up or down with its Move handle.
 
 By default every matching rule applies, one after the other. If you want a rule to be the last word, tick "Stop processing other rules after this one applies" on it: once it applies, the rules below it are skipped.
+
+= Does a category discount also cover its subcategories? =
+
+Not unless you ask. Tick "Include subcategories" on the General tab of the rule, and products in the categories under your pick are discounted too. Existing rules are unchanged.
+
+= How do I discount only the first few units of a product? =
+
+Set "Max units discounted" on the Actions tab of a product discount rule. Only that many units of each cart line get the discount, and the rest are charged the normal price. Leave it empty for no limit.
 
 = Can I exclude certain products from a discount rule? =
 
@@ -232,6 +243,8 @@ Settings:
 
 Rules and settings are checked exactly like a save on the screen, and nothing is saved if a check fails. Run any command with `--help` for its options.
 
+On WordPress 6.9 or later the same actions are also available as WordPress abilities (`dmfwc/list-rules`, `dmfwc/create-rule`, `dmfwc/export-rules` and so on) for AI assistants that use the MCP adapter. They need the Administrator role. The "Use with Claude" box in Settings > Advanced explains how to connect your site to Claude.
+
 = Where can I get support? =
 
 For support, please visit our [support page](https://precisionwp.net/my-account/support/) or contact us through the plugin's support forum.
@@ -258,6 +271,26 @@ Unlock all Pro features with Discount Master for WooCommerce Pro.
 8. Tools
 
 == Changelog ==
+
+= 2.6.0 =
+
+* Added: Include subcategories checkbox on category rules, so a category also covers the categories under it (off by default)
+* Added: Max units discounted on product discounts, so only the first units of a cart line get the discount (`dmfwc_discount_max_units`)
+* Added: A box on the product edit screen listing the rules that apply to the product
+* Added: Discount column in the WooCommerce Orders list
+* Added: WordPress abilities for rules, settings and import/export, for AI assistants (WordPress 6.9 or later), with a "Use with Claude" guide in Settings > Advanced
+* Improved: The quantity discount table now shows on block theme product pages without the shortcode
+* Improved: The quantity discount table follows the shop's tax display setting
+* Improved: The "You saved" line in order emails uses the order's currency
+* Improved: Discount rows stay on placed orders after the rule is turned off
+* Improved: Settings now refuse values of the wrong kind, such as a colour that is not a colour (new `dmfwc_setting_choices` filter)
+* Improved: Clearer error when an ability gets rule rows in the wrong layout
+* Improved: Old export cleanup also removes Discount Export files without a .csv extension
+* Fixed: The usage limit could be passed when two orders were placed at the same moment
+* Fixed: Rule prices were missing for products loaded by themes through admin-ajax.php (load more, quick view, filters)
+* Fixed: Coupons that exclude sale items no longer discount lines a rule already discounted (filter `dmfwc_coupon_excludes_discounted_line`)
+* Fixed: The Omnibus "lowest price in the last 30 days" note no longer shows the current price when only product pages are discounted
+* Fixed: The quantity discount table now switches variation in the Add to Cart with Options block
 
 = 2.5.0 =
 
@@ -345,6 +378,9 @@ Unlock all Pro features with Discount Master for WooCommerce Pro.
 Earlier releases are listed in changelog.txt, included with the plugin.
 
 == Upgrade Notice ==
+
+= 2.6.0 =
+A coupon set to exclude sale items now skips cart lines that a discount rule has already discounted. Check your coupons if you relied on the old behavior.
 
 = 2.3.0 =
 Managing discounts now needs the same permission as WooCommerce coupons: Authors and Contributors lose access. Category and tag rules now correctly cover variable products. Page 2+ drag-reordering no longer scrambles rule order. Using Pro? Update it to 2.3.0 too, or Pro conditions are ignored.

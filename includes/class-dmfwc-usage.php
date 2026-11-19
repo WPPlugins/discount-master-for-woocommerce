@@ -312,9 +312,11 @@ final class DMFWC_Usage {
 	/**
 	 * Moves one rule's count up or down by one, never below zero.
 	 *
-	 * A read then a write rather than an atomic update, so two orders landing in the same instant
-	 * can both read the same count. The worst case is a count one short, which lets one extra order
-	 * through.
+	 * One UPDATE adds the change inside the database, so two orders landing in the same instant
+	 * cannot both read the same count and lose a use. The first use of a rule has no row to update
+	 * and adds one. If another request has added it by then, the add is refused and the UPDATE runs
+	 * again. The table has no unique index on post and key, so two first uses landing in the very same
+	 * instant can still both add a row; that one moment, once per rule, is the only gap left.
 	 *
 	 * @param int $rule_id The rule's post ID.
 	 * @param int $change  1 or -1.
@@ -322,10 +324,41 @@ final class DMFWC_Usage {
 	 * @return void
 	 */
 	private static function adjust_usage_count( int $rule_id, int $change ): void {
+		global $wpdb;
+
 		if ( DMFWC::$DMFWC_PLUGIN_SLUG . '_discounts' !== get_post_type( $rule_id ) ) {
 			return;
 		}
 
-		update_post_meta( $rule_id, self::COUNT_META_KEY, max( 0, self::get_usage_count( $rule_id ) + $change ) );
+		$update = static function () use ( $wpdb, $rule_id, $change ) {
+			// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- One atomic UPDATE is the point, the cache is cleared by the caller.
+			$result = $wpdb->query(
+				$wpdb->prepare(
+					"UPDATE {$wpdb->postmeta} SET meta_value = GREATEST( 0, CAST( meta_value AS SIGNED ) + %d ) WHERE post_id = %d AND meta_key = %s",
+					$change,
+					$rule_id,
+					self::COUNT_META_KEY
+				)
+			);
+			// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+
+			return $result;
+		};
+
+		$rows = $update();
+
+		if ( 0 === (int) $rows ) {
+			wp_cache_delete( $rule_id, 'post_meta' );
+
+			if ( metadata_exists( 'post', $rule_id, self::COUNT_META_KEY ) ) {
+				return;
+			}
+
+			if ( ! add_post_meta( $rule_id, self::COUNT_META_KEY, max( 0, $change ), true ) ) {
+				$update();
+			}
+		}
+
+		wp_cache_delete( $rule_id, 'post_meta' );
 	}
 }

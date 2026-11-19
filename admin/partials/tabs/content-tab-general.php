@@ -205,6 +205,16 @@ if( !defined( 'ABSPATH' ) ) {
 
 				$args = [
 					'type'        => 'checkbox',
+					'name'        => 'discount_include_subcategories',
+					'id'          => 'discount_include_subcategories',
+					'label'       => __( 'Include subcategories', 'discount-master-for-woocommerce' ),
+					'description' => __( 'When checked, a category picked in this rule\'s conditions or discount targets also covers the products in its subcategories. Off by default: only the categories you pick are used.', 'discount-master-for-woocommerce' ),
+					'value'       => 0,
+				];
+				DMFWC_Admin::render_field( $args );
+
+				$args = [
+					'type'        => 'checkbox',
 					'name'        => 'discount_block_coupons',
 					'id'          => 'discount_block_coupons',
 					'label'       => __( 'Block coupon codes while this rule applies', 'discount-master-for-woocommerce' ),

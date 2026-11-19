@@ -1199,6 +1199,7 @@ jQuery( document ).ready( function( $ ) {
 
 								break;
 							}
+							case 'dmfwc_discount_include_subcategories':
 							case 'dmfwc_discount_stop_processing':
 							case 'dmfwc_discount_block_coupons':
 							case 'dmfwc_discount_bogo_repeat': {
@@ -1234,6 +1235,7 @@ jQuery( document ).ready( function( $ ) {
 							case 'dmfwc_discount_menu_order':
 							case 'dmfwc_discount_max_discount':
 							case 'dmfwc_discount_min_price':
+							case 'dmfwc_discount_max_units':
 							case 'dmfwc_discount_usage_limit':
 							case 'dmfwc_discount_amount': {
 								// A filled in value arrives as a string, an empty one as a one item array.

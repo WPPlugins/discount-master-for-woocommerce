@@ -50,6 +50,10 @@ final class DMFWC_Condition_Product_Category extends DMFWC_Abstract_Condition {
 			$entry['match_mode'] = $match_mode;
 		}
 
+		if ( ! empty( $form_data[ $slug . '_discount_include_subcategories' ] ) ) {
+			$entry['include_children'] = true;
+		}
+
 		$conditions['product-category'] = $entry;
 	}
 
@@ -72,15 +76,17 @@ final class DMFWC_Condition_Product_Category extends DMFWC_Abstract_Condition {
 	public function matches( $condition_values, DMFWC_Discount_Context $context ): bool {
 		$match_mode = $condition_values['match_mode'] ?? 'all';
 
-		unset( $condition_values['match_mode'] );
+		$with_children = ! empty( $condition_values['include_children'] );
+
+		unset( $condition_values['match_mode'], $condition_values['include_children'] );
 
 		$includes = 0;
 		$found    = 0;
 
 		foreach ( $condition_values as $cat_id => $exclude_or_include ) {
 			$has_term = $context->is_product_scope()
-				? has_term( (int) $cat_id, 'product_cat', (int) $context->parent_product_id )
-				: $this->cart_has_term( (int) $cat_id, $context );
+				? $this->product_in_category( (int) $cat_id, (int) $context->parent_product_id, $with_children )
+				: $this->cart_has_term( (int) $cat_id, $context, $with_children );
 
 			if ( 'exclude' === $exclude_or_include ) {
 				if ( $has_term ) {
@@ -111,18 +117,34 @@ final class DMFWC_Condition_Product_Category extends DMFWC_Abstract_Condition {
 	/**
 	 * Whether any product in the scoped cart is in the given category.
 	 *
-	 * @param int                    $cat_id  Category term ID.
-	 * @param DMFWC_Discount_Context $context Evaluation context.
+	 * @param int                    $cat_id        Category term ID.
+	 * @param DMFWC_Discount_Context $context       Evaluation context.
+	 * @param bool                   $with_children Whether subcategories count too.
 	 *
 	 * @return bool
 	 */
-	private function cart_has_term( int $cat_id, DMFWC_Discount_Context $context ): bool {
+	private function cart_has_term( int $cat_id, DMFWC_Discount_Context $context, bool $with_children ): bool {
 		foreach ( $context->scoped_cart_items() as $ci ) {
-			if ( has_term( $cat_id, 'product_cat', (int) $ci['product_id'] ) ) {
+			if ( $this->product_in_category( $cat_id, (int) $ci['product_id'], $with_children ) ) {
 				return true;
 			}
 		}
 
 		return false;
+	}
+
+	/**
+	 * Whether a product is in a category, or in one of its subcategories when the rule asks for it.
+	 *
+	 * @param int  $cat_id        Category term ID.
+	 * @param int  $product_id    The product (the parent, never a variation).
+	 * @param bool $with_children Whether subcategories count too.
+	 *
+	 * @return bool
+	 */
+	private function product_in_category( int $cat_id, int $product_id, bool $with_children ): bool {
+		return $with_children
+			? DMFWC_Helper::product_has_term( $cat_id, 'product_cat', $product_id )
+			: has_term( $cat_id, 'product_cat', $product_id );
 	}
 }

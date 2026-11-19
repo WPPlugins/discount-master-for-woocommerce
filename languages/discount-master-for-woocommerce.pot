@@ -2,14 +2,14 @@
 # This file is distributed under the GPL-2.0+.
 msgid ""
 msgstr ""
-"Project-Id-Version: Discount Master - Dynamic Pricing, Tiered Pricing & Discount Rules for WooCommerce 2.5.0\n"
+"Project-Id-Version: Discount Master - Dynamic Pricing, Tiered Pricing & Discount Rules for WooCommerce 2.6.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/discount-master-for-woocommerce\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-12T12:21:51+00:00\n"
+"POT-Creation-Date: 2026-11-18T15:40:00+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: discount-master-for-woocommerce\n"
@@ -92,7 +92,7 @@ msgid "No discounts selected."
 msgstr ""
 
 #: admin/class-dmfwc-admin.php:133
-#: admin/class-dmfwc-admin.php:4746
+#: admin/class-dmfwc-admin.php:4985
 #: admin/partials/tabs/content-tab-discounts-content.php:100
 msgid "All"
 msgstr ""
@@ -170,12 +170,12 @@ msgid "Discount percentage"
 msgstr ""
 
 #: admin/class-dmfwc-admin.php:190
-#: admin/partials/tabs/content-tab-actions.php:190
+#: admin/partials/tabs/content-tab-actions.php:206
 msgid "Discount amount"
 msgstr ""
 
 #: admin/class-dmfwc-admin.php:195
-#: admin/partials/tabs/content-tab-actions.php:195
+#: admin/partials/tabs/content-tab-actions.php:211
 msgid "Enter the discount amount"
 msgstr ""
 
@@ -244,7 +244,7 @@ msgid "Amount off the shipping cost"
 msgstr ""
 
 #: admin/class-dmfwc-admin.php:267
-#: admin/partials/tabs/content-tab-actions.php:431
+#: admin/partials/tabs/content-tab-actions.php:447
 msgid "% off"
 msgstr ""
 
@@ -300,6 +300,7 @@ msgstr ""
 
 #: admin/class-dmfwc-admin.php:416
 #: admin/partials/content-dmfwc-header.php:82
+#: includes/class-dmfwc-abilities.php:66
 msgid "Discount Master"
 msgstr ""
 
@@ -547,11 +548,11 @@ msgid "Empty form data."
 msgstr ""
 
 #: admin/class-dmfwc-admin.php:1654
-#: admin/class-dmfwc-admin.php:2466
-#: admin/class-dmfwc-admin.php:2614
-#: admin/class-dmfwc-admin.php:2645
-#: admin/class-dmfwc-admin.php:2676
-#: admin/class-dmfwc-admin.php:3410
+#: admin/class-dmfwc-admin.php:2552
+#: admin/class-dmfwc-admin.php:2700
+#: admin/class-dmfwc-admin.php:2731
+#: admin/class-dmfwc-admin.php:2762
+#: admin/class-dmfwc-admin.php:3574
 msgid "Invalid discount."
 msgstr ""
 
@@ -597,135 +598,139 @@ msgstr ""
 msgid "Minimum price must be a number."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:1809
+#: admin/class-dmfwc-admin.php:1808
+msgid "Max units discounted must be a whole number."
+msgstr ""
+
+#: admin/class-dmfwc-admin.php:1815
 msgid "The end date cannot be before the start date."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:1829
-#: admin/class-dmfwc-admin.php:2038
+#: admin/class-dmfwc-admin.php:1835
+#: admin/class-dmfwc-admin.php:2044
 msgid "Please select products."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:1837
-#: admin/class-dmfwc-admin.php:2039
+#: admin/class-dmfwc-admin.php:1843
+#: admin/class-dmfwc-admin.php:2045
 msgid "Please select product categories."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:1845
-#: admin/class-dmfwc-admin.php:2040
+#: admin/class-dmfwc-admin.php:1851
+#: admin/class-dmfwc-admin.php:2046
 msgid "Please select product tags."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:1853
+#: admin/class-dmfwc-admin.php:1859
 msgid "Please enter a subtotal amount."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:1861
+#: admin/class-dmfwc-admin.php:1867
 msgid "Please enter a total amount."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:1873
+#: admin/class-dmfwc-admin.php:1879
 msgid "Please enter a cart quantity."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:1881
+#: admin/class-dmfwc-admin.php:1887
 msgid "Please enter a distinct products count."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:1896
+#: admin/class-dmfwc-admin.php:1902
 msgid "Please select a valid comparison for the URL condition."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:1902
+#: admin/class-dmfwc-admin.php:1908
 msgid "Please enter a query parameter name, for example utm_source."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:1906
+#: admin/class-dmfwc-admin.php:1912
 msgid "Please enter a value to match for the URL condition."
 msgstr ""
 
 #. translators: %d: maximum number of characters allowed in a regular expression.
-#: admin/class-dmfwc-admin.php:1915
+#: admin/class-dmfwc-admin.php:1921
 #, php-format
 msgid "The regular expression is too long. Please keep it under %d characters."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:1927
+#: admin/class-dmfwc-admin.php:1933
 msgid "That regular expression could not be compiled. Please check the syntax."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:1936
+#: admin/class-dmfwc-admin.php:1942
 msgid "Please select shipping methods."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:2013
+#: admin/class-dmfwc-admin.php:2019
 msgid "Discount saved successfully."
-msgstr ""
-
-#: admin/class-dmfwc-admin.php:2076
-#: admin/class-dmfwc-admin.php:2315
-msgid "Please pick a product to test against."
 msgstr ""
 
 #: admin/class-dmfwc-admin.php:2082
 #: admin/class-dmfwc-admin.php:2321
+msgid "Please pick a product to test against."
+msgstr ""
+
+#: admin/class-dmfwc-admin.php:2088
+#: admin/class-dmfwc-admin.php:2327
 msgid "That product could not be found."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:2112
+#: admin/class-dmfwc-admin.php:2118
 msgid "Starts"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:2112
+#: admin/class-dmfwc-admin.php:2118
 msgid "Ends"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:2141
+#: admin/class-dmfwc-admin.php:2147
 #: admin/partials/tabs/content-tab-general.php:154
 msgid "Usage limit"
 msgstr ""
 
 #. translators: 1: number of orders the rule has been used on, 2: the rule's usage limit.
-#: admin/class-dmfwc-admin.php:2143
+#: admin/class-dmfwc-admin.php:2149
 #: admin/partials/tabs/content-tab-discounts-rows.php:125
 #, php-format
 msgid "Used %1$s of %2$s"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:2203
+#: admin/class-dmfwc-admin.php:2209
 msgid "This condition is not available (is the add-on that provides it active?), so the rule will not apply."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:2214
+#: admin/class-dmfwc-admin.php:2220
 msgid "Nothing picked, so this row is ignored."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:2227
+#: admin/class-dmfwc-admin.php:2233
 msgid "Not checked here: this one depends on the cart or the shopper."
 msgstr ""
 
 #. translators: %s: product name.
-#: admin/class-dmfwc-admin.php:2270
+#: admin/class-dmfwc-admin.php:2276
 #, php-format
 msgid "This rule picks up %s."
 msgstr ""
 
 #. translators: %s: product name.
-#: admin/class-dmfwc-admin.php:2272
+#: admin/class-dmfwc-admin.php:2278
 #, php-format
 msgid "This rule does not pick up %s."
 msgstr ""
 
 #. translators: %d: number of conditions that were not checked.
-#: admin/class-dmfwc-admin.php:2279
+#: admin/class-dmfwc-admin.php:2285
 #, php-format
 msgid "%d condition can only be answered by a real cart, so it was left out of this result."
 msgid_plural "%d conditions can only be answered by a real cart, so they were left out of this result."
 msgstr[0] ""
 msgstr[1] ""
 
-#: admin/class-dmfwc-admin.php:2325
-#: admin/class-dmfwc-admin.php:2726
+#: admin/class-dmfwc-admin.php:2331
+#: admin/class-dmfwc-admin.php:2812
 #: admin/partials/panels/order-discounts-metabox.php:20
 #: admin/partials/tabs/content-tab-dashboard.php:18
 #: admin/partials/tabs/content-tab-discounts-content.php:101
@@ -733,8 +738,8 @@ msgstr[1] ""
 msgid "Active"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:2326
-#: admin/class-dmfwc-admin.php:2727
+#: admin/class-dmfwc-admin.php:2332
+#: admin/class-dmfwc-admin.php:2813
 #: admin/partials/panels/order-discounts-metabox.php:21
 #: admin/partials/tabs/content-tab-dashboard.php:19
 #: admin/partials/tabs/content-tab-discounts-content.php:102
@@ -742,8 +747,8 @@ msgstr ""
 msgid "Scheduled"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:2327
-#: admin/class-dmfwc-admin.php:2728
+#: admin/class-dmfwc-admin.php:2333
+#: admin/class-dmfwc-admin.php:2814
 #: admin/partials/panels/order-discounts-metabox.php:22
 #: admin/partials/tabs/content-tab-dashboard.php:20
 #: admin/partials/tabs/content-tab-discounts-content.php:103
@@ -751,8 +756,8 @@ msgstr ""
 msgid "Expired"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:2328
-#: admin/class-dmfwc-admin.php:2729
+#: admin/class-dmfwc-admin.php:2334
+#: admin/class-dmfwc-admin.php:2815
 #: admin/partials/panels/order-discounts-metabox.php:23
 #: admin/partials/tabs/content-tab-dashboard.php:21
 #: admin/partials/tabs/content-tab-discounts-content.php:104
@@ -760,7 +765,7 @@ msgstr ""
 msgid "Inactive"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:2360
+#: admin/class-dmfwc-admin.php:2366
 #: admin/partials/tabs/content-tab-dashboard.php:232
 #: admin/partials/tabs/content-tab-dashboard.php:248
 #: admin/partials/tabs/content-tab-discounts-content.php:186
@@ -768,545 +773,570 @@ msgstr ""
 msgid "Status"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:2363
+#: admin/class-dmfwc-admin.php:2369
 msgid "A rule that is not active is skipped at the shop."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:2376
+#: admin/class-dmfwc-admin.php:2382
 msgid "Action target"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:2379
+#: admin/class-dmfwc-admin.php:2385
 msgid "The conditions can pass, but the products this rule discounts do not include this one."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:2386
+#: admin/class-dmfwc-admin.php:2392
 #: admin/partials/panels/on-sale-products.php:12
 #: admin/partials/tabs/content-tab-general.php:183
 msgid "Products already on sale"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:2389
+#: admin/class-dmfwc-admin.php:2395
 msgid "This rule skips products that already have a sale price."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:2397
+#: admin/class-dmfwc-admin.php:2403
 msgid "(no title)"
 msgstr ""
 
 #. translators: 1: product name, 2: number of rules that pick it up, 3: number of rules.
-#: admin/class-dmfwc-admin.php:2408
+#: admin/class-dmfwc-admin.php:2414
 #, php-format
 msgid "%1$s: %2$d of %3$d rules pick it up."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:2415
+#: admin/class-dmfwc-admin.php:2421
 msgid "Only the first 200 rules were checked."
 msgstr ""
 
+#: admin/class-dmfwc-admin.php:2448
+msgid "Discount Master - rules for this product"
+msgstr ""
+
+#: admin/class-dmfwc-admin.php:2482
+msgid "No rule applies."
+msgstr ""
+
+#: admin/class-dmfwc-admin.php:2490
+msgid "(if the cart conditions pass)"
+msgstr ""
+
+#: admin/class-dmfwc-admin.php:2503
+msgid "Checked against the saved product. Save your changes to refresh."
+msgstr ""
+
 #. translators: %s is the original discount title.
-#: admin/class-dmfwc-admin.php:2473
+#: admin/class-dmfwc-admin.php:2559
 #, php-format
 msgid "%s (copy)"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:2498
+#: admin/class-dmfwc-admin.php:2584
 msgid "Discount duplicated successfully."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:2608
+#: admin/class-dmfwc-admin.php:2694
 msgid "Please select discounts to delete."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:2626
+#: admin/class-dmfwc-admin.php:2712
 msgid "Discounts deleted successfully."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:2639
+#: admin/class-dmfwc-admin.php:2725
 msgid "Please select discounts to activate."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:2657
+#: admin/class-dmfwc-admin.php:2743
 msgid "Discounts activated successfully."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:2670
+#: admin/class-dmfwc-admin.php:2756
 msgid "Please select discounts to deactivate."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:2688
+#: admin/class-dmfwc-admin.php:2774
 msgid "Discounts deactivated successfully."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:2824
+#: admin/class-dmfwc-admin.php:2910
 msgid "Please enter settings."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:2844
+#: admin/class-dmfwc-admin.php:2930
 #: admin/partials/panels/savings-cache.php:25
 msgid "Refresh interval"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:2845
+#: admin/class-dmfwc-admin.php:2931
 #: admin/partials/panels/on-sale-products.php:25
 msgid "Default for all discounts"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:2846
+#: admin/class-dmfwc-admin.php:2932
 #: admin/partials/panels/attribution.php:26
 msgid "Attribution model"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:2847
+#: admin/class-dmfwc-admin.php:2933
 #: admin/partials/panels/attribution.php:42
 msgid "Attribution window"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:2848
+#: admin/class-dmfwc-admin.php:2934
 #: admin/partials/panels/product-catalog-feed.php:54
 msgid "Write the discounted price into"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:2926
+#: admin/class-dmfwc-admin.php:3018
 msgid "Settings saved successfully."
 msgstr ""
 
 #. translators: %s: name of the setting.
-#: admin/class-dmfwc-admin.php:2943
+#: admin/class-dmfwc-admin.php:3084
 #, php-format
-msgid "\"%s\" was left unchanged: that value is not one of its options."
+msgid "\"%s\" was left unchanged: that value does not fit this setting."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:3057
+#: admin/class-dmfwc-admin.php:3198
 msgid "You do not have permission to export discounts."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:3193
+#: admin/class-dmfwc-admin.php:3334
 msgid "Please select a file to import."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:3205
+#: admin/class-dmfwc-admin.php:3346
 msgid "Filesystem access denied."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:3219
+#: admin/class-dmfwc-admin.php:3360
 msgid "Error reading file contents."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:3225
+#: admin/class-dmfwc-admin.php:3381
 msgid "The selected file contains no discounts."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:3303
+#: admin/class-dmfwc-admin.php:3385
+msgid "The CSV text holds too many discounts."
+msgstr ""
+
+#: admin/class-dmfwc-admin.php:3467
 msgid "Discounts imported successfully."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:3317
-#: admin/class-dmfwc-admin.php:3323
+#: admin/class-dmfwc-admin.php:3481
+#: admin/class-dmfwc-admin.php:3487
 msgid "Invalid discount ID."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:3404
+#: admin/class-dmfwc-admin.php:3568
 msgid "Please select discounts to update menu order."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:3425
+#: admin/class-dmfwc-admin.php:3589
 msgid "Discounts menu order updated successfully."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:3461
+#: admin/class-dmfwc-admin.php:3625
 msgid "# Results"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:3494
+#: admin/class-dmfwc-admin.php:3658
 msgid "Go to page"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:3577
+#: admin/class-dmfwc-admin.php:3742
 msgid "Discount Master is sending its own discounted price as the price in these feeds, so they carry no sale price at all."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:3579
+#: admin/class-dmfwc-admin.php:3744
 msgid "Discount Master is replacing the sale price in these feeds with its own discounted price. The regular price is left as it is."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:3586
-#: admin/class-dmfwc-admin.php:3645
+#: admin/class-dmfwc-admin.php:3751
+#: admin/class-dmfwc-admin.php:3810
 msgid "Change this setting"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:3617
+#: admin/class-dmfwc-admin.php:3782
 msgid "Product Catalog Feed prices its feeds through WooCommerce Dynamic Pricing & Discounts, which is active on this site, so Discount Master sent no prices to the last feed it generated. Using both would put a price in your feeds that is discounted twice over and that no shopper is ever charged. Deactivate one of the two plugins to decide which one prices your feeds. This notice clears itself the next time a feed is generated without it."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:3643
+#: admin/class-dmfwc-admin.php:3808
 msgid "Discount Master is replacing the sale price and the current price in these feeds with its own discounted price. The regular price is left as it is, so a feed that does not map a Sale Price attribute will not change."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:3677
+#: admin/class-dmfwc-admin.php:3842
 msgid "The Discount Master price attributes could not read the product being exported the last time a feed was generated, so they fell back to the price the feed had already worked out. Product Feed Manager has most likely changed, and this plugin needs an update to follow it. Any feed using a Sale Price attribute is unaffected. This notice clears itself the next time the attributes resolve."
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:3693
+#: admin/class-dmfwc-admin.php:3858
 msgid "⚡ Upgrade to Pro"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:3779
+#: admin/class-dmfwc-admin.php:3952
 msgid "Saved"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:3780
+#: admin/class-dmfwc-admin.php:3953
 msgid "Saved (incl. tax)"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:3877
+#: admin/class-dmfwc-admin.php:4050
+#: admin/class-dmfwc-admin.php:4140
 #: admin/partials/tabs/content-tab-display.php:146
-#: includes/class-dmfwc-helper.php:2066
-#: public/class-dmfwc-public.php:1148
+#: includes/class-dmfwc-helper.php:2117
+#: public/class-dmfwc-public.php:1239
 #: public/partials/bulk-table.php:13
 msgid "Discount"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:3898
+#: admin/class-dmfwc-admin.php:4071
 msgid "Discount:"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:3947
+#: admin/class-dmfwc-admin.php:4120
 msgid "Discount Master - applied discounts"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:4190
+#: admin/class-dmfwc-admin.php:4182
+msgid "No discount"
+msgstr ""
+
+#: admin/class-dmfwc-admin.php:4429
 msgid "Any condition may match"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:4191
+#: admin/class-dmfwc-admin.php:4430
 msgid "All conditions must match"
 msgstr ""
 
 #. translators: 1: number of items in a bundle, 2: formatted bundle price.
-#: admin/class-dmfwc-admin.php:4273
-#: includes/class-dmfwc-helper.php:354
+#: admin/class-dmfwc-admin.php:4512
+#: includes/class-dmfwc-helper.php:376
 #, php-format
 msgid "Any %1$s for %2$s"
 msgstr ""
 
 #. translators: %s: number of items that must be bought.
 #. translators: %s: number of items the customer must buy.
-#: admin/class-dmfwc-admin.php:4280
-#: includes/class-dmfwc-helper.php:363
+#: admin/class-dmfwc-admin.php:4519
+#: includes/class-dmfwc-helper.php:385
 #, php-format
 msgid "Buy %s, get 1 free"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:4333
+#: admin/class-dmfwc-admin.php:4572
 msgid "variations counted together"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:4334
+#: admin/class-dmfwc-admin.php:4573
 msgid "mix and match"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:4348
+#: admin/class-dmfwc-admin.php:4587
 msgid "All shipping methods"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:4394
-#: admin/partials/tabs/content-tab-actions.php:242
+#: admin/class-dmfwc-admin.php:4633
+#: admin/partials/tabs/content-tab-actions.php:258
 msgid "All products"
 msgstr ""
 
 #. translators: %s: comma-separated product category names.
-#: admin/class-dmfwc-admin.php:4401
+#: admin/class-dmfwc-admin.php:4640
 #, php-format
 msgid "Categories: %s"
 msgstr ""
 
 #. translators: %s: comma-separated product tag names.
-#: admin/class-dmfwc-admin.php:4408
+#: admin/class-dmfwc-admin.php:4647
 #, php-format
 msgid "Tags: %s"
 msgstr ""
 
 #. translators: %s: comma-separated product names.
-#: admin/class-dmfwc-admin.php:4414
+#: admin/class-dmfwc-admin.php:4653
 #, php-format
 msgid "Products: %s"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:4493
+#: admin/class-dmfwc-admin.php:4732
 #: admin/partials/tabs/content-tab-conditions.php:269
 msgid "Guest (logged out)"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:4494
+#: admin/class-dmfwc-admin.php:4733
 #: admin/partials/tabs/content-tab-conditions.php:268
 msgid "Logged in"
 msgstr ""
 
 #. translators: 1: start time, 2: end time, both in 24 hour format such as 09:00 and 17:00.
-#: admin/class-dmfwc-admin.php:4577
+#: admin/class-dmfwc-admin.php:4816
 #, php-format
 msgid "%1$s to %2$s"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:4591
+#: admin/class-dmfwc-admin.php:4830
 msgid "any of"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:4592
+#: admin/class-dmfwc-admin.php:4831
 msgid "all of"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:4600
+#: admin/class-dmfwc-admin.php:4839
 #: admin/partials/tabs/content-tab-conditions.php:240
 msgid "Exclude"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:4601
+#: admin/class-dmfwc-admin.php:4840
 #: admin/partials/tabs/content-tab-conditions.php:239
 msgid "Include"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:4714
+#: admin/class-dmfwc-admin.php:4953
 msgid "excl. tax"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:4715
+#: admin/class-dmfwc-admin.php:4954
 msgid "incl. tax"
 msgstr ""
 
 #. translators: %d: ID of an entity that no longer exists.
-#: admin/class-dmfwc-admin.php:4752
+#: admin/class-dmfwc-admin.php:4991
 #, php-format
 msgid "#%d (deleted)"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:4814
+#: admin/class-dmfwc-admin.php:5053
 msgid "Set a fixed product price"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:4815
-#: admin/partials/tabs/content-tab-actions.php:87
-#: includes/class-dmfwc-helper.php:328
+#: admin/class-dmfwc-admin.php:5054
+#: admin/partials/tabs/content-tab-actions.php:103
+#: includes/class-dmfwc-helper.php:350
 msgid "Percentage off product price"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:4816
-#: admin/partials/tabs/content-tab-actions.php:90
-#: includes/class-dmfwc-helper.php:326
+#: admin/class-dmfwc-admin.php:5055
+#: admin/partials/tabs/content-tab-actions.php:106
+#: includes/class-dmfwc-helper.php:348
 msgid "Fixed amount off product price"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:4817
-#: admin/partials/tabs/content-tab-actions.php:96
-#: includes/class-dmfwc-helper.php:418
+#: admin/class-dmfwc-admin.php:5056
+#: admin/partials/tabs/content-tab-actions.php:112
+#: includes/class-dmfwc-helper.php:440
 msgid "Product tiered discount"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:4818
-#: admin/partials/tabs/content-tab-actions.php:100
-#: includes/class-dmfwc-helper.php:352
+#: admin/class-dmfwc-admin.php:5057
+#: admin/partials/tabs/content-tab-actions.php:116
+#: includes/class-dmfwc-helper.php:374
 msgid "Bundle price (any N for a fixed price)"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:4819
-#: admin/partials/tabs/content-tab-actions.php:109
-#: includes/class-dmfwc-helper.php:332
+#: admin/class-dmfwc-admin.php:5058
+#: admin/partials/tabs/content-tab-actions.php:125
+#: includes/class-dmfwc-helper.php:354
 msgid "Percentage off cart subtotal"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:4820
-#: admin/partials/tabs/content-tab-actions.php:112
-#: includes/class-dmfwc-helper.php:330
+#: admin/class-dmfwc-admin.php:5059
+#: admin/partials/tabs/content-tab-actions.php:128
+#: includes/class-dmfwc-helper.php:352
 msgid "Fixed amount off cart subtotal"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:4821
-#: admin/partials/tabs/content-tab-actions.php:115
-#: includes/class-dmfwc-helper.php:336
+#: admin/class-dmfwc-admin.php:5060
+#: admin/partials/tabs/content-tab-actions.php:131
+#: includes/class-dmfwc-helper.php:358
 msgid "Percentage off cart total"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:4822
-#: admin/partials/tabs/content-tab-actions.php:118
-#: includes/class-dmfwc-helper.php:334
+#: admin/class-dmfwc-admin.php:5061
+#: admin/partials/tabs/content-tab-actions.php:134
+#: includes/class-dmfwc-helper.php:356
 msgid "Fixed amount off cart total"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:4823
-#: admin/partials/tabs/content-tab-actions.php:126
-#: includes/class-dmfwc-helper.php:348
+#: admin/class-dmfwc-admin.php:5062
+#: admin/partials/tabs/content-tab-actions.php:142
+#: includes/class-dmfwc-helper.php:370
 msgid "Buy X get 1 at % off (BOGO)"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:4824
-#: admin/partials/tabs/content-tab-actions.php:129
-#: includes/class-dmfwc-helper.php:391
+#: admin/class-dmfwc-admin.php:5063
+#: admin/partials/tabs/content-tab-actions.php:145
+#: includes/class-dmfwc-helper.php:413
 msgid "Tiered: Buy X get 1 at % or fixed amount off (BOGO)"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:4825
-#: admin/partials/tabs/content-tab-actions.php:133
-#: includes/class-dmfwc-helper.php:361
+#: admin/class-dmfwc-admin.php:5064
+#: admin/partials/tabs/content-tab-actions.php:149
+#: includes/class-dmfwc-helper.php:383
 msgid "Buy X get 1 free (BOGO)"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:4826
-#: admin/partials/tabs/content-tab-actions.php:137
+#: admin/class-dmfwc-admin.php:5065
+#: admin/partials/tabs/content-tab-actions.php:153
 msgid "Buy X get Y at % off (mix and match)"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:4827
-#: admin/partials/tabs/content-tab-actions.php:146
-#: includes/class-dmfwc-helper.php:342
-#: includes/class-dmfwc-helper.php:2029
+#: admin/class-dmfwc-admin.php:5066
+#: admin/partials/tabs/content-tab-actions.php:162
+#: includes/class-dmfwc-helper.php:364
+#: includes/class-dmfwc-helper.php:2080
 msgid "Free shipping"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:4828
-#: admin/partials/tabs/content-tab-actions.php:149
-#: includes/class-dmfwc-helper.php:344
+#: admin/class-dmfwc-admin.php:5067
+#: admin/partials/tabs/content-tab-actions.php:165
+#: includes/class-dmfwc-helper.php:366
 msgid "Flat shipping rate"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:4829
-#: admin/partials/tabs/content-tab-actions.php:152
-#: includes/class-dmfwc-helper.php:340
+#: admin/class-dmfwc-admin.php:5068
+#: admin/partials/tabs/content-tab-actions.php:168
+#: includes/class-dmfwc-helper.php:362
 msgid "Percentage off shipping cost"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:4830
-#: admin/partials/tabs/content-tab-actions.php:156
-#: includes/class-dmfwc-helper.php:338
+#: admin/class-dmfwc-admin.php:5069
+#: admin/partials/tabs/content-tab-actions.php:172
+#: includes/class-dmfwc-helper.php:360
 msgid "Fixed amount off shipping cost"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:4840
+#: admin/class-dmfwc-admin.php:5079
 #: admin/partials/tabs/content-tab-conditions.php:65
 msgid "Select products"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:4841
-#: admin/partials/tabs/content-tab-actions.php:244
-#: admin/partials/tabs/content-tab-actions.php:257
+#: admin/class-dmfwc-admin.php:5080
+#: admin/partials/tabs/content-tab-actions.php:260
+#: admin/partials/tabs/content-tab-actions.php:273
 #: admin/partials/tabs/content-tab-conditions.php:68
 #: admin/partials/tabs/content-tab-conditions.php:299
 msgid "Product categories"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:4842
-#: admin/partials/tabs/content-tab-actions.php:245
-#: admin/partials/tabs/content-tab-actions.php:275
+#: admin/class-dmfwc-admin.php:5081
+#: admin/partials/tabs/content-tab-actions.php:261
+#: admin/partials/tabs/content-tab-actions.php:291
 #: admin/partials/tabs/content-tab-conditions.php:71
 #: admin/partials/tabs/content-tab-conditions.php:317
 msgid "Product tags"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:4843
+#: admin/class-dmfwc-admin.php:5082
 #: admin/partials/tabs/content-tab-conditions.php:74
 msgid "Product attributes"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:4844
+#: admin/class-dmfwc-admin.php:5083
 #: admin/partials/tabs/content-tab-conditions.php:91
 msgid "Cart subtotal"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:4845
+#: admin/class-dmfwc-admin.php:5084
 #: admin/partials/tabs/content-tab-conditions.php:94
 msgid "Cart total"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:4846
+#: admin/class-dmfwc-admin.php:5085
 #: admin/partials/tabs/content-tab-conditions.php:97
 msgid "Cart item quantity"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:4847
+#: admin/class-dmfwc-admin.php:5086
 #: admin/partials/tabs/content-tab-conditions.php:100
 msgid "Number of distinct products in cart"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:4848
+#: admin/class-dmfwc-admin.php:5087
 msgid "Campaign parameter"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:4849
+#: admin/class-dmfwc-admin.php:5088
 #: admin/partials/tabs/content-tab-conditions.php:111
 msgid "Landing page URL"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:4850
+#: admin/class-dmfwc-admin.php:5089
 #: admin/partials/tabs/content-tab-conditions.php:114
 msgid "Visited a page"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:4851
+#: admin/class-dmfwc-admin.php:5090
 #: admin/partials/tabs/content-tab-conditions.php:117
 msgid "Referring site"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:4852
+#: admin/class-dmfwc-admin.php:5091
 #: admin/partials/tabs/content-tab-conditions.php:125
 msgid "Select users"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:4853
+#: admin/class-dmfwc-admin.php:5092
 #: admin/partials/tabs/content-tab-conditions.php:129
 msgid "User roles"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:4854
+#: admin/class-dmfwc-admin.php:5093
 #: admin/partials/tabs/content-tab-conditions.php:133
 msgid "User login status"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:4855
+#: admin/class-dmfwc-admin.php:5094
 #: admin/partials/tabs/content-tab-conditions.php:149
 msgid "Total orders made"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:4856
+#: admin/class-dmfwc-admin.php:5095
 #: admin/partials/tabs/content-tab-conditions.php:153
 msgid "Total spent"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:4857
+#: admin/class-dmfwc-admin.php:5096
 #: admin/partials/tabs/content-tab-conditions.php:157
 msgid "First purchase"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:4858
+#: admin/class-dmfwc-admin.php:5097
 #: admin/partials/tabs/content-tab-conditions.php:161
 msgid "Purchased products"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:4859
+#: admin/class-dmfwc-admin.php:5098
 #: admin/partials/tabs/content-tab-conditions.php:178
 msgid "Coupon applied in cart"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:4860
+#: admin/class-dmfwc-admin.php:5099
 #: admin/partials/tabs/content-tab-conditions.php:182
 msgid "Coupon not applied in cart"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:4861
+#: admin/class-dmfwc-admin.php:5100
 #: admin/partials/tabs/content-tab-conditions.php:191
 msgid "Payment gateway(s) selected"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:4862
+#: admin/class-dmfwc-admin.php:5101
 #: admin/partials/tabs/content-tab-conditions.php:200
 msgid "Shipping method(s) selected"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:4863
+#: admin/class-dmfwc-admin.php:5102
 #: admin/partials/tabs/content-tab-conditions.php:218
 msgid "Day of the week"
 msgstr ""
 
-#: admin/class-dmfwc-admin.php:4864
+#: admin/class-dmfwc-admin.php:5103
 #: admin/partials/tabs/content-tab-conditions.php:222
 msgid "Time of day"
 msgstr ""
@@ -1463,7 +1493,7 @@ msgstr ""
 #: admin/partials/panels/omnibus.php:42
 #: admin/partials/panels/you-saved.php:42
 #: admin/partials/tabs/content-tab-display.php:169
-#: includes/class-dmfwc-helper.php:740
+#: includes/class-dmfwc-helper.php:762
 msgid "Custom text"
 msgstr ""
 
@@ -1691,9 +1721,61 @@ msgstr ""
 msgid "Lower values keep the numbers fresher but query the orders table more often."
 msgstr ""
 
+#: admin/partials/panels/use-with-claude.php:32
+msgid "Use with Claude"
+msgstr ""
+
+#: admin/partials/panels/use-with-claude.php:33
+msgid "Discount Master shares its main actions with AI assistants through the WordPress Abilities API: list, create, update, turn on or off, duplicate and delete rules, read and change settings, and export or import rules as CSV."
+msgstr ""
+
+#: admin/partials/panels/use-with-claude.php:43
+msgid "This needs WordPress 6.9 or later. Update WordPress to use Discount Master with Claude."
+msgstr ""
+
+#: admin/partials/panels/use-with-claude.php:47
+msgid "To connect this site to Claude:"
+msgstr ""
+
+#. translators: 1: link to the AI Engine plugin, 2: link to the WordPress MCP Adapter.
+#: admin/partials/panels/use-with-claude.php:54
+#, php-format
+msgid "Install a connector plugin, such as %1$s or the %2$s."
+msgstr ""
+
+#: admin/partials/panels/use-with-claude.php:55
+msgid "AI Engine"
+msgstr ""
+
+#: admin/partials/panels/use-with-claude.php:56
+msgid "WordPress MCP Adapter"
+msgstr ""
+
+#: admin/partials/panels/use-with-claude.php:62
+msgid "Activate it and turn on its MCP server, following its own instructions."
+msgstr ""
+
+#: admin/partials/panels/use-with-claude.php:63
+msgid "In Claude, add the MCP server address shown by the connector plugin as a custom connector."
+msgstr ""
+
+#: admin/partials/panels/use-with-claude.php:66
+msgid "Your site must be reachable on public HTTPS. A local or password-protected site will not work. The connector acts as the user it signs in with, who must be an Administrator, so Claude can do anything these abilities allow."
+msgstr ""
+
+#. translators: %s: name of the connector plugin, such as AI Engine.
+#: admin/partials/panels/use-with-claude.php:74
+#, php-format
+msgid "Connector plugin found: %s"
+msgstr ""
+
+#: admin/partials/panels/use-with-claude.php:80
+msgid "No connector plugin found."
+msgstr ""
+
 #: admin/partials/panels/you-saved.php:28
-#: public/class-dmfwc-public.php:1817
-#: public/class-dmfwc-public.php:3087
+#: public/class-dmfwc-public.php:1908
+#: public/class-dmfwc-public.php:3230
 #: public/partials/you-saved.php:9
 msgid "You saved"
 msgstr ""
@@ -1742,230 +1824,238 @@ msgstr ""
 msgid "The lowest price this rule may leave an item at. Applies to product actions only. Leave empty for no limit."
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:81
+#: admin/partials/tabs/content-tab-actions.php:72
+msgid "Max units discounted"
+msgstr ""
+
+#: admin/partials/tabs/content-tab-actions.php:76
+msgid "How many units of each product in the cart get the discount. The rest stay at full price. Applies to percentage, fixed, set price and tiered product actions. Leave empty for no limit."
+msgstr ""
+
+#: admin/partials/tabs/content-tab-actions.php:97
 #: admin/partials/tabs/content-tab-dashboard.php:231
 #: admin/partials/tabs/content-tab-dashboard.php:245
 #: admin/partials/tabs/content-tab-discounts-rows.php:83
 msgid "Discount action"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:84
+#: admin/partials/tabs/content-tab-actions.php:100
 #: admin/partials/tabs/content-tab-conditions.php:513
 #: admin/partials/tabs/content-tab-tools.php:131
 msgid "Product"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:93
+#: admin/partials/tabs/content-tab-actions.php:109
 msgid "Set product price to a fixed amount"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:106
+#: admin/partials/tabs/content-tab-actions.php:122
 #: admin/partials/tabs/content-tab-conditions.php:88
 msgid "Cart"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:123
+#: admin/partials/tabs/content-tab-actions.php:139
 msgid "Buy X Get Y"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:143
+#: admin/partials/tabs/content-tab-actions.php:159
 msgid "Shipping"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:162
+#: admin/partials/tabs/content-tab-actions.php:178
 #: admin/partials/tabs/content-tab-conditions.php:175
 msgid "Coupons"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:165
+#: admin/partials/tabs/content-tab-actions.php:181
 msgid "Apply coupon(s)"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:171
+#: admin/partials/tabs/content-tab-actions.php:187
 msgid "Free gift(s)"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:174
+#: admin/partials/tabs/content-tab-actions.php:190
 msgid "Give free gift(s)"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:180
+#: admin/partials/tabs/content-tab-actions.php:196
 msgid "Select the action to apply"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:205
+#: admin/partials/tabs/content-tab-actions.php:221
 msgid "Buy quantity"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:209
+#: admin/partials/tabs/content-tab-actions.php:225
 msgid "Number of items the customer must buy to trigger the BOGO discount."
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:218
+#: admin/partials/tabs/content-tab-actions.php:234
 #: admin/partials/tabs/content-tab-conditions.php:197
 msgid "Shipping methods"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:230
+#: admin/partials/tabs/content-tab-actions.php:246
 msgid "Apply discount to any of the selected shipping methods."
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:240
+#: admin/partials/tabs/content-tab-actions.php:256
 msgid "Target"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:243
+#: admin/partials/tabs/content-tab-actions.php:259
 msgid "Specific products"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:248
+#: admin/partials/tabs/content-tab-actions.php:264
 msgid "What this action discounts. Categories and tags cover every product in them, including ones added later."
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:265
+#: admin/partials/tabs/content-tab-actions.php:281
 msgid "Apply discount to any product in the selected categories."
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:283
+#: admin/partials/tabs/content-tab-actions.php:299
 msgid "Apply discount to any product carrying the selected tags."
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:293
+#: admin/partials/tabs/content-tab-actions.php:309
 #: admin/partials/tabs/content-tab-conditions.php:62
 #: admin/partials/tabs/content-tab-conditions.php:281
 msgid "Products"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:301
+#: admin/partials/tabs/content-tab-actions.php:317
 msgid "Apply discount to any of the selected products."
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:312
+#: admin/partials/tabs/content-tab-actions.php:328
 msgid "Count quantities"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:314
+#: admin/partials/tabs/content-tab-actions.php:330
 msgid "Each cart item on its own"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:315
+#: admin/partials/tabs/content-tab-actions.php:331
 msgid "All variations of a product together"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:316
+#: admin/partials/tabs/content-tab-actions.php:332
 msgid "Everything this action covers together (mix and match)"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:319
+#: admin/partials/tabs/content-tab-actions.php:335
 msgid "Which quantity picks the tier. With mix and match, 2 shirts and 3 hats in the cart count as 5."
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:328
+#: admin/partials/tabs/content-tab-actions.php:344
 msgid "Units in a bundle"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:330
+#: admin/partials/tabs/content-tab-actions.php:346
 msgid "The cheapest units"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:331
+#: admin/partials/tabs/content-tab-actions.php:347
 msgid "The most expensive units"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:334
+#: admin/partials/tabs/content-tab-actions.php:350
 msgid "Which units go into a bundle when the products cost different amounts. The cheapest is safer for the shop, the most expensive gives a bigger saving."
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:342
+#: admin/partials/tabs/content-tab-actions.php:358
 msgid "Pricing Tiers"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:345
+#: admin/partials/tabs/content-tab-actions.php:361
 msgid "Add multiple quantity breakpoints. Each tier applies when the quantity meets the minimum. Example: Tier 1: Min Qty 1, 10% off | Tier 2: Min Qty 5, 20% off."
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:350
-#: admin/partials/tabs/content-tab-actions.php:363
+#: admin/partials/tabs/content-tab-actions.php:366
+#: admin/partials/tabs/content-tab-actions.php:379
 msgid "Min Qty"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:351
+#: admin/partials/tabs/content-tab-actions.php:367
 msgid "Type"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:352
-#: admin/partials/tabs/content-tab-actions.php:375
-#: admin/partials/tabs/content-tab-actions.php:425
+#: admin/partials/tabs/content-tab-actions.php:368
+#: admin/partials/tabs/content-tab-actions.php:391
+#: admin/partials/tabs/content-tab-actions.php:441
 msgid "Amount"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:366
+#: admin/partials/tabs/content-tab-actions.php:382
 msgid "Tier minimum quantity"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:369
-#: admin/partials/tabs/content-tab-actions.php:419
+#: admin/partials/tabs/content-tab-actions.php:385
+#: admin/partials/tabs/content-tab-actions.php:435
 msgid "Tier discount type"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:370
-#: admin/partials/tabs/content-tab-actions.php:420
+#: admin/partials/tabs/content-tab-actions.php:386
+#: admin/partials/tabs/content-tab-actions.php:436
 msgid "%"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:371
-#: admin/partials/tabs/content-tab-actions.php:421
+#: admin/partials/tabs/content-tab-actions.php:387
+#: admin/partials/tabs/content-tab-actions.php:437
 msgid "Fixed"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:379
-#: admin/partials/tabs/content-tab-actions.php:430
+#: admin/partials/tabs/content-tab-actions.php:395
+#: admin/partials/tabs/content-tab-actions.php:446
 msgid "Tier discount amount"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:382
-#: admin/partials/tabs/content-tab-actions.php:434
+#: admin/partials/tabs/content-tab-actions.php:398
+#: admin/partials/tabs/content-tab-actions.php:450
 msgid "Remove tier"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:391
-#: admin/partials/tabs/content-tab-actions.php:443
+#: admin/partials/tabs/content-tab-actions.php:407
+#: admin/partials/tabs/content-tab-actions.php:459
 msgid "+ Add Tier"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:398
+#: admin/partials/tabs/content-tab-actions.php:414
 msgid "BOGO Tiers"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:401
+#: admin/partials/tabs/content-tab-actions.php:417
 msgid "Add escalating tiers, e.g. Buy 2 get 1 at 10% off, Buy 3 get 1 at 20% off. Each tier can take a percentage or a fixed amount off, so \"Buy 3 get 1 at 5 off\" works too. The highest tier the cart qualifies for is applied, and the top tier acts as \"or more\"."
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:409
+#: admin/partials/tabs/content-tab-actions.php:425
 msgid "Buy"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:412
+#: admin/partials/tabs/content-tab-actions.php:428
 msgid "Qty"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:415
+#: admin/partials/tabs/content-tab-actions.php:431
 msgid "Tier buy quantity"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:416
+#: admin/partials/tabs/content-tab-actions.php:432
 msgid "get 1 at"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:482
+#: admin/partials/tabs/content-tab-actions.php:498
 #: admin/partials/tabs/content-tab-conditions.php:482
 #: admin/partials/tabs/content-tab-display.php:222
 msgid "Previous"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-actions.php:486
+#: admin/partials/tabs/content-tab-actions.php:502
 #: admin/partials/tabs/content-tab-conditions.php:486
-#: admin/partials/tabs/content-tab-general.php:239
+#: admin/partials/tabs/content-tab-general.php:249
 msgid "Next"
 msgstr ""
 
@@ -2530,7 +2620,7 @@ msgid "Basics"
 msgstr ""
 
 #: admin/partials/tabs/content-tab-general.php:63
-#: includes/class-dmfwc-helper.php:738
+#: includes/class-dmfwc-helper.php:760
 msgid "Discount title"
 msgstr ""
 
@@ -2539,7 +2629,7 @@ msgid "Enter discount title"
 msgstr ""
 
 #: admin/partials/tabs/content-tab-general.php:89
-#: includes/class-dmfwc-helper.php:739
+#: includes/class-dmfwc-helper.php:761
 msgid "Discount description"
 msgstr ""
 
@@ -2612,22 +2702,30 @@ msgid "Stop processing other rules after this one applies"
 msgstr ""
 
 #: admin/partials/tabs/content-tab-general.php:210
-msgid "Block coupon codes while this rule applies"
+msgid "Include subcategories"
 msgstr ""
 
 #: admin/partials/tabs/content-tab-general.php:211
-msgid "When checked, shoppers cannot add a coupon code while this discount applies, and a coupon already in the cart is removed."
+msgid "When checked, a category picked in this rule's conditions or discount targets also covers the products in its subcategories. Off by default: only the categories you pick are used."
+msgstr ""
+
+#: admin/partials/tabs/content-tab-general.php:220
+msgid "Block coupon codes while this rule applies"
 msgstr ""
 
 #: admin/partials/tabs/content-tab-general.php:221
+msgid "When checked, shoppers cannot add a coupon code while this discount applies, and a coupon already in the cart is removed."
+msgstr ""
+
+#: admin/partials/tabs/content-tab-general.php:231
 msgid "Internal notes"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-general.php:222
+#: admin/partials/tabs/content-tab-general.php:232
 msgid "Admin-only notes about this discount rule…"
 msgstr ""
 
-#: admin/partials/tabs/content-tab-general.php:226
+#: admin/partials/tabs/content-tab-general.php:236
 msgid "Not shown to customers."
 msgstr ""
 
@@ -2848,6 +2946,174 @@ msgstr ""
 msgid "Discount Master for WooCommerce requires WooCommerce to be installed and activated."
 msgstr ""
 
+#: includes/class-dmfwc-abilities.php:67
+msgid "Manage Discount Master discount rules and settings."
+msgstr ""
+
+#: includes/class-dmfwc-abilities.php:87
+msgid "The rule id."
+msgstr ""
+
+#: includes/class-dmfwc-abilities.php:99
+msgid "The rule ids."
+msgstr ""
+
+#: includes/class-dmfwc-abilities.php:104
+msgid "The rule fields, named as the editor form names them. Run get-rule on an existing rule to see the shape. The actions and conditions fields are objects keyed by row number: row 0 is the editor's blank template, so real rows start at key 1."
+msgstr ""
+
+#: includes/class-dmfwc-abilities.php:108
+msgid "List discount rules"
+msgstr ""
+
+#: includes/class-dmfwc-abilities.php:109
+msgid "Lists the discount rules with their status and dates, optionally only one status."
+msgstr ""
+
+#: includes/class-dmfwc-abilities.php:124
+msgid "Get a discount rule"
+msgstr ""
+
+#: includes/class-dmfwc-abilities.php:125
+msgid "Returns one rule in the shape create-rule and update-rule accept."
+msgstr ""
+
+#: includes/class-dmfwc-abilities.php:131
+msgid "Create a discount rule"
+msgstr ""
+
+#: includes/class-dmfwc-abilities.php:132
+msgid "Creates a rule, checked like a save in the editor. The rule starts disabled unless dmfwc_discount_activated is \"1\"."
+msgstr ""
+
+#: includes/class-dmfwc-abilities.php:150
+msgid "Update a discount rule"
+msgstr ""
+
+#: includes/class-dmfwc-abilities.php:151
+msgid "Replaces only the fields sent. A field holding rows (actions, conditions, tiers) is replaced as a whole."
+msgstr ""
+
+#: includes/class-dmfwc-abilities.php:171
+msgid "Activate discount rules"
+msgstr ""
+
+#: includes/class-dmfwc-abilities.php:172
+msgid "Switches the given rules on."
+msgstr ""
+
+#: includes/class-dmfwc-abilities.php:182
+msgid "Deactivate discount rules"
+msgstr ""
+
+#: includes/class-dmfwc-abilities.php:183
+msgid "Switches the given rules off."
+msgstr ""
+
+#: includes/class-dmfwc-abilities.php:193
+msgid "Duplicate a discount rule"
+msgstr ""
+
+#: includes/class-dmfwc-abilities.php:194
+msgid "Creates a disabled copy of a rule."
+msgstr ""
+
+#: includes/class-dmfwc-abilities.php:203
+msgid "Delete discount rules"
+msgstr ""
+
+#: includes/class-dmfwc-abilities.php:204
+msgid "Permanently deletes the given rules."
+msgstr ""
+
+#: includes/class-dmfwc-abilities.php:214
+msgid "Get Discount Master settings"
+msgstr ""
+
+#: includes/class-dmfwc-abilities.php:215
+msgid "Returns every setting name and its current value."
+msgstr ""
+
+#: includes/class-dmfwc-abilities.php:221
+msgid "Update Discount Master settings"
+msgstr ""
+
+#: includes/class-dmfwc-abilities.php:222
+msgid "Changes settings from an object of name and value, checked like a save on the Settings screen. Switches take \"1\" or \"0\"."
+msgstr ""
+
+#: includes/class-dmfwc-abilities.php:241
+msgid "Export discount rules as CSV"
+msgstr ""
+
+#: includes/class-dmfwc-abilities.php:242
+msgid "Returns every rule as CSV text, the same format the Tools tab exports. No file is written."
+msgstr ""
+
+#: includes/class-dmfwc-abilities.php:248
+msgid "Import discount rules from CSV"
+msgstr ""
+
+#: includes/class-dmfwc-abilities.php:249
+msgid "Creates a rule for every record of CSV text written by export-rules (up to 500). Imported rules start switched off. Existing rules are not touched. No file is written."
+msgstr ""
+
+#: includes/class-dmfwc-abilities.php:256
+msgid "The CSV text."
+msgstr ""
+
+#: includes/class-dmfwc-abilities.php:312
+msgid "Unknown status."
+msgstr ""
+
+#: includes/class-dmfwc-abilities.php:387
+msgid "The rule was not saved."
+msgstr ""
+
+#: includes/class-dmfwc-abilities.php:505
+msgid "Pass the settings as an object of name and value."
+msgstr ""
+
+#. translators: %s: setting name.
+#: includes/class-dmfwc-abilities.php:511
+#, php-format
+msgid "%s is not a Discount Master setting."
+msgstr ""
+
+#. translators: %s: setting name.
+#: includes/class-dmfwc-abilities.php:516
+#, php-format
+msgid "The value of %s must be text, a number, true or false."
+msgstr ""
+
+#: includes/class-dmfwc-abilities.php:549
+msgid "Pass the CSV text."
+msgstr ""
+
+#: includes/class-dmfwc-abilities.php:553
+msgid "The CSV text is too large."
+msgstr ""
+
+#: includes/class-dmfwc-abilities.php:560
+msgid "The text is not a Discount Master export."
+msgstr ""
+
+#. translators: %s: the id that was sent.
+#: includes/class-dmfwc-abilities.php:631
+#, php-format
+msgid "%s is not a discount rule."
+msgstr ""
+
+#: includes/class-dmfwc-abilities.php:670
+msgid "Pass the rule fields as an object in data."
+msgstr ""
+
+#. translators: %s: a JSON example, do not translate it.
+#: includes/class-dmfwc-abilities.php:694
+#, php-format
+msgid "The actions and conditions fields must keep the editor layout: an object keyed by row number where key 0 is the blank template row and the first real row is key 1, for example %s. Run get-rule on an existing rule to see it."
+msgstr ""
+
 #: includes/class-dmfwc-attribution.php:174
 msgid "First touch - credit the source the visitor originally arrived from"
 msgstr ""
@@ -2928,26 +3194,26 @@ msgstr ""
 msgid "Customer-facing descriptions of the cart level rules applied to the cart, as plain text."
 msgstr ""
 
-#: includes/class-dmfwc-helper.php:429
+#: includes/class-dmfwc-helper.php:451
 msgid "No actions"
 msgstr ""
 
 #. translators: %s: number of discounts.
-#: includes/class-dmfwc-helper.php:494
+#: includes/class-dmfwc-helper.php:516
 #, php-format
 msgid "%s active discount ends within the next 7 days."
 msgid_plural "%s active discounts end within the next 7 days."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/class-dmfwc-helper.php:498
-#: includes/class-dmfwc-helper.php:511
-#: includes/class-dmfwc-helper.php:524
+#: includes/class-dmfwc-helper.php:520
+#: includes/class-dmfwc-helper.php:533
+#: includes/class-dmfwc-helper.php:546
 msgid "View discounts"
 msgstr ""
 
 #. translators: %s: number of discounts.
-#: includes/class-dmfwc-helper.php:507
+#: includes/class-dmfwc-helper.php:529
 #, php-format
 msgid "%s discount has ended but is still switched on."
 msgid_plural "%s discounts have ended but are still switched on."
@@ -2955,198 +3221,198 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of discounts.
-#: includes/class-dmfwc-helper.php:520
+#: includes/class-dmfwc-helper.php:542
 #, php-format
 msgid "%s active discount has not been used on any order in over 30 days."
 msgid_plural "%s active discounts have not been used on any order in over 30 days."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/class-dmfwc-helper.php:700
+#: includes/class-dmfwc-helper.php:722
 msgid "15 minutes"
 msgstr ""
 
-#: includes/class-dmfwc-helper.php:701
+#: includes/class-dmfwc-helper.php:723
 msgid "30 minutes"
 msgstr ""
 
-#: includes/class-dmfwc-helper.php:702
+#: includes/class-dmfwc-helper.php:724
 msgid "1 hour"
 msgstr ""
 
-#: includes/class-dmfwc-helper.php:703
+#: includes/class-dmfwc-helper.php:725
 msgid "3 hours"
 msgstr ""
 
-#: includes/class-dmfwc-helper.php:704
+#: includes/class-dmfwc-helper.php:726
 msgid "6 hours"
 msgstr ""
 
-#: includes/class-dmfwc-helper.php:705
+#: includes/class-dmfwc-helper.php:727
 msgid "12 hours"
 msgstr ""
 
-#: includes/class-dmfwc-helper.php:706
+#: includes/class-dmfwc-helper.php:728
 msgid "24 hours"
 msgstr ""
 
-#: includes/class-dmfwc-helper.php:719
+#: includes/class-dmfwc-helper.php:741
 msgid "Use global setting"
 msgstr ""
 
-#: includes/class-dmfwc-helper.php:720
+#: includes/class-dmfwc-helper.php:742
 msgid "Include products already on sale"
 msgstr ""
 
-#: includes/class-dmfwc-helper.php:721
+#: includes/class-dmfwc-helper.php:743
 msgid "Exclude products already on sale"
 msgstr ""
 
-#: includes/class-dmfwc-helper.php:737
+#: includes/class-dmfwc-helper.php:759
 msgid "Discount action, e.g. \"10% off\""
 msgstr ""
 
-#: includes/class-dmfwc-helper.php:1230
+#: includes/class-dmfwc-helper.php:1252
 msgid "Contains"
 msgstr ""
 
-#: includes/class-dmfwc-helper.php:1231
+#: includes/class-dmfwc-helper.php:1253
 msgid "Does not contain"
 msgstr ""
 
-#: includes/class-dmfwc-helper.php:1232
+#: includes/class-dmfwc-helper.php:1254
 msgid "Is exactly"
 msgstr ""
 
-#: includes/class-dmfwc-helper.php:1233
+#: includes/class-dmfwc-helper.php:1255
 msgid "Is not"
 msgstr ""
 
-#: includes/class-dmfwc-helper.php:1234
+#: includes/class-dmfwc-helper.php:1256
 msgid "Starts with"
 msgstr ""
 
-#: includes/class-dmfwc-helper.php:1235
+#: includes/class-dmfwc-helper.php:1257
 msgid "Ends with"
 msgstr ""
 
-#: includes/class-dmfwc-helper.php:1236
+#: includes/class-dmfwc-helper.php:1258
 msgid "Is one of (comma separated)"
 msgstr ""
 
-#: includes/class-dmfwc-helper.php:1237
+#: includes/class-dmfwc-helper.php:1259
 msgid "Is none of (comma separated)"
 msgstr ""
 
-#: includes/class-dmfwc-helper.php:1238
+#: includes/class-dmfwc-helper.php:1260
 msgid "Matches regex"
 msgstr ""
 
-#: includes/class-dmfwc-helper.php:1239
+#: includes/class-dmfwc-helper.php:1261
 msgid "Does not match regex"
 msgstr ""
 
-#: includes/class-dmfwc-helper.php:1240
+#: includes/class-dmfwc-helper.php:1262
 msgid "Has any value"
 msgstr ""
 
-#: includes/class-dmfwc-helper.php:1241
+#: includes/class-dmfwc-helper.php:1263
 msgid "Has no value"
 msgstr ""
 
 #. translators: %s: formatted money amount.
-#: includes/class-dmfwc-helper.php:1905
+#: includes/class-dmfwc-helper.php:1956
 #, php-format
 msgid "Now %s"
 msgstr ""
 
 #. translators: 1: number of items in a bundle, 2: formatted bundle price.
-#: includes/class-dmfwc-helper.php:1913
+#: includes/class-dmfwc-helper.php:1964
 #, php-format
 msgid "Any %1$d for %2$s"
 msgstr ""
 
 #. translators: %s: percentage amount.
 #. translators: %s: discount percentage amount
-#: includes/class-dmfwc-helper.php:1922
-#: public/class-dmfwc-public.php:3372
+#: includes/class-dmfwc-helper.php:1973
+#: public/class-dmfwc-public.php:3530
 #, php-format
 msgid "%s%% off"
 msgstr ""
 
-#: includes/class-dmfwc-helper.php:1931
-#: public/class-dmfwc-public.php:3375
+#: includes/class-dmfwc-helper.php:1982
+#: public/class-dmfwc-public.php:3533
 msgid "off"
 msgstr ""
 
 #. translators: 1: minimum quantity, 2: percentage amount.
-#: includes/class-dmfwc-helper.php:1943
+#: includes/class-dmfwc-helper.php:1994
 #, php-format
 msgid "Tiered: buy %1$d+ for %2$s%% off"
 msgstr ""
 
 #. translators: 1: minimum quantity, 2: formatted money amount.
-#: includes/class-dmfwc-helper.php:1946
+#: includes/class-dmfwc-helper.php:1997
 #, php-format
 msgid "Tiered: buy %1$d+ for %2$s off"
 msgstr ""
 
 #. translators: 1: trigger quantity, 2: formatted money amount.
-#: includes/class-dmfwc-helper.php:1965
+#: includes/class-dmfwc-helper.php:2016
 #, php-format
 msgid "Buy %1$d, get 1 at %2$s off"
 msgstr ""
 
 #. translators: %d: trigger quantity.
 #. translators: %d: minimum buy quantity to trigger the free item
-#: includes/class-dmfwc-helper.php:1974
-#: includes/class-dmfwc-helper.php:1994
-#: includes/class-dmfwc-helper.php:2011
-#: public/class-dmfwc-public.php:3425
-#: public/class-dmfwc-public.php:3472
+#: includes/class-dmfwc-helper.php:2025
+#: includes/class-dmfwc-helper.php:2045
+#: includes/class-dmfwc-helper.php:2062
+#: public/class-dmfwc-public.php:3583
+#: public/class-dmfwc-public.php:3630
 #, php-format
 msgid "Buy %d, get 1 free"
 msgstr ""
 
 #. translators: 1: trigger quantity, 2: percentage amount.
-#: includes/class-dmfwc-helper.php:1977
-#: includes/class-dmfwc-helper.php:1997
+#: includes/class-dmfwc-helper.php:2028
+#: includes/class-dmfwc-helper.php:2048
 #, php-format
 msgid "Buy %1$d, get 1 at %2$s%% off"
 msgstr ""
 
 #. translators: %s: percentage amount.
-#: includes/class-dmfwc-helper.php:2018
+#: includes/class-dmfwc-helper.php:2069
 #, php-format
 msgid "%s%% off subtotal"
 msgstr ""
 
 #. translators: %s: formatted money amount.
-#: includes/class-dmfwc-helper.php:2021
+#: includes/class-dmfwc-helper.php:2072
 #, php-format
 msgid "%s off subtotal"
 msgstr ""
 
 #. translators: %s: percentage amount.
-#: includes/class-dmfwc-helper.php:2024
+#: includes/class-dmfwc-helper.php:2075
 #, php-format
 msgid "%s%% off total"
 msgstr ""
 
 #. translators: %s: formatted money amount.
-#: includes/class-dmfwc-helper.php:2027
+#: includes/class-dmfwc-helper.php:2078
 #, php-format
 msgid "%s off total"
 msgstr ""
 
 #. translators: %s: formatted money amount.
-#: includes/class-dmfwc-helper.php:2032
+#: includes/class-dmfwc-helper.php:2083
 #, php-format
 msgid "Shipping for %s"
 msgstr ""
 
 #. translators: {amount} is replaced with the amount left to spend, for example "Spend $20.00 more to get a discount." Keep {amount} as is.
-#: includes/class-dmfwc-helper.php:2141
+#: includes/class-dmfwc-helper.php:2192
 msgid "Spend {amount} more to get a discount."
 msgstr ""
 
@@ -3203,42 +3469,42 @@ msgstr ""
 msgid "A discount in your cart can no longer be used, so your total has changed. Please check the new total and place your order again."
 msgstr ""
 
-#: public/class-dmfwc-public.php:714
+#: public/class-dmfwc-public.php:745
 msgid "Coupon codes cannot be combined with the discount already applied to your cart."
 msgstr ""
 
 #. translators: 1: coupon code, 2: why the coupon was refused.
-#: public/class-dmfwc-public.php:750
+#: public/class-dmfwc-public.php:840
 #, php-format
 msgid "The \"%1$s\" coupon has been removed from your cart: %2$s"
 msgstr ""
 
 #. translators: %s: the store's tax label, e.g. VAT.
-#: public/class-dmfwc-public.php:1299
+#: public/class-dmfwc-public.php:1390
 #, php-format
 msgid "excl. %s"
 msgstr ""
 
 #. translators: %s: the store's tax label, e.g. VAT.
-#: public/class-dmfwc-public.php:1303
+#: public/class-dmfwc-public.php:1394
 #, php-format
 msgid "incl. %s"
 msgstr ""
 
 #. translators: 1: buy quantity, 2: formatted money amount
-#: public/class-dmfwc-public.php:3419
+#: public/class-dmfwc-public.php:3577
 #, php-format
 msgid "Buy %1$d get 1 at %2$s off"
 msgstr ""
 
 #. translators: 1: buy quantity, 2: discount percentage amount
-#: public/class-dmfwc-public.php:3429
-#: public/class-dmfwc-public.php:3476
+#: public/class-dmfwc-public.php:3587
+#: public/class-dmfwc-public.php:3634
 #, php-format
 msgid "Buy %1$d get 1 at %2$s%% off"
 msgstr ""
 
-#: public/class-dmfwc-public.php:3503
+#: public/class-dmfwc-public.php:3661
 msgid "Regular price"
 msgstr ""
 

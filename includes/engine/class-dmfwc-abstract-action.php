@@ -46,6 +46,13 @@ abstract class DMFWC_Abstract_Action implements DMFWC_Action_Type {
 	const KEY_CATEGORY = 'cat:';
 
 	/**
+	 * Entry key prefix for a category that also covers its subcategories (the rule's opt-in).
+	 *
+	 * @var string
+	 */
+	const KEY_CATEGORY_TREE = 'catsub:';
+
+	/**
 	 * Prefix of a stored entry key that holds a product tag term ID.
 	 */
 	const KEY_TAG = 'tag:';
@@ -145,7 +152,9 @@ abstract class DMFWC_Abstract_Action implements DMFWC_Action_Type {
 		}
 
 		if ( self::TARGET_CATEGORIES === $target_type ) {
-			return $this->read_term_keys( '_discount_actions_product_categories', self::KEY_CATEGORY, $key, $form_data, $slug );
+			$prefix = empty( $form_data[ $slug . '_discount_include_subcategories' ] ) ? self::KEY_CATEGORY : self::KEY_CATEGORY_TREE;
+
+			return $this->read_term_keys( '_discount_actions_product_categories', $prefix, $key, $form_data, $slug );
 		}
 
 		if ( self::TARGET_TAGS === $target_type ) {
@@ -264,18 +273,28 @@ abstract class DMFWC_Abstract_Action implements DMFWC_Action_Type {
 			return null;
 		}
 
-		foreach ( $action_data as $entry_key => $entry ) {
-			$taxonomy = self::key_taxonomy( $entry_key );
+		foreach ( [ false, true ] as $with_parents ) {
+			foreach ( $action_data as $entry_key => $entry ) {
+				$taxonomy = self::key_taxonomy( $entry_key );
 
-			if ( '' === $taxonomy ) {
-				continue;
-			}
+				if ( '' === $taxonomy ) {
+					continue;
+				}
 
-			$parts   = explode( ':', (string) $entry_key, 2 );
-			$term_id = absint( $parts[1] ?? 0 );
+				$parts   = explode( ':', (string) $entry_key, 2 );
+				$term_id = absint( $parts[1] ?? 0 );
 
-			if ( 0 !== $term_id && has_term( $term_id, $taxonomy, $product_id ) ) {
-				return $entry;
+				if ( 0 === $term_id ) {
+					continue;
+				}
+
+				if ( ! $with_parents && has_term( $term_id, $taxonomy, $product_id ) ) {
+					return $entry;
+				}
+
+				if ( $with_parents && 0 === strpos( (string) $entry_key, self::KEY_CATEGORY_TREE ) && DMFWC_Helper::product_has_term( $term_id, $taxonomy, $product_id ) ) {
+					return $entry;
+				}
 			}
 		}
 
@@ -294,7 +313,7 @@ abstract class DMFWC_Abstract_Action implements DMFWC_Action_Type {
 			return '';
 		}
 
-		if ( 0 === strpos( $entry_key, self::KEY_CATEGORY ) ) {
+		if ( 0 === strpos( $entry_key, self::KEY_CATEGORY ) || 0 === strpos( $entry_key, self::KEY_CATEGORY_TREE ) ) {
 			return 'product_cat';
 		}
 

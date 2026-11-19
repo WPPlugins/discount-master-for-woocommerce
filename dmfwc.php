@@ -6,7 +6,7 @@
  * registers the activation and deactivation functions, and defines a function
  * that starts the plugin.
  * @package           Discount Master for WooCommerce
- * @version           2.5.0
+ * @version           2.6.0
  * @author            PrecisionWP
  * @copyright         PrecisionWP
  * @license           GPL-2.0-or-later
@@ -15,7 +15,7 @@
  * Requires Plugins: woocommerce
  * Plugin URI: https://precisionwp.net/product/discount-master-for-woocommerce/
  * Description: WooCommerce dynamic pricing and discounts: bulk, tiered, BOGO, role-based, and scheduled - all in one plugin.
- * Version: 2.5.0
+ * Version: 2.6.0
  * Requires at least: 5.3
  * Requires PHP: 7.4
  * WC requires at least: 7.8

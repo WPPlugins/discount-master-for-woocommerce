@@ -27,7 +27,7 @@ class DMFWC {
 	 * @return void
 	 */
 	public function __construct() {
-		self::$DMFWC_PLUGIN_VERSION   = '2.5.0';
+		self::$DMFWC_PLUGIN_VERSION   = '2.6.0';
 		self::$DMFWC_PLUGIN_NAME      = 'Discounts Master for Woocommerce';
 		self::$DMFWC_PLUGIN_SLUG      = 'dmfwc';
 		self::$DMFWC_PLUGIN_SLUG_LONG = 'discount-master-for-woocommerce';
@@ -74,6 +74,9 @@ class DMFWC {
 		require_once DMFWC::$DMFWC_PLUGIN_DIR_PATH . 'includes/class-' . DMFWC::$DMFWC_PLUGIN_SLUG . '-omnibus.php';
 		require_once DMFWC::$DMFWC_PLUGIN_DIR_PATH . 'includes/class-' . DMFWC::$DMFWC_PLUGIN_SLUG . '-product-feed-integration.php';
 		require_once DMFWC::$DMFWC_PLUGIN_DIR_PATH . 'includes/class-' . DMFWC::$DMFWC_PLUGIN_SLUG . '-product-feed-manager-integration.php';
+		require_once DMFWC::$DMFWC_PLUGIN_DIR_PATH . 'includes/class-' . DMFWC::$DMFWC_PLUGIN_SLUG . '-abilities.php';
+
+		DMFWC_Abilities::init();
 
 		if( defined( 'WP_CLI' ) && WP_CLI ) {
 			require_once DMFWC::$DMFWC_PLUGIN_DIR_PATH . 'includes/class-' . DMFWC::$DMFWC_PLUGIN_SLUG . '-cli.php';
@@ -125,6 +128,7 @@ class DMFWC {
 		$this->loader->add_action( 'admin_notices', $DMFWC_Admin, 'product_catalog_feed_conflict_notice' );
 		$this->loader->add_action( 'admin_notices', $DMFWC_Admin, 'product_feed_manager_notice' );
 		$this->loader->add_action( 'admin_notices', $DMFWC_Admin, 'product_feed_manager_attribute_notice' );
+		$this->loader->add_action( 'add_meta_boxes', $DMFWC_Admin, 'add_product_rules_metabox', 10, 2 );
 		
 		$this->loader->add_filter( 'admin_body_class', $DMFWC_Admin, 'admin_body_class' );
 		$this->loader->add_filter( 'posts_where', $DMFWC_Admin, 'title_filter', 10, 2 );
@@ -137,6 +141,10 @@ class DMFWC {
 		$this->loader->add_filter( 'woocommerce_order_item_display_meta_value', $DMFWC_Admin, 'order_item_display_meta_value', 10, 3 );
 		$this->loader->add_filter( 'woocommerce_order_item_get_formatted_meta_data', $DMFWC_Admin, 'order_item_formatted_meta_data' );
 		$this->loader->add_action( 'add_meta_boxes', $DMFWC_Admin, 'add_order_discounts_metabox', 10, 2 );
+		$this->loader->add_filter( 'manage_edit-shop_order_columns', $DMFWC_Admin, 'add_order_saved_column', 20 );
+		$this->loader->add_filter( 'manage_woocommerce_page_wc-orders_columns', $DMFWC_Admin, 'add_order_saved_column', 20 );
+		$this->loader->add_action( 'manage_shop_order_posts_custom_column', $DMFWC_Admin, 'render_order_saved_column', 10, 2 );
+		$this->loader->add_action( 'manage_woocommerce_page_wc-orders_custom_column', $DMFWC_Admin, 'render_order_saved_column', 10, 2 );
 	}
 	
 	/**
@@ -155,6 +163,7 @@ class DMFWC {
 		$this->loader->add_action( 'woocommerce_cart_calculate_fees', $DMFWC_Public, 'cart_calculate_fees' );
 		$this->loader->add_action( 'woocommerce_after_calculate_totals', $DMFWC_Public, 'record_cart_discount_gross', 5 );
 		$this->loader->add_action( 'woocommerce_single_product_summary', $DMFWC_Public, 'render_bulk_table', 25 );
+		$this->loader->add_action( 'woocommerce_after_add_to_cart_form', $DMFWC_Public, 'render_bulk_table' );
 		$this->loader->add_shortcode( 'dmfwc_bulk_table', $DMFWC_Public, 'bulk_table_shortcode' );
 		$this->loader->add_filter( 'woocommerce_cart_totals_order_total_html', $DMFWC_Public, 'cart_totals_order_total_html' );
 		$this->loader->add_filter( 'woocommerce_cart_totals_fee_html', $DMFWC_Public, 'cart_totals_fee_html', 10, 2 );
@@ -184,6 +193,8 @@ class DMFWC {
 		$this->loader->add_filter( 'woocommerce_order_item_display_meta_key', $DMFWC_Public, 'order_item_display_meta_key', 10, 3 );
 		$this->loader->add_filter( 'woocommerce_display_item_meta', $DMFWC_Public, 'display_item_meta', 10, 3 );
 		$this->loader->add_filter( 'woocommerce_coupon_is_valid', $DMFWC_Public, 'block_coupons', 10, 3 );
+		$this->loader->add_filter( 'woocommerce_coupon_is_valid_for_product', $DMFWC_Public, 'exclude_discounted_lines', 10, 4 );
+		$this->loader->add_filter( 'woocommerce_coupon_is_valid_for_sale_items', $DMFWC_Public, 'exclude_discounted_cart', 10, 3 );
 		$this->loader->add_filter( 'woocommerce_coupon_error', $DMFWC_Public, 'blocked_coupon_removed_message', 10, 3 );
 
 		$DMFWC_Usage = new DMFWC_Usage();
