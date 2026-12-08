@@ -57,11 +57,11 @@ if( !empty( $discounts ) ) {
 				$start_date     = get_post_meta( $discount_id, DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_start_date', true );
 
 				if( !empty( $start_date ) ) {
-					echo esc_html( wp_date( $wp_date_format, strtotime( $start_date ) ) );
+					echo esc_html( DMFWC_Admin::format_schedule_date( (string) $start_date, $wp_date_format ) );
 					?>
                     <br>
 					<?php
-					echo esc_html( wp_date( $wp_time_format, strtotime( $start_date ) ) );
+					echo esc_html( DMFWC_Admin::format_schedule_date( (string) $start_date, $wp_time_format ) );
 				}
 				?>
             </td>
@@ -71,11 +71,11 @@ if( !empty( $discounts ) ) {
 				$end_date = get_post_meta( $discount_id, DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_end_date', true );
 
 				if( !empty( $end_date ) ) {
-					echo esc_html( wp_date( $wp_date_format, strtotime( $end_date ) ) );
+					echo esc_html( DMFWC_Admin::format_schedule_date( (string) $end_date, $wp_date_format ) );
 					?>
                     <br>
 					<?php
-					echo esc_html( wp_date( $wp_time_format, strtotime( $end_date ) ) );
+					echo esc_html( DMFWC_Admin::format_schedule_date( (string) $end_date, $wp_time_format ) );
 				}
 				?>
             </td>
@@ -118,11 +118,21 @@ if( !empty( $discounts ) ) {
 				$usage_limit = absint( $discount_meta[ DMFWC::$DMFWC_PLUGIN_SLUG . '_discount_usage_limit' ][0] ?? 0 );
 
 				if( $usage_limit > 0 ) {
+					$usage_count = DMFWC_Usage::get_usage_count( (int) $discount_id );
 					?>
 					<div class="pwp-t-desc dmfwc-usage-count">
+						<span class="dmfwc-usage-count-text">
 						<?php
 						/* translators: 1: number of orders the rule has been used on, 2: the rule's usage limit. */
-						echo esc_html( sprintf( __( 'Used %1$s of %2$s', 'discount-master-for-woocommerce' ), number_format_i18n( DMFWC_Usage::get_usage_count( (int) $discount_id ) ), number_format_i18n( $usage_limit ) ) );
+						echo esc_html( sprintf( __( 'Used %1$s of %2$s', 'discount-master-for-woocommerce' ), number_format_i18n( $usage_count ), number_format_i18n( $usage_limit ) ) );
+						?>
+						</span>
+						<?php
+						if( $usage_count > 0 ) {
+							?>
+							<button type="button" class="button-link dmfwc-reset-usage" data-post_id="<?php echo esc_attr( $discount_id ); ?>" aria-label="<?php echo esc_attr( sprintf( /* translators: %s: discount title */ __( 'Reset usage count: %s', 'discount-master-for-woocommerce' ), '' !== $discount->post_title ? $discount->post_title : '#' . $discount_id ) ); ?>"><?php esc_html_e( 'Reset', 'discount-master-for-woocommerce' ); ?></button>
+							<?php
+						}
 						?>
 					</div>
 					<?php

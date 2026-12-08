@@ -17,12 +17,30 @@ jQuery( document ).ready( function( $ ) {
 			// variation_id, at a moment of its own (after a click, a fetch, or on load for a preselected
 			// variation). So look at that field every 250 ms instead of guessing when it has changed.
 			let selector = 'form[data-wp-interactive="woocommerce/add-to-cart-with-options"]';
+			let startTimer = function() {
+				setInterval( function() {
+					$( selector ).each( function() {
+						DMFWCPublic.syncBlockVariation( $( this ) );
+					} );
+				}, 250 );
+			};
 
-			setInterval( function() {
-				$( selector ).each( function() {
-					DMFWCPublic.syncBlockVariation( $( this ) );
+			// Most pages have no such form: run the timer only once one is there, so shop, blog and
+			// home pages do not check every 250 ms for nothing. A form added after load starts it then.
+			if( 0 < $( selector ).length ) {
+				startTimer();
+			} else if( 'undefined' !== typeof MutationObserver && document.body ) {
+				let observer = new MutationObserver( function() {
+					if( 0 < $( selector ).length ) {
+						observer.disconnect();
+						startTimer();
+					}
 				} );
-			}, 250 );
+
+				observer.observe( document.body, { childList: true, subtree: true } );
+			} else {
+				startTimer();
+			}
 		},
 		/**
 		 * Follows the variation chosen in the Add to Cart with Options block by reading the form's
@@ -82,11 +100,25 @@ jQuery( document ).ready( function( $ ) {
 					return;
 				}
 
-				let elMatch = elBodies.filter( '[data-variation-id="' + variationId + '"]' );
+				let elMatch    = elBodies.filter( '[data-variation-id="' + variationId + '"]' );
+				let wasEmpty   = elWrap.hasClass( 'dmfwc-bulk-table-empty' );
+				let wasShowing = elBodies.filter( '.dmfwc-bulk-tiers-active' ).is( elMatch );
 
 				elBodies.removeClass( 'dmfwc-bulk-tiers-active' );
 				elMatch.addClass( 'dmfwc-bulk-tiers-active' );
 				elWrap.toggleClass( 'dmfwc-bulk-table-empty', 0 === elMatch.length );
+
+				// Screen readers do not read rows that only turn visible, so say what changed. The line is
+				// cleared first, so the same message twice in a row is still read out.
+				let elStatus = elWrap.next( '.dmfwc-bulk-table-status' );
+
+				if( 0 === elStatus.length || ( 0 === elMatch.length ? wasEmpty : wasShowing && ! wasEmpty ) ) {
+					return;
+				}
+				elStatus.text( '' );
+				setTimeout( function() {
+					elStatus.text( elStatus.attr( 0 === elMatch.length ? 'data-empty' : 'data-shown' ) || '' );
+				}, 100 );
 			} );
 		},
 		/**
@@ -120,6 +152,7 @@ jQuery( document ).ready( function( $ ) {
 				elBodies.removeClass( 'dmfwc-bulk-tiers-active' );
 				elBodies.filter( '.dmfwc-bulk-tiers-default' ).addClass( 'dmfwc-bulk-tiers-active' );
 				elWrap.removeClass( 'dmfwc-bulk-table-empty' );
+				elWrap.next( '.dmfwc-bulk-table-status' ).text( '' );
 			} );
 		},
 		updatedCheckout: function() {

@@ -52,6 +52,17 @@
 	};
 
 	/**
+	 * Whether a rule made the chosen shipping free or cheaper.
+	 *
+	 * @param {Object} savings The savings figures.
+	 *
+	 * @return {boolean} True when at least one package has a shipping saving.
+	 */
+	const hasShippingSavings = ( savings ) => {
+		return Array.isArray( savings.shipping_savings ) && savings.shipping_savings.length > 0;
+	};
+
+	/**
 	 * Whether there is anything worth drawing for the cart as it stands.
 	 *
 	 * @param {Object} savings The savings figures.
@@ -59,7 +70,7 @@
 	 * @return {boolean} True when at least one row has a value.
 	 */
 	const hasRows = ( savings ) => {
-		return savings.you_saved > 0 || savings.regular_subtotal > 0 || savings.regular_total > 0 || hasNotes( savings );
+		return savings.you_saved > 0 || savings.regular_subtotal > 0 || savings.regular_total > 0 || hasNotes( savings ) || hasShippingSavings( savings );
 	};
 
 	/**
@@ -80,6 +91,9 @@
 
 	/**
 	 * The rows themselves. Receives the cart and the extension data from the slot.
+	 *
+	 * The shipping savings come last, so they sit right above the shipping row that follows the
+	 * slot. The order summary shipping row has no slot or filter of its own.
 	 *
 	 * @param {Object} props            Props the slot passes down to its fills.
 	 * @param {Object} props.extensions Extension data published on the cart response.
@@ -135,6 +149,25 @@
 			) );
 		}
 
+		if ( hasShippingSavings( savings ) ) {
+			savings.shipping_savings.forEach( ( shipping, index ) => {
+				rows.push( createElement( TotalsItem, {
+					key: 'dmfwc-shipping-saving-' + index,
+					className: 'dmfwc-blocks-shipping-saving',
+					currency: currency,
+					label: shipping.name,
+					value: createElement(
+						Fragment,
+						null,
+						regularPrice( shipping.regular_price, currency ),
+						' ',
+						createElement( 'ins', null, formatPrice( shipping.price, currency ) )
+					),
+					description: shipping.rule ? createElement( 'small', { className: 'dmfwc-shipping-rule' }, shipping.rule ) : null,
+				} ) );
+			} );
+		}
+
 		return createElement( Fragment, null, rows );
 	};
 
@@ -173,10 +206,11 @@
 	 *
 	 * @param {Object} savings The savings figures.
 	 *
-	 * @return {boolean} True when there is an amount left to spend and a message to say it in.
+	 * @return {boolean} True when there is an amount left to spend, or items left to add, and a
+	 *                   message to say it in.
 	 */
 	const hasSpendMore = ( savings ) => {
-		return savings.spend_more_amount > 0 && !! savings.spend_more_text;
+		return ( savings.spend_more_amount > 0 || savings.spend_more_count > 0 ) && !! savings.spend_more_text;
 	};
 
 	/**
@@ -237,7 +271,11 @@
 			ExperimentalOrderMeta,
 			null,
 			createElement( SpendMoreNotice, {
-				message: savings.spend_more_text.split( '{amount}' ).join( amount ),
+				message: savings.spend_more_text
+					.split( '{amount}' )
+					.join( amount )
+					.split( '{count}' )
+					.join( String( savings.spend_more_count || 0 ) ),
 				after: isValidElement( after ) ? after : null,
 			} )
 		);

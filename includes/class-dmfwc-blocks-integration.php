@@ -134,8 +134,14 @@ class DMFWC_Blocks_Integration implements \Automattic\WooCommerce\Blocks\Integra
 				'context'     => [ 'view', 'edit' ],
 				'readonly'    => true,
 			],
+			'spend_more_count'  => [
+				'description' => __( 'Number of items left to add to get the nearest discount, when that offer is about items. 0 otherwise.', 'discount-master-for-woocommerce' ),
+				'type'        => 'integer',
+				'context'     => [ 'view', 'edit' ],
+				'readonly'    => true,
+			],
 			'spend_more_text'   => [
-				'description' => __( 'Spend more message, with {amount} where the amount goes. Empty when there is none.', 'discount-master-for-woocommerce' ),
+				'description' => __( 'Spend more message, with {amount} where the amount goes or {count} where the number of items goes. Empty when there is none.', 'discount-master-for-woocommerce' ),
 				'type'        => 'string',
 				'context'     => [ 'view', 'edit' ],
 				'readonly'    => true,
@@ -144,6 +150,21 @@ class DMFWC_Blocks_Integration implements \Automattic\WooCommerce\Blocks\Integra
 				'description' => __( 'Customer-facing descriptions of the cart level rules applied to the cart, as plain text.', 'discount-master-for-woocommerce' ),
 				'type'        => 'array',
 				'items'       => [ 'type' => 'string' ],
+				'context'     => [ 'view', 'edit' ],
+				'readonly'    => true,
+			],
+			'shipping_savings'  => [
+				'description' => __( 'Chosen shipping rates a rule made free or cheaper, with the cost before and after in the currency minor unit and the rule name.', 'discount-master-for-woocommerce' ),
+				'type'        => 'array',
+				'items'       => [
+					'type'       => 'object',
+					'properties' => [
+						'name'          => [ 'type' => 'string' ],
+						'regular_price' => [ 'type' => 'integer' ],
+						'price'         => [ 'type' => 'integer' ],
+						'rule'          => [ 'type' => 'string' ],
+					],
+				],
 				'context'     => [ 'view', 'edit' ],
 				'readonly'    => true,
 			],

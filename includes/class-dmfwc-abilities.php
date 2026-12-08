@@ -570,6 +570,7 @@ class DMFWC_Abilities {
 		}
 
 		delete_transient( DMFWC::$DMFWC_PLUGIN_SLUG . '_active_discounts' );
+		DMFWC_Helper::clear_shipping_rates_cache();
 
 		return [ 'ids' => $result['data']['ids'] ];
 	}

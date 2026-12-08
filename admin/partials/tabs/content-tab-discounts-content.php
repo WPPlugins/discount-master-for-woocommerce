@@ -167,9 +167,10 @@ if( !current_user_can( 'manage_woocommerce' ) ) {
                              data-deactivate_security="<?php echo esc_attr( wp_create_nonce( DMFWC::$DMFWC_PLUGIN_SLUG . '_ajax_deactivate_discounts' ) ); ?>"
                              data-menu_order_security="<?php echo esc_attr( wp_create_nonce( DMFWC::$DMFWC_PLUGIN_SLUG . '_ajax_menu_order_security' ) ); ?>"
                              data-duplicate_security="<?php echo esc_attr( wp_create_nonce( DMFWC::$DMFWC_PLUGIN_SLUG . '_ajax_duplicate_discount' ) ); ?>"
+                             data-reset_usage_security="<?php echo esc_attr( wp_create_nonce( DMFWC::$DMFWC_PLUGIN_SLUG . '_ajax_reset_rule_usage' ) ); ?>"
                              data-list_security="<?php echo esc_attr( wp_create_nonce( DMFWC::$DMFWC_PLUGIN_SLUG . '_ajax_list_discounts' ) ); ?>"
                              data-reorder_offset="<?php echo esc_attr( ( $paged - 1 ) * $per_page ); ?>"
-                             data-reorder_locked="<?php echo esc_attr( ( '' !== $search_term || '' !== $status_filter ) ? 1 : 0 ); ?>">
+                             data-reorder_filtered="<?php echo esc_attr( ( '' !== $search_term || '' !== $status_filter ) ? 1 : 0 ); ?>">
                             <table class="pwp-data-table">
                                 <thead>
                                 <tr>

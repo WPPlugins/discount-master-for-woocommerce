@@ -262,6 +262,36 @@ class DMFWC_Omnibus {
 	}
 
 	/**
+	 * Records a product's stable price when it is saved, so a change nobody views is not lost.
+	 *
+	 * Hooked to woocommerce_update_product and woocommerce_update_product_variation. A variable parent
+	 * or a grouped product has no price of its own; its variations are recorded by their own save.
+	 *
+	 * @param int $product_id The product or variation ID.
+	 *
+	 * @return void
+	 */
+	public static function record_on_save( $product_id ): void {
+		if( !self::is_active() ) {
+			return;
+		}
+
+		$product = wc_get_product( (int) $product_id );
+
+		if( !$product instanceof WC_Product || $product->is_type( [ 'variable', 'grouped' ] ) ) {
+			return;
+		}
+
+		$base = DMFWC_Catalog_Price::get_base_price( $product );
+
+		if( $base <= 0 ) {
+			return;
+		}
+
+		self::record( $product, DMFWC_Catalog_Price::get_stable_price( $product, $base ) ?? $base );
+	}
+
+	/**
 	 * Reads and cleans a product's stored history.
 	 *
 	 * @param int $product_id The product or variation ID.

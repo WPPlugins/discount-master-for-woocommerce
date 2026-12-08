@@ -24,6 +24,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 class DMFWC_Currency {
 
 	/**
+	 * Cart line products whose price the engine set, each with the price it set.
+	 *
+	 * @var SplObjectStorage|null
+	 */
+	private static $cart_prices = null;
+
+	/**
 	 * The exchange rate from the base currency to the visitor's currency.
 	 *
 	 * 1.0 on a single currency store. Read from the first multi currency plugin found, and
@@ -68,6 +75,64 @@ class DMFWC_Currency {
 		global $WOOCS; // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
 
 		return ! is_object( $WOOCS ) || ! isset( $WOOCS->is_multiple_allowed ) || ! empty( $WOOCS->is_multiple_allowed );
+	}
+
+	/**
+	 * Sets a cart line's discounted price and keeps WOOCS from converting it again.
+	 *
+	 * The engine works from prices already in the visitor's currency, so the price it sets is
+	 * final. WOOCS with multiple currencies allowed converts whatever the price getter returns,
+	 * so without this the cart subtotal and total were converted a second time.
+	 *
+	 * @param WC_Product $product The cart line's product.
+	 * @param float      $price   The discounted price, in the visitor's currency.
+	 *
+	 * @return void
+	 */
+	public static function set_cart_price( WC_Product $product, float $price ): void {
+		$product->set_price( $price );
+
+		if ( null === self::$cart_prices ) {
+			self::$cart_prices = new SplObjectStorage();
+		}
+
+		if ( false === has_filter( 'woocs_skip_conversion', [ __CLASS__, 'skip_woocs_conversion' ] ) ) {
+			add_filter( 'woocs_skip_conversion', [ __CLASS__, 'skip_woocs_conversion' ], 10, 3 );
+		}
+
+		self::$cart_prices[ $product ] = (float) $product->get_price( 'edit' );
+	}
+
+	/**
+	 * Tells WOOCS (1.5.5 and later) to leave a price set by set_cart_price() as it is.
+	 *
+	 * Only the price getter is skipped, and only while the product still holds the price the
+	 * engine set, so its regular and sale prices and any price set later are still converted.
+	 *
+	 * @param mixed $skip    Whether WOOCS should skip the conversion.
+	 * @param mixed $price   The price being converted.
+	 * @param mixed $product The product, when WOOCS passes one.
+	 *
+	 * @return bool
+	 */
+	public static function skip_woocs_conversion( $skip, $price, $product = null ): bool {
+		if ( $skip ) {
+			return true;
+		}
+
+		if ( ! $product instanceof WC_Product || null === self::$cart_prices || ! isset( self::$cart_prices[ $product ] ) ) {
+			return false;
+		}
+
+		global $wp_current_filter;
+		$stack  = (array) $wp_current_filter;
+		$parent = count( $stack ) >= 2 ? $stack[ count( $stack ) - 2 ] : '';
+
+		if ( ! in_array( $parent, [ 'woocommerce_product_get_price', 'woocommerce_product_variation_get_price' ], true ) ) {
+			return false;
+		}
+
+		return is_numeric( $price ) && abs( (float) $price - self::$cart_prices[ $product ] ) < 0.000001;
 	}
 
 	/**
@@ -124,7 +189,7 @@ class DMFWC_Currency {
 
 		$actions = $discount['actions'] ?? [];
 
-		foreach ( [ 'product-fixed', 'product-price' ] as $type ) {
+		foreach ( [ 'product-fixed', 'product-price', 'bundle-price' ] as $type ) {
 			foreach ( $actions[ $type ] ?? [] as $key => $entry ) {
 				if ( isset( $entry['amount'] ) ) {
 					$actions[ $type ][ $key ]['amount'] = (float) $entry['amount'] * $rate;

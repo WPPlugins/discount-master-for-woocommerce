@@ -186,7 +186,7 @@ if( !defined( 'ABSPATH' ) ) {
 					'name'          => 'discount_display_spend_more',
 					'wrapper_class' => 'col-xs-12 switch',
 					'label'         => __( 'Show a spend more message', 'discount-master-for-woocommerce' ),
-					'description'   => __( 'Tells customers in the cart and at checkout how much more to spend to get this discount. Needs a Cart subtotal condition set to > or >=.', 'discount-master-for-woocommerce' ),
+					'description'   => __( 'Tells customers in the cart and at checkout how much more to spend, or how many more items to add, to get this discount. Needs a Cart subtotal or Cart quantity condition set to > or >=.', 'discount-master-for-woocommerce' ),
 					'value'         => 0,
 				];
 
@@ -199,8 +199,8 @@ if( !defined( 'ABSPATH' ) ) {
 					'wrapper_class' => 'col-xs-12 dmfwc-switch-child dmfwc-spend-more-text-field',
 					'label'         => __( 'Spend more message', 'discount-master-for-woocommerce' ),
 					'placeholder'   => DMFWC_Helper::get_spend_more_default_text(),
-					/* translators: {amount} is a placeholder the shop types into the message. Keep it as is. */
-					'description'   => __( '{amount} is replaced with the amount left to spend. Leave empty to use the default wording.', 'discount-master-for-woocommerce' ),
+					/* translators: {amount} and {count} are placeholders the shop types into the message. Keep them as is. */
+					'description'   => __( '{amount} is replaced with the amount left to spend, {count} with the number of items left to add. Leave empty to use the default wording.', 'discount-master-for-woocommerce' ),
 				];
 
 				DMFWC_Admin::render_field( $args );

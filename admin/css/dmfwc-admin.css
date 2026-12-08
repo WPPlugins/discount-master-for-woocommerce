@@ -914,11 +914,6 @@
     text-align: center;
 }
 
-.dmfwc-admin-page .pwp-table-wrap.dmfwc-reorder-locked .btn-move {
-    opacity: 0.4;
-    cursor: not-allowed;
-}
-
 .dmfwc-admin-page .toggle-wrapper .toggle-list .toggle-item .header {
     display: flex;
     flex-direction: row;

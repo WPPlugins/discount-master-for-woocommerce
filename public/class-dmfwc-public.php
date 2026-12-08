@@ -25,6 +25,43 @@ class DMFWC_Public {
 	 * @var array
 	 */
 	private array $bulk_tables_printed = [];
+	
+	/**
+	 * Whether this request loads the public CSS and JS, decided once.
+	 *
+	 * @var bool|null
+	 */
+	private ?bool $load_assets = null;
+
+	/**
+	 * The cart or checkout page each referrer URL points to, so url_to_postid() runs once per URL.
+	 *
+	 * @var array
+	 */
+	private array $referer_pages = [];
+
+	/**
+	 * Paid options cost of each discounted cart line, keyed by the line's product object, added back
+	 * to its regular and sale price getters so the Cart block crosses out the price with the options.
+	 *
+	 * @var SplObjectStorage|null
+	 */
+	private ?SplObjectStorage $options_extras = null;
+
+	/**
+	 * True while apply_product_discount() runs, so a rule reads the catalog prices without the options.
+	 *
+	 * @var bool
+	 */
+	private bool $options_extras_paused = false;
+
+	/**
+	 * Discounted unit price and options cost of each cart line with paid options, keyed by cart item
+	 * key, from this request's first totals pass. Later passes put it back when an options plugin reset the price.
+	 *
+	 * @var array|null
+	 */
+	private ?array $options_line_prices = null;
 
 	/**
 	 * Returns the active discounts, loading them once per request on first use.
@@ -116,6 +153,10 @@ class DMFWC_Public {
 	 * @return void
 	 */
 	public function enqueue_styles() {
+		if( !$this->should_load_assets() ) {
+			return;
+		}
+		
 		$handle = DMFWC::$DMFWC_PLUGIN_SLUG . '-public';
 
 		wp_enqueue_style(
@@ -145,6 +186,49 @@ class DMFWC_Public {
 		}
 
 		wp_add_inline_style( $handle, ':root{' . $declarations . '}' );
+	}
+	
+	/**
+	 * Tells whether this page needs the public CSS and JS.
+	 * They are needed only while a rule is active and the page is a WooCommerce page (shop,
+	 * product, cart, checkout, account) or its content holds a WooCommerce block or one of the
+	 * WooCommerce or [dmfwc_bulk_table] shortcodes, or the page is built with Elementor, Divi,
+	 * Bricks or Beaver Builder, or the shopper's cart is not empty (header mini cart). The dmfwc_load_assets filter lets a theme or page builder switch
+	 * them on anywhere else. The attribution script is not covered by this:
+	 * it has its own check and must run on every page.
+	 * @return bool True when the public CSS and JS should load.
+	 */
+	private function should_load_assets(): bool {
+		if( null !== $this->load_assets ) {
+			return $this->load_assets;
+		}
+		
+		$load = false;
+		
+		if( function_exists( 'is_woocommerce' ) && !empty( $this->get_active_discounts() ) ) {
+			$load = is_woocommerce() || is_cart() || is_checkout() || is_account_page();
+
+				if( !$load && function_exists( 'WC' ) && WC()->cart && !WC()->cart->is_empty() ) {
+					$load = true;
+				}
+			
+			if( !$load && is_singular() ) {
+				$content = (string) get_post_field( 'post_content', get_queried_object_id() );
+				$load    = (bool) preg_match( '/wp:woocommerce\/|\[(add_to_cart|products|product|[a-z_]+_products|product_[a-z_]+|woocommerce_[a-z_]+|dmfwc_[a-z_]+)[\s\/\]]/', $content );
+				
+				$post_id = get_queried_object_id();
+				
+				$load = $load
+					|| 'builder' === get_post_meta( $post_id, '_elementor_edit_mode', true )
+					|| 'on' === get_post_meta( $post_id, '_et_pb_use_builder', true )
+					|| !empty( get_post_meta( $post_id, '_fl_builder_enabled', true ) )
+					|| !empty( get_post_meta( $post_id, '_bricks_page_content_2', true ) );
+			}
+		}
+		
+		$this->load_assets = (bool) apply_filters( 'dmfwc_load_assets', $load );
+		
+		return $this->load_assets;
 	}
 	
 	/**
@@ -179,16 +263,18 @@ class DMFWC_Public {
 	 * @return void
 	 */
 	public function enqueue_scripts() {
-		wp_enqueue_script(
-			DMFWC::$DMFWC_PLUGIN_SLUG . '-public',
-			plugin_dir_url( __FILE__ ) . 'js/dmfwc-public.js',
-			[ 'jquery' ],
-			$this->asset_version( 'js/dmfwc-public.js' ),
-			[
-				'strategy'  => 'defer',
-				'in_footer' => true,
-			]
-		);
+		if( $this->should_load_assets() ) {
+			wp_enqueue_script(
+				DMFWC::$DMFWC_PLUGIN_SLUG . '-public',
+				plugin_dir_url( __FILE__ ) . 'js/dmfwc-public.js',
+				[ 'jquery' ],
+				$this->asset_version( 'js/dmfwc-public.js' ),
+				[
+					'strategy'  => 'defer',
+					'in_footer' => true,
+				]
+			);
+		}
 
 		if( !DMFWC_Attribution::is_needed() ) {
 			return;
@@ -252,6 +338,7 @@ class DMFWC_Public {
 	 * @param WC_Cart $cart The WooCommerce cart object that contains cart items and related data.
 	 *
 	 * @return void Returns nothing if the function is executed in the admin area (unless in Ajax mode),
+	 *              if there is no shopper session (cron, WP-CLI, renewals, some REST calls),
 	 *              if active discounts are empty, or if the "woocommerce_before_calculate_totals"
 	 *              action has already been executed twice to prevent infinite loops.
 	 */
@@ -261,11 +348,19 @@ class DMFWC_Public {
 		}
 		
 		if( did_action( 'woocommerce_before_calculate_totals' ) >= 2 ) {
+			$this->reapply_options_line_prices( $cart );
+
 			return;
 		}
 
+		$this->options_line_prices = [];
+
 		foreach( array_keys( $cart->cart_contents ) as $cart_item_key ) {
 			unset( $cart->cart_contents[ $cart_item_key ]['dmfwc_applied_discounts'] );
+		}
+
+		if( null === WC()->session ) {
+			return;
 		}
 
 		$active_discounts = $this->get_active_discounts();
@@ -324,7 +419,7 @@ class DMFWC_Public {
 		if( empty( $cart_subtotal ) ) {
 			$cart_subtotal = 0;
 			
-			foreach( $cart->get_cart() as $ci ) {
+			foreach( DMFWC_Discount_Context::purchased_cart_items( $cart ) as $ci ) {
 				$cart_subtotal += $ci['data']->get_price() * $ci['quantity'];
 			}
 		}
@@ -334,7 +429,7 @@ class DMFWC_Public {
 		if( empty( $cart_total ) ) {
 			$cart_total = 0.0;
 			
-			foreach( $cart->get_cart() as $ci ) {
+			foreach( DMFWC_Discount_Context::purchased_cart_items( $cart ) as $ci ) {
 				$cart_total += (float) $ci['data']->get_price() * (int) $ci['quantity'];
 			}
 		}
@@ -470,7 +565,7 @@ class DMFWC_Public {
 
 		if( !empty( $dmfwc_public['spend_more'] ) ) {
 			usort( $dmfwc_public['spend_more'], static function( array $a, array $b ): int {
-				return $a['amount'] <=> $b['amount'];
+				return [ $a['count'] > 0, $a['count'], $a['amount'] ] <=> [ $b['count'] > 0, $b['count'], $b['amount'] ];
 			} );
 		}
 
@@ -478,26 +573,74 @@ class DMFWC_Public {
 		WC()->session->set( 'dmfwc_free_shipping_rules', $free_shipping_rules );
 		WC()->session->set( 'dmfwc_flat_shipping_rules', $flat_shipping_rules );
 		WC()->session->set( 'dmfwc_coupon_blockers', $coupon_blockers );
-		
+
 		WC()->session->set( 'dmfwc_public', $dmfwc_public );
+
+		foreach( $dmfwc_public['products'] as $cart_item_key => $line ) {
+			if( isset( $line['options_extra'], $line['discounted_price'] ) && (float) $line['options_extra'] > 0 ) {
+				$this->options_line_prices[ $cart_item_key ] = [
+					'price'         => (float) $line['discounted_price'],
+					'options_extra' => (float) $line['options_extra'],
+				];
+			}
+		}
 	}
 
 	/**
-	 * Works out how much more the customer has to spend for a rule to apply, when spending more is
-	 * all it takes.
+	 * Puts the first pass's discounted price back on cart lines with paid options.
 	 *
-	 * The targets come from the rule's Cart subtotal rows set to > or >=. Each target above the
-	 * current subtotal is tried from the nearest up, and the first one at which the rule's
+	 * Placing an order totals the cart several times in one request, and only the first pass
+	 * runs the rules. An options plugin that sets the line price again on every pass reset the
+	 * line to the full price, so the order was charged without the discount. Only lines this
+	 * request discounted and found an options cost on are touched, and only when the price moved.
+	 *
+	 * @param WC_Cart $cart The cart being totalled.
+	 *
+	 * @return void
+	 */
+	private function reapply_options_line_prices( WC_Cart $cart ): void {
+		if( empty( $this->options_line_prices ) ) {
+			return;
+		}
+
+		$decimals = wc_get_price_decimals();
+
+		foreach( $this->options_line_prices as $cart_item_key => $kept ) {
+			if( !isset( $cart->cart_contents[ $cart_item_key ]['data'] ) || !$cart->cart_contents[ $cart_item_key ]['data'] instanceof WC_Product ) {
+				continue;
+			}
+
+			$product = $cart->cart_contents[ $cart_item_key ]['data'];
+
+			if( wc_format_decimal( $product->get_price( 'edit' ), $decimals ) === wc_format_decimal( $kept['price'], $decimals ) ) {
+				continue;
+			}
+
+			DMFWC_Currency::set_cart_price( $product, $kept['price'] );
+			$this->keep_options_extra( $product, $kept['options_extra'] );
+		}
+	}
+
+	/**
+	 * Works out how much more the customer has to spend, or how many more items they have to add,
+	 * for a rule to apply, when that is all it takes.
+	 *
+	 * The amount targets come from the rule's Cart subtotal rows set to > or >=. Each target above
+	 * the current subtotal is tried from the nearest up, and the first one at which the rule's
 	 * conditions pass is the offer. Every other condition is checked as the cart stands, so a rule
 	 * that also needs more items, or has reached its usage limit, makes no offer.
+	 *
+	 * When no amount works, the rule's Cart quantity rows set to > or >= are tried the same way,
+	 * as a number of items to add, with the subtotal as it stands.
 	 *
 	 * @param array $discount      The rule, which did not apply to the cart.
 	 * @param float $cart_subtotal The subtotal the rule's conditions were checked against.
 	 * @param float $cart_total    The total the rule's conditions were checked against.
 	 *
-	 * @return array|null [ 'rule_id' => int, 'amount' => float, 'threshold' => float, 'text' => string ],
-	 *                    where text is the rule's own wording and may be empty. Null when spending
-	 *                    more would not make the rule apply.
+	 * @return array|null [ 'rule_id' => int, 'amount' => float, 'threshold' => float, 'text' => string, 'count' => int ],
+	 *                    where text is the rule's own wording and may be empty. An amount offer has
+	 *                    count 0; an item offer has the items to add in count, amount 0 and the item
+	 *                    target in threshold. Null when neither would make the rule apply.
 	 */
 	private function build_spend_more_offer( array $discount, float $cart_subtotal, float $cart_total ): ?array {
 		$decimals   = wc_get_price_decimals();
@@ -536,6 +679,51 @@ class DMFWC_Public {
 				'amount'    => $amount,
 				'threshold' => $threshold,
 				'text'      => (string) ( $discount['visibility']['spend_more_text'] ?? '' ),
+				'count'     => 0,
+			];
+		}
+
+		$cart_quantity = null;
+		$targets       = [];
+
+		foreach( DMFWC_Helper::get_condition_rows( $discount ) as $condition_row ) {
+			if( 'cart-quantity' !== $condition_row['type'] || !is_array( $condition_row['values'] ) ) {
+				continue;
+			}
+
+			$operator = (string) ( $condition_row['values']['operator'] ?? '' );
+			$value    = (float) ( $condition_row['values']['value'] ?? 0 );
+
+			if( 'greater_than' === $operator ) {
+				$target = (int) floor( $value ) + 1;
+			} elseif( 'greater_than_or_equal_to' === $operator ) {
+				$target = (int) ceil( $value );
+			} else {
+				continue;
+			}
+
+			if( null === $cart_quantity ) {
+				$cart_quantity = DMFWC_Condition_Cart_Quantity::count_items();
+			}
+
+			if( $target > $cart_quantity ) {
+				$targets[] = $target;
+			}
+		}
+
+		sort( $targets );
+
+		foreach( $targets as $target ) {
+			if( !$this->check_cart_discount_conditions( $discount, $cart_subtotal, $cart_total, $target ) ) {
+				continue;
+			}
+
+			return [
+				'rule_id'   => (int) $discount['id'],
+				'amount'    => 0.0,
+				'threshold' => (float) $target,
+				'text'      => (string) ( $discount['visibility']['spend_more_text'] ?? '' ),
+				'count'     => $target - $cart_quantity,
 			];
 		}
 
@@ -572,10 +760,20 @@ class DMFWC_Public {
 				continue;
 			}
 
-			$text = trim( (string) ( $offer['text'] ?? '' ) );
+			$text  = trim( (string) ( $offer['text'] ?? '' ) );
+			$count = (int) ( $offer['count'] ?? 0 );
 
-			$offer['text'] = ( '' === $text ) ? DMFWC_Helper::get_spend_more_default_text() : $text;
-			$offers[]      = $offer;
+			if( $count > 0 ) {
+				if( '' === $text || ( false !== strpos( $text, '{amount}' ) && false === strpos( $text, '{count}' ) ) ) {
+					$text = DMFWC_Helper::get_spend_more_count_default_text( $count );
+				}
+			} elseif( '' === $text || ( false !== strpos( $text, '{count}' ) && false === strpos( $text, '{amount}' ) ) ) {
+				$text = DMFWC_Helper::get_spend_more_default_text();
+			}
+
+			$offer['text']  = $text;
+			$offer['count'] = $count;
+			$offers[]       = $offer;
 		}
 
 		return $offers;
@@ -588,6 +786,51 @@ class DMFWC_Public {
 	 */
 	private function get_spend_more_offer(): ?array {
 		return $this->get_spend_more_offers()[0] ?? null;
+	}
+
+	/**
+	 * The amount a spend more offer names, as the cart shows prices.
+	 *
+	 * The rule adds up the cart at the prices as entered (WooCommerce resets its own subtotal
+	 * before before_calculate_totals runs), so the offer's amount is without tax in a shop that
+	 * enters prices without tax, and with tax in one that enters them with tax. The shopper adds
+	 * products by the price the cart shows, so the amount is scaled by the cart's shown subtotal over
+	 * that same sum. This also covers a VAT exempt customer and a customer taxed at another rate.
+	 * With items at different tax rates the factor is the cart's average. It is rounded up, so
+	 * adding the named amount always reaches the rule. The offer itself, and the rule check, stay
+	 * as they are. Public so the Pro product page message can name the same amount.
+	 *
+	 * @param array $offer A spend more offer, as get_spend_more_offers() returns it.
+	 *
+	 * @return float The amount to show.
+	 */
+	public function get_spend_more_display_amount( array $offer ): float {
+		$amount = (float) $offer['amount'];
+		$cart   = WC()->cart;
+
+		if( !$cart instanceof WC_Cart ) {
+			return $amount;
+		}
+
+		$entered = 0.0;
+
+		foreach( $cart->get_cart() as $cart_item ) {
+			$entered += (float) $cart_item['data']->get_price() * (float) $cart_item['quantity'];
+		}
+
+		$shown = (float) $cart->get_subtotal();
+
+		if( $cart->display_prices_including_tax() ) {
+			$shown += (float) $cart->get_subtotal_tax();
+		}
+
+		if( $amount <= 0.0 || $entered <= 0.0 || $shown <= 0.0 ) {
+			return $amount;
+		}
+
+		$unit = pow( 10, wc_get_price_decimals() );
+
+		return ceil( $amount * $shown / $entered * $unit - 1e-6 ) / $unit;
 	}
 
 	/**
@@ -605,7 +848,11 @@ class DMFWC_Public {
 			return;
 		}
 
-		$message = str_replace( '{amount}', wc_price( $offer['amount'] ), esc_html( $offer['text'] ) );
+		$message = str_replace(
+			[ '{amount}', '{count}' ],
+			[ wc_price( $this->get_spend_more_display_amount( $offer ) ), number_format_i18n( $offer['count'] ) ],
+			esc_html( $offer['text'] )
+		);
 
 		/**
 		 * Filters the spend more message above the classic cart and checkout.
@@ -616,7 +863,8 @@ class DMFWC_Public {
 		 * @since 2.4.0
 		 *
 		 * @param string $message The message as HTML, with the amount filled in.
-		 * @param array  $offer   The offer: rule_id, amount, threshold and text.
+		 * @param array  $offer   The offer: rule_id, amount (at the prices as entered), threshold, text
+		 *                        and count (items left to add, 0 for an amount offer).
 		 */
 		$message = (string) apply_filters( DMFWC::$DMFWC_PLUGIN_SLUG . '_spend_more_notice', $message, $offer );
 
@@ -881,6 +1129,8 @@ class DMFWC_Public {
 	 *              free shipping.
 	 */
 	public function apply_product_discount( array $discount, array $cart_item, string $cart_item_key, int $discount_id, WC_Cart $cart, array &$dmfwc_public, array $eligible_cart_item_keys = [] ): bool {
+		$this->options_extras_paused = true;
+
 		$product_id     = !empty( $cart_item['variation_id'] ) ? $cart_item['variation_id'] : $cart_item['product_id'];
 		$original_price = $cart_item['data']->get_regular_price();
 		$sale_price     = DMFWC_Catalog_Price::get_active_sale_price( $cart_item['data'] );
@@ -888,6 +1138,8 @@ class DMFWC_Public {
 		$current_price  = '' !== $sale_price ? $sale_price : $original_price;
 
 		$price_before = (float) $cart_item['data']->get_price();
+
+		$options_extra = isset( $dmfwc_public['products'][ $cart_item_key ]['options_extra'] ) ? (float) $dmfwc_public['products'][ $cart_item_key ]['options_extra'] : max( 0.0, $price_before - (float) $current_price );
 
 		$item_context = new DMFWC_Item_Context(
 			[
@@ -917,7 +1169,12 @@ class DMFWC_Public {
 
 			if ( null !== $new_price ) {
 				$new_price = DMFWC_Helper::clamp_product_price( (float) $current_price, (float) $new_price, $discount );
+				$new_price = DMFWC_Helper::round_discounted_price( (float) $current_price, $new_price, $discount, (string) $action_slug );
 				$new_price = DMFWC_Helper::limit_discounted_units( (float) $current_price, $new_price, (int) $quantity, $discount, (string) $action_slug );
+
+				if( $options_extra > 0 ) {
+					$new_price = (float) $new_price + $options_extra;
+				}
 
 				if( isset( $dmfwc_public['products'][ $cart_item_key ]['discounted_price'] ) && DMFWC_Helper::best_discount_wins() ) {
 					$decimals = wc_get_price_decimals();
@@ -928,13 +1185,18 @@ class DMFWC_Public {
 				}
 
 				$dmfwc_public['products'][ $cart_item_key ] = [
-					'original_price'   => $original_price,
-					'sale_price'       => $sale_price,
+					'original_price'   => ( $options_extra > 0 && '' !== (string) $original_price ) ? (float) $original_price + $options_extra : $original_price,
+					'sale_price'       => ( $options_extra > 0 && '' !== (string) $sale_price ) ? (float) $sale_price + $options_extra : $sale_price,
 					'quantity'         => $quantity,
 					'discounted_price' => $new_price,
+					'options_extra'    => $options_extra,
 				];
 
-				$cart_item['data']->set_price( $new_price );
+				DMFWC_Currency::set_cart_price( $cart_item['data'], (float) $new_price );
+
+				if( $options_extra > 0 ) {
+					$this->keep_options_extra( $cart_item['data'], $options_extra );
+				}
 
 				$applied_action = $action_slug;
 
@@ -955,9 +1217,57 @@ class DMFWC_Public {
 			}
 		}
 
+		$this->options_extras_paused = false;
+
 		return $moved;
 	}
-	
+
+	/**
+	 * Remembers a discounted line's paid options cost so its regular and sale price include it.
+	 *
+	 * The Cart block crosses out the Store API's regular price, read from get_regular_price(). Left
+	 * alone that is the catalog 40 against a charged 46, so no price was crossed out. The filters are
+	 * added on first use and run late, after a currency switcher converted the catalog price, because
+	 * the options cost is already in the shopper's currency.
+	 *
+	 * @param WC_Product $product The cart line's product object.
+	 * @param float      $extra   The options cost per unit.
+	 *
+	 * @return void
+	 */
+	private function keep_options_extra( WC_Product $product, float $extra ): void {
+		if( null === $this->options_extras ) {
+			$this->options_extras = new SplObjectStorage();
+		}
+
+		if( false === has_filter( 'woocommerce_product_get_regular_price', [ $this, 'add_options_extra' ] ) ) {
+			foreach( [ 'woocommerce_product_get_regular_price', 'woocommerce_product_variation_get_regular_price', 'woocommerce_product_get_sale_price', 'woocommerce_product_variation_get_sale_price' ] as $hook ) {
+				add_filter( $hook, [ $this, 'add_options_extra' ], 10000, 2 );
+			}
+		}
+
+		$this->options_extras[ $product ] = $extra;
+	}
+
+	/**
+	 * Adds the kept paid options cost to a discounted cart line's regular or sale price.
+	 *
+	 * Only the exact product object of that cart line is changed. An empty price stays empty, so a
+	 * product with no sale is not put on sale.
+	 *
+	 * @param mixed $price   The price WooCommerce read.
+	 * @param mixed $product The product it belongs to.
+	 *
+	 * @return mixed
+	 */
+	public function add_options_extra( $price, $product ) {
+		if( $this->options_extras_paused || null === $this->options_extras || '' === $price || null === $price || !$product instanceof WC_Product || !$this->options_extras->contains( $product ) ) {
+			return $price;
+		}
+
+		return (string) wc_format_decimal( (float) $price + (float) $this->options_extras[ $product ] );
+	}
+
 	/**
 	 * Records the cart-level actions of a qualifying discount for later pricing.
 	 * Amounts are deliberately not computed here. This runs on
@@ -1142,6 +1452,10 @@ class DMFWC_Public {
 	 */
 	public function cart_calculate_fees( WC_Cart $cart ): void {
 		if( is_admin() && !defined( 'DOING_AJAX' ) ) {
+			return;
+		}
+
+		if( null === WC()->session ) {
 			return;
 		}
 
@@ -1402,40 +1716,111 @@ class DMFWC_Public {
 	 *                         configurations for various page contexts
 	 *                         such as 'single_product', 'product_archives',
 	 *                         'cart', and 'checkout'.
+	 * @param WC_Product|null $product Optional. The product being priced. On a product page, a
+	 *                                 product other than the one viewed (related products, upsells,
+	 *                                 cross sells) follows the 'product_archives' switch. Without a
+	 *                                 product, every price on a product page follows 'single_product'.
 	 *
 	 * @return bool Returns true if all visibility conditions for the
 	 *              discount are satisfied; otherwise, returns false.
 	 */
-	public function check_discount_visibility( array $discount ): bool {
+	public function check_discount_visibility( array $discount, ?WC_Product $product = null ): bool {
 		if( !apply_filters( DMFWC::$DMFWC_PLUGIN_SLUG . '_check_extra_conditions', true, $discount ) ) {
 			return false;
 		}
-		
+
 		if( is_product() ) {
-			if( !$discount['visibility']['single_product'] ) {
+			$context = ( null === $product || $this->is_viewed_product( $product ) ) ? 'single_product' : 'product_archives';
+
+			if( !$discount['visibility'][ $context ] ) {
 				return false;
 			}
 		}
 		
-		if( is_shop() || is_product_category() || is_product_tag() ) {
+		if( is_shop() || is_product_taxonomy() ) {
 			if( !$discount['visibility']['product_archives'] ) {
 				return false;
 			}
 		}
 		
-		if( is_cart() ) {
+		$store_api_page = $this->get_store_api_page();
+		
+		if( is_cart() || 'cart' === $store_api_page ) {
 			if( !$discount['visibility']['cart'] ) {
 				return false;
 			}
 		}
 		
-		if( is_checkout() ) {
+		if( is_checkout() || 'checkout' === $store_api_page ) {
 			if( !$discount['visibility']['checkout'] ) {
 				return false;
 			}
 		}
 		
 		return true;
+	}
+
+	/**
+	 * Tells whether a product is the one the current product page shows.
+	 *
+	 * The viewed product, its variations and the children of a viewed grouped product count.
+	 * Related products, upsells and cross sells on the page do not.
+	 *
+	 * @param WC_Product $product The product being priced.
+	 *
+	 * @return bool True when the product belongs to the queried product.
+	 */
+	private function is_viewed_product( WC_Product $product ): bool {
+		$viewed_id = get_queried_object_id();
+
+		if( $viewed_id === $product->get_id() || $viewed_id === $product->get_parent_id() ) {
+			return true;
+		}
+
+		$viewed = wc_get_product( $viewed_id );
+
+		return $viewed instanceof WC_Product && $viewed->is_type( 'grouped' ) && in_array( $product->get_id(), array_map( 'absint', $viewed->get_children() ), true );
+	}
+
+	/**
+	 * Tells which page a Store API request comes from.
+	 *
+	 * The Cart and Checkout blocks price the cart through the Store API, where is_cart() and
+	 * is_checkout() are false. The checkout route is the checkout; any other Store API call is
+	 * placed by the page in the referrer, so a mini cart on a shop page counts as neither.
+	 *
+	 * @return string 'cart', 'checkout', or an empty string outside the Store API or elsewhere.
+	 */
+	private function get_store_api_page(): string {
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitised by sanitize_text_field() after decoding; it must run after rawurldecode() because it strips %XX octets.
+		$request_uri = isset( $_SERVER['REQUEST_URI'] ) ? sanitize_text_field( rawurldecode( wp_unslash( $_SERVER['REQUEST_URI'] ) ) ) : '';
+		
+		if( !preg_match( '#/wc/store(/|\?|$)#', $request_uri ) ) {
+			return '';
+		}
+		
+		if( preg_match( '#/wc/store(/v\d+)?/checkout#', $request_uri ) ) {
+			return 'checkout';
+		}
+		
+		$referer = wp_get_raw_referer();
+		
+		if( !$referer ) {
+			return '';
+		}
+		
+		if( !isset( $this->referer_pages[ $referer ] ) ) {
+			$this->referer_pages[ $referer ] = '';
+			$referer_page                    = url_to_postid( $referer );
+			
+			foreach( [ 'cart', 'checkout' ] as $page ) {
+				if( $referer_page > 0 && wc_get_page_id( $page ) === $referer_page ) {
+					$this->referer_pages[ $referer ] = $page;
+				}
+			}
+		}
+		
+		return $this->referer_pages[ $referer ];
 	}
 	
 	/**
@@ -1457,7 +1842,7 @@ class DMFWC_Public {
 			return;
 		}
 		
-		$dmfwc_you_saved = $this->calculate_gross_savings();
+		$dmfwc_you_saved = $this->calculate_displayed_savings();
 		
 		if( empty( $dmfwc_you_saved ) ) {
 			return;
@@ -1527,7 +1912,7 @@ class DMFWC_Public {
 			return;
 		}
 		
-		$dmfwc_you_saved = $this->calculate_gross_savings();
+		$dmfwc_you_saved = $this->calculate_displayed_savings();
 		
 		if( empty( $dmfwc_you_saved ) ) {
 			return;
@@ -1592,9 +1977,11 @@ class DMFWC_Public {
 	 * or two, because the cart's own tax is rounded per line before any rate can be read off it.
 	 * The line subtotal is read rather than the line total so a coupon's share is not counted.
 	 *
+	 * @param bool $including_tax False to sum the savings without tax, for a cart shown without tax.
+	 *
 	 * @return float
 	 */
-	private function calculate_gross_product_savings(): float {
+	private function calculate_gross_product_savings( bool $including_tax = true ): float {
 		if( null === WC()->cart ) {
 			return 0.0;
 		}
@@ -1618,8 +2005,10 @@ class DMFWC_Public {
 				continue;
 			}
 
-			$regular  = wc_get_price_including_tax( $cart_item['data'], [ 'price' => (float) $shelf, 'qty' => (int) $cart_item['quantity'] ] );
-			$charged  = (float) ( $cart_item['line_subtotal'] ?? 0.0 ) + (float) ( $cart_item['line_subtotal_tax'] ?? 0.0 );
+			$args     = [ 'price' => (float) $shelf, 'qty' => (int) $cart_item['quantity'] ];
+			$regular  = $including_tax ? wc_get_price_including_tax( $cart_item['data'], $args ) : wc_get_price_excluding_tax( $cart_item['data'], $args );
+			$charged  = (float) ( $cart_item['line_subtotal'] ?? 0.0 ) + ( $including_tax ? (float) ( $cart_item['line_subtotal_tax'] ?? 0.0 ) : 0.0 );
+			$charged  = $including_tax ? $charged : round( $charged, wc_get_price_decimals() );
 			$savings += max( 0.0, $regular - $charged );
 		}
 
@@ -1628,6 +2017,7 @@ class DMFWC_Public {
 
 	/**
 	 * Records what this plugin's cart discount fees took off the grand total, tax included.
+	 * Also records the same without tax, for a cart shown without tax.
 	 * Runs on woocommerce_after_calculate_totals, the first point WooCommerce has set each fee's
 	 * tax. The fees themselves are not kept in the session, so the figure is stored for the
 	 * display callbacks, which can run on a request that never calculates the cart.
@@ -1637,6 +2027,10 @@ class DMFWC_Public {
 	 * @return void
 	 */
 	public function record_cart_discount_gross( WC_Cart $cart ): void {
+		if( null === WC()->session ) {
+			return;
+		}
+
 		$dmfwc_public = WC()->session->get( 'dmfwc_public' );
 
 		if( empty( $dmfwc_public['cart_discounts'] ) ) {
@@ -1645,21 +2039,24 @@ class DMFWC_Public {
 
 		$fee_ids = (array) ( $dmfwc_public['cart_discounts']['fee_ids'] ?? [] );
 		$gross   = 0.0;
+		$net     = 0.0;
 
 		foreach( $cart->get_fees() as $fee ) {
 			if( in_array( $fee->id, $fee_ids, true ) ) {
 				$gross -= (float) $fee->total + (float) $fee->tax;
+				$net   -= (float) $fee->total;
 			}
 		}
 
 		$dmfwc_public['cart_discounts']['gross'] = max( 0.0, $gross );
+		$dmfwc_public['cart_discounts']['net']   = max( 0.0, $net );
 
 		WC()->session->set( 'dmfwc_public', $dmfwc_public );
 	}
 
 	/**
-	 * Sums the savings in the same unit as the grand total, for the struck-through "was" price and
-	 * for the "You Saved" row, so the two figures sitting together on screen agree.
+	 * Sums the savings in the same unit as the grand total, for the struck-through "was" price and,
+	 * when the cart is shown with tax, for the "You Saved" row, so the two figures agree.
 	 * dmfwc_calculate_you_saved() answers a different question and cannot be reused here: it
 	 * reports each saving in the unit the customer was quoted, so a rule taking 10 off the
 	 * subtotal reports 10 even though the grand total falls by 10 plus the tax on it. Adding
@@ -1674,6 +2071,26 @@ class DMFWC_Public {
 		$dmfwc_public = WC()->session->get( 'dmfwc_public' );
 
 		return $this->calculate_gross_product_savings() + (float) ( $dmfwc_public['cart_discounts']['gross'] ?? 0.0 );
+	}
+
+	/**
+	 * Sums the savings for the "You Saved" row in the unit the cart shows its rows in: with tax
+	 * when the cart is shown with tax, as calculate_gross_savings() does, and without it otherwise,
+	 * so the row matches the Subtotal and the line prices next to it. The struck-through total
+	 * keeps calculate_gross_savings(), because the Total row always includes tax.
+	 * A session recorded before the net figure existed falls back to the gross one.
+	 *
+	 * @return float
+	 */
+	private function calculate_displayed_savings(): float {
+		if( null === WC()->cart || WC()->cart->display_prices_including_tax() ) {
+			return $this->calculate_gross_savings();
+		}
+
+		$dmfwc_public   = WC()->session->get( 'dmfwc_public' );
+		$cart_discounts = (array) ( $dmfwc_public['cart_discounts'] ?? [] );
+
+		return $this->calculate_gross_product_savings( false ) + (float) ( $cart_discounts['net'] ?? $cart_discounts['gross'] ?? 0.0 );
 	}
 
 	/**
@@ -1737,8 +2154,9 @@ class DMFWC_Public {
 	 *
 	 * Each saving is reported in the unit the customer was quoted, so a rule taking 10 off the
 	 * subtotal contributes 10 regardless of the tax that follows it - the revenue the merchant gave
-	 * up, before tax. calculate_gross_savings() answers the question the cart display asks instead,
-	 * and both the "You Saved" row and the struck-through "was" price use it. Memoized per request
+	 * up, before tax. calculate_gross_savings() answers the question the cart display asks instead:
+	 * the struck-through "was" price uses it, and so does the "You Saved" row through
+	 * calculate_displayed_savings() when the cart is shown with tax. Memoized per request
 	 * and filterable via dmfwc_calculate_you_saved.
 	 *
 	 * @return float
@@ -1810,9 +2228,15 @@ class DMFWC_Public {
 			return $cart_subtotal;
 		}
 
-		$cart_subtotal = $cart->get_subtotal( 'edit' );
+		$including_tax = $cart->display_prices_including_tax();
+		$tax_label     = preg_match( '#<small class="tax_label">.*?</small>#s', $cart_subtotal, $matches ) ? ' ' . $matches[0] : '';
+		$cart_subtotal = (float) $cart->get_subtotal( 'edit' );
 
-		return wc_format_sale_price( $cart_subtotal + $product_savings, $cart_subtotal );
+		if( $including_tax ) {
+			$cart_subtotal += (float) $cart->get_subtotal_tax( 'edit' );
+		}
+
+		return wc_format_sale_price( $cart_subtotal + $this->calculate_gross_product_savings( $including_tax ), $cart_subtotal ) . $tax_label;
 	}
 
 	/**
@@ -1858,14 +2282,20 @@ class DMFWC_Public {
 	 * applied as fees, which no subtotal includes - quoting the gross figure there would name a
 	 * saving the only number on screen cannot account for.
 	 *
-	 * spend_more_amount and spend_more_text carry the spend more message, which does not depend on
-	 * any of the three features or on a rule having applied. The text still holds {amount}, for
-	 * the block to fill in with the amount formatted in the cart's currency.
+	 * spend_more_amount, spend_more_count and spend_more_text carry the spend more message, which
+	 * does not depend on any of the three features or on a rule having applied. The text still
+	 * holds {amount} or {count}, for the block to fill in, the amount formatted in the cart's
+	 * currency. spend_more_count is the items left to add for a Cart quantity offer, else 0.
 	 *
 	 * rule_notes carries the customer-facing description of each cart-level rule currently in the
 	 * cart, as plain text. The classic cart shows it as a tooltip on the fee row, which the blocks
 	 * cannot carry, so the block script prints it as a line under the savings rows instead.
-	 * @return array{you_saved: int, product_saved: int, regular_subtotal: int, regular_total: int, label: string, spend_more_amount: int, spend_more_text: string, rule_notes: string[]}
+	 *
+	 * shipping_savings carries, for each package, the chosen rate a free or flat shipping rule made
+	 * cheaper: its name, the old and new cost and the rule name, which the classic cart appends to
+	 * the shipping row label. It does not depend on the display settings, the same as the label.
+	 *
+	 * @return array{you_saved: int, product_saved: int, regular_subtotal: int, regular_total: int, label: string, spend_more_amount: int, spend_more_count: int, spend_more_text: string, rule_notes: string[], shipping_savings: array}
 	 */
 	public function get_blocks_savings_data(): array {
 		$data = [
@@ -1875,8 +2305,10 @@ class DMFWC_Public {
 			'regular_total'     => 0,
 			'label'             => '',
 			'spend_more_amount' => 0,
+			'spend_more_count'  => 0,
 			'spend_more_text'   => '',
 			'rule_notes'        => [],
+			'shipping_savings'  => [],
 		];
 
 		if( is_admin() || empty( WC()->cart ) || empty( WC()->session ) ) {
@@ -1886,7 +2318,8 @@ class DMFWC_Public {
 		$spend_more_offer = $this->get_spend_more_offer();
 
 		if( null !== $spend_more_offer ) {
-			$data['spend_more_amount'] = $this->to_minor_units( (float) $spend_more_offer['amount'] );
+			$data['spend_more_amount'] = $this->to_minor_units( $this->get_spend_more_display_amount( $spend_more_offer ) );
+			$data['spend_more_count']  = (int) $spend_more_offer['count'];
 			$data['spend_more_text']   = $spend_more_offer['text'];
 		}
 
@@ -1894,7 +2327,7 @@ class DMFWC_Public {
 		$gross_savings    = $this->calculate_gross_savings();
 		$product_savings  = $this->calculate_product_savings();
 		$round_savings    = (bool) get_option( DMFWC::$DMFWC_PLUGIN_SLUG . '_you_saved_round', false );
-		$display_incl_tax = 'incl' === get_option( 'woocommerce_tax_display_cart' );
+		$display_incl_tax = WC()->cart->display_prices_including_tax();
 
 		if( $display_settings['you_saved_activated'] ) {
 			$label = get_option( DMFWC::$DMFWC_PLUGIN_SLUG . '_you_saved_custom_text', '' );
@@ -1905,22 +2338,18 @@ class DMFWC_Public {
 
 			$data['label'] = (string) apply_filters( 'dmfwc_you_saved_custom_text', $label );
 
-			if( $gross_savings > 0.0 ) {
-				$displayed_savings = $gross_savings;
+			$displayed_savings = $this->calculate_displayed_savings();
 
+			if( $displayed_savings > 0.0 ) {
 				if( $round_savings ) {
-					$displayed_savings = round( $gross_savings );
+					$displayed_savings = round( $displayed_savings );
 				}
 
 				$data['you_saved'] = $this->to_minor_units( $displayed_savings );
 			}
 
 			if( $product_savings > 0.0 ) {
-				$displayed_product_savings = $product_savings;
-
-				if( $display_incl_tax ) {
-					$displayed_product_savings = $this->calculate_gross_product_savings();
-				}
+				$displayed_product_savings = $this->calculate_gross_product_savings( $display_incl_tax );
 
 				if( $round_savings ) {
 					$displayed_product_savings = round( $displayed_product_savings );
@@ -1934,6 +2363,8 @@ class DMFWC_Public {
 
 		$data['rule_notes'] = $this->get_cart_rule_notes( (array) ( $dmfwc_public['cart_discounts']['descriptions'] ?? [] ) );
 
+		$data['shipping_savings'] = $this->get_blocks_shipping_savings();
+
 		if( empty( $this->get_active_discounts() ) || empty( $dmfwc_public['applied'] ) ) {
 			return $data;
 		}
@@ -1944,14 +2375,12 @@ class DMFWC_Public {
 
 		if( $display_settings['cross_subtotal_activated'] && $product_savings > 0.0 ) {
 			$subtotal                 = (float) WC()->cart->get_subtotal();
-			$subtotal_product_savings = $product_savings;
 
 			if( $display_incl_tax ) {
-				$subtotal                 += (float) WC()->cart->get_subtotal_tax();
-				$subtotal_product_savings = $this->calculate_gross_product_savings();
+				$subtotal += (float) WC()->cart->get_subtotal_tax();
 			}
 
-			$data['regular_subtotal'] = $this->to_minor_units( $subtotal + $subtotal_product_savings );
+			$data['regular_subtotal'] = $this->to_minor_units( $subtotal + $this->calculate_gross_product_savings( $display_incl_tax ) );
 		}
 
 		return $data;
@@ -1983,6 +2412,61 @@ class DMFWC_Public {
 		}
 
 		return array_values( array_unique( $notes ) );
+	}
+
+	/**
+	 * Lists the chosen shipping rates a free or flat shipping rule made cheaper, one per package,
+	 * for the Cart and Checkout blocks. Reads the same rate meta as the classic label, through
+	 * get_shipping_rate_saving(), so both show the same figures.
+	 *
+	 * Empty when the cart does not ship or hides shipping costs: WC_Cart::calculate_shipping()
+	 * then returns early and leaves the packages of the last calculation in place.
+	 *
+	 * @return array<int, array{name: string, regular_price: int, price: int, rule: string}> Amounts
+	 *         in the currency's minor unit, names as plain text.
+	 */
+	private function get_blocks_shipping_savings(): array {
+		if( empty( WC()->customer ) || !WC()->cart->needs_shipping() || !WC()->cart->show_shipping() ) {
+			return [];
+		}
+
+		$savings = [];
+		$chosen  = (array) WC()->session->get( 'chosen_shipping_methods', [] );
+		$charset = get_bloginfo( 'charset' );
+
+		foreach( (array) WC()->shipping()->get_packages() as $package_key => $package ) {
+			$rate_id = (string) ( $chosen[ $package_key ] ?? '' );
+			$rate    = is_array( $package ) && is_array( $package['rates'] ?? null ) ? ( $package['rates'][ $rate_id ] ?? null ) : null;
+
+			if( !( $rate instanceof WC_Shipping_Rate ) ) {
+				continue;
+			}
+
+			$saving = $this->get_shipping_rate_saving( $rate );
+
+			if( null === $saving ) {
+				continue;
+			}
+
+			$savings[] = [
+				'name'          => html_entity_decode( wp_strip_all_tags( $rate->get_label() ), ENT_QUOTES | ENT_HTML5, $charset ),
+				'regular_price' => $this->to_minor_units( $saving['regular'] ),
+				'price'         => $this->to_minor_units( $saving['price'] ),
+				'rule'          => html_entity_decode( wp_strip_all_tags( $saving['rule'] ), ENT_QUOTES | ENT_HTML5, $charset ),
+			];
+		}
+
+		/**
+		 * Filters the shipping savings the Cart and Checkout blocks show, one line per entry.
+		 *
+		 * Not applied when the cart does not ship or hides shipping costs.
+		 *
+		 * @since 2.7.0
+		 *
+		 * @param array $savings Entries of name, regular_price and price (integers in the currency's
+		 *                       minor unit) and rule, names as plain text.
+		 */
+		return (array) apply_filters( DMFWC::$DMFWC_PLUGIN_SLUG . '_blocks_shipping_savings', $savings );
 	}
 
 	/**
@@ -2171,7 +2655,7 @@ class DMFWC_Public {
 	 * @return void
 	 */
 	public function checkout_create_order_line_item( $item, $cart_item_key, $values, $order ): void {
-		$this->persist_item_savings( $item, $values );
+		$this->persist_item_savings( $item, $values, (string) $cart_item_key );
 
 		if( empty( $values['dmfwc_applied_discounts'] ) || !is_array( $values['dmfwc_applied_discounts'] ) ) {
 			return;
@@ -2212,10 +2696,12 @@ class DMFWC_Public {
 	 *
 	 * @param WC_Order_Item_Product $item The order line item being created.
 	 * @param array                 $values The cart-item array at the moment of order creation.
+	 * @param string                $cart_item_key The cart-item key, used to read the paid options extra
+	 *                                             apply_product_discount() kept for this line.
 	 *
 	 * @return void
 	 */
-	private function persist_item_savings( $item, array $values ): void {
+	private function persist_item_savings( $item, array $values, string $cart_item_key = '' ): void {
 		if( empty( $values['dmfwc_applied_discounts'] ) && empty( $values['dmfwc_free_gift'] ) ) {
 			return;
 		}
@@ -2231,8 +2717,12 @@ class DMFWC_Public {
 			return;
 		}
 
+		$this->options_extras_paused = true;
+
 		$sale_price     = DMFWC_Catalog_Price::get_active_sale_price( $product );
 		$original_price = '' === $sale_price ? $product->get_regular_price() : $sale_price;
+
+		$this->options_extras_paused = false;
 
 		if( '' === $original_price || null === $original_price ) {
 			return;
@@ -2240,6 +2730,12 @@ class DMFWC_Public {
 
 		$original_price = (float) $original_price;
 		$final_price    = (float) $product->get_price();
+
+		$dmfwc_public = ( '' !== $cart_item_key && WC()->session ) ? WC()->session->get( 'dmfwc_public' ) : [];
+
+		if( is_array( $dmfwc_public ) && isset( $dmfwc_public['products'][ $cart_item_key ]['options_extra'] ) ) {
+			$original_price += (float) $dmfwc_public['products'][ $cart_item_key ]['options_extra'];
+		}
 
 		if( $final_price >= $original_price ) {
 			return;
@@ -2468,10 +2964,10 @@ class DMFWC_Public {
 			$discounted_price = $dmfwc_public['products'][ $cart_item_key ]['discounted_price'] ?? '';
 
 			if( '' !== $discounted_price ) {
-				if( $dmfwc_public['products'][ $cart_item_key ]['original_price'] !== $discounted_price ) {
-					$price_html = wc_format_sale_price( $current_price, $discounted_price );
+				if( round( (float) $current_price, wc_get_price_decimals() ) !== round( (float) $discounted_price, wc_get_price_decimals() ) ) {
+					$price_html = wc_format_sale_price( $this->get_cart_display_price( $cart_item, (float) $current_price, 1 ), $this->get_cart_display_price( $cart_item, (float) $discounted_price, 1 ) );
 				} else {
-					$price_html = wc_price( $current_price );
+					$price_html = wc_price( $this->get_cart_display_price( $cart_item, (float) $current_price, 1 ) );
 				}
 			}
 		}
@@ -2505,12 +3001,39 @@ class DMFWC_Public {
 			$current_price    = '' !== (string) ( $dmfwc_public['products'][ $cart_item_key ]['sale_price'] ?? '' ) ? $dmfwc_public['products'][ $cart_item_key ]['sale_price'] : $dmfwc_public['products'][ $cart_item_key ]['original_price'];
 			$discounted_price = $dmfwc_public['products'][ $cart_item_key ]['discounted_price'] ?? '';
 
-			if( '' !== $discounted_price ) {
-				$product_subtotal = wc_format_sale_price( $current_price * $cart_item['quantity'], $discounted_price * $cart_item['quantity'] );
+			if( '' !== $discounted_price && round( (float) $current_price, wc_get_price_decimals() ) !== round( (float) $discounted_price, wc_get_price_decimals() ) ) {
+				$quantity = (int) $cart_item['quantity'];
+				$tax_label = preg_match( '#<small class="tax_label">.*?</small>#s', $product_subtotal, $matches ) ? ' ' . $matches[0] : '';
+
+				$product_subtotal = wc_format_sale_price( $this->get_cart_display_price( $cart_item, (float) $current_price, $quantity ), $this->get_cart_display_price( $cart_item, (float) $discounted_price, $quantity ) ) . $tax_label;
 			}
 		}
 		
 		return apply_filters( DMFWC::$DMFWC_PLUGIN_SLUG . '_cart_item_subtotal', $product_subtotal, $cart_item, $cart_item_key );
+	}
+
+	/**
+	 * Converts a cart line price the way WooCommerce does for 'Display prices during cart and checkout',
+	 * so a discounted line shows the same tax treatment as every other line and as the totals.
+	 *
+	 * @param array $cart_item The cart item, whose product decides the tax class.
+	 * @param float $price     The unit price as entered in the shop, before any tax conversion.
+	 * @param int   $quantity  The number of units.
+	 *
+	 * @return float The price for display.
+	 */
+	private function get_cart_display_price( array $cart_item, float $price, int $quantity ): float {
+		if( empty( $cart_item['data'] ) || !$cart_item['data'] instanceof WC_Product || null === WC()->cart ) {
+			return $price * $quantity;
+		}
+
+		$args = [ 'price' => $price, 'qty' => $quantity ];
+
+		if( WC()->cart->display_prices_including_tax() ) {
+			return (float) wc_get_price_including_tax( $cart_item['data'], $args );
+		}
+
+		return (float) wc_get_price_excluding_tax( $cart_item['data'], $args );
 	}
 	
 	/**
@@ -2554,7 +3077,7 @@ class DMFWC_Public {
 			return DMFWC_Omnibus::filter_price_html( $price_html, $product, $base_price, null );
 		}
 
-		if( $product instanceof WC_Product_Variable ) {
+		if( $product instanceof WC_Product_Variable || $product->is_type( 'grouped' ) ) {
 			$range_html = $this->get_variable_price_range_html( $price_html, $product );
 
 			if( null !== $range_html ) {
@@ -2575,7 +3098,7 @@ class DMFWC_Public {
 		$price_html = wc_format_sale_price(
 			(float) wc_get_price_to_display( $product, [ 'price' => $base_price ] ),
 			(float) wc_get_price_to_display( $product, [ 'price' => $new_price ] )
-		);
+		) . $product->get_price_suffix( $new_price );
 
 		$price_html = apply_filters( DMFWC::$DMFWC_PLUGIN_SLUG . '_get_price_html', $price_html, $product );
 
@@ -2583,21 +3106,23 @@ class DMFWC_Public {
 	}
 
 	/**
-	 * Builds a variable product's shop price from each purchasable variation's own discounted price.
+	 * Builds a variable or grouped product's shop price from each child's own discounted price.
 	 *
 	 * Each variation is priced by DMFWC_Catalog_Price, as available_variation() prices it, so the
-	 * range matches the cart. One price is shown when every variation ends on the same figure, a
-	 * range otherwise. The loop shares the Omnibus note's cap (dmfwc_omnibus_max_variations) so an
-	 * archive page stays cheap.
+	 * range matches the cart. A grouped product's children are the visible products in the group
+	 * that have a price, as WC_Product_Grouped::get_price_html() picks them. One price is shown when
+	 * every child ends on the same figure, a range otherwise. The loop shares the Omnibus note's cap
+	 * (dmfwc_omnibus_max_variations) so an archive page stays cheap.
 	 *
-	 * @param string              $price_html The price HTML WooCommerce built.
-	 * @param WC_Product_Variable $product    The variable product.
+	 * @param string     $price_html The price HTML WooCommerce built.
+	 * @param WC_Product $product    The variable or grouped product.
 	 *
-	 * @return string|null The new price HTML, $price_html unchanged when no rule moves any variation,
-	 *                     or null when the product has more variations than the cap.
+	 * @return string|null The new price HTML, $price_html unchanged when no rule moves any child,
+	 *                     or null when the product has more children than the cap.
 	 */
-	private function get_variable_price_range_html( string $price_html, WC_Product_Variable $product ): ?string {
-		$children = $product->get_visible_children();
+	private function get_variable_price_range_html( string $price_html, WC_Product $product ): ?string {
+		$grouped  = $product->is_type( 'grouped' );
+		$children = $grouped ? array_filter( array_map( 'absint', $product->get_children() ) ) : $product->get_visible_children();
 
 		/** This filter is documented in includes/class-dmfwc-omnibus.php */
 		$max = (int) apply_filters( DMFWC::$DMFWC_PLUGIN_SLUG . '_omnibus_max_variations', DMFWC_Omnibus::MAX_VARIATIONS, $product );
@@ -2616,7 +3141,11 @@ class DMFWC_Public {
 		foreach( $children as $child_id ) {
 			$variation = wc_get_product( $child_id );
 
-			if( !$variation instanceof WC_Product || !$variation->is_purchasable() ) {
+			if( !$variation instanceof WC_Product ) {
+				continue;
+			}
+
+			if( $grouped ? ( !wc_products_array_filter_visible_grouped( $variation ) || '' === $variation->get_price() ) : !$variation->is_purchasable() ) {
 				continue;
 			}
 
@@ -2647,6 +3176,149 @@ class DMFWC_Public {
 		}
 
 		return wc_price( $min_new ) . $product->get_price_suffix();
+	}
+
+	/**
+	 * Puts the discounted price into the product's structured data (JSON-LD) offer.
+	 *
+	 * Google compares the price in the structured data with the price on the page, and WooCommerce
+	 * builds the offer from the stored prices. Each product is priced the way get_price_html() and
+	 * available_variation() price it, through DMFWC_Catalog_Price::get_display_price() and
+	 * wc_get_price_to_display(), so the figures follow the same tax display and currency as the page.
+	 *
+	 * A simple product, or a variation picked through the URL, gets the new price in price and in
+	 * every current price entry of priceSpecification. When WooCommerce gave no ListPrice entry and the
+	 * old price is higher, the old price is added as one, because the page shows it struck through. A
+	 * variable product gets lowPrice and highPrice from its variations, capped by
+	 * dmfwc_omnibus_max_variations like the shop range. Grouped products and offers no rule moves are
+	 * left as WooCommerce built them.
+	 *
+	 * @param mixed $markup_offer The offer WooCommerce built.
+	 * @param mixed $product      The product of the page. For a variation picked through the URL this is still the parent.
+	 *
+	 * @return mixed The offer, with the discounted price when a rule moves it.
+	 */
+	public function structured_data_product_offer( $markup_offer, $product ) {
+		if( !is_array( $markup_offer ) || !$product instanceof WC_Product || $product->is_type( 'grouped' ) ) {
+			return $markup_offer;
+		}
+
+		if( $this->is_admin_request() || empty( $this->get_active_discounts() ) ) {
+			return $markup_offer;
+		}
+
+		$products = [ $product ];
+
+		if( $product instanceof WC_Product_Variable ) {
+			$offer_url = (string) ( $markup_offer['url'] ?? '' );
+
+			if( 'Offer' === ( $markup_offer['@type'] ?? '' ) && '' !== $offer_url && $offer_url !== $product->get_permalink() ) {
+				$products = [];
+				$children = $product->get_children();
+
+				_prime_post_caches( $children, false );
+
+				foreach( $children as $child_id ) {
+					$variation = wc_get_product( $child_id );
+
+					if( $variation instanceof WC_Product && $variation->get_permalink() === $offer_url ) {
+						$products = [ $variation ];
+						break;
+					}
+				}
+
+				if( empty( $products ) ) {
+					return $markup_offer;
+				}
+			} else {
+				$children = $product->get_visible_children();
+
+				/** This filter is documented in includes/class-dmfwc-omnibus.php */
+				$max = (int) apply_filters( DMFWC::$DMFWC_PLUGIN_SLUG . '_omnibus_max_variations', DMFWC_Omnibus::MAX_VARIATIONS, $product );
+
+				if( count( $children ) > $max ) {
+					return $markup_offer;
+				}
+
+				_prime_post_caches( $children, false );
+
+				$products = [];
+
+				foreach( $children as $child_id ) {
+					$variation = wc_get_product( $child_id );
+
+					if( $variation instanceof WC_Product && $variation->is_purchasable() ) {
+						$products[] = $variation;
+					}
+				}
+			}
+		}
+
+		$moved  = false;
+		$prices = [];
+
+		foreach( $products as $item ) {
+			$base_price = DMFWC_Catalog_Price::get_base_price( $item );
+			$new_price  = DMFWC_Catalog_Price::get_display_price( $item, $base_price );
+
+			if( null !== $new_price ) {
+				$moved = true;
+			}
+
+			$prices[] = (float) wc_get_price_to_display( $item, [ 'price' => null === $new_price ? $base_price : $new_price ] );
+		}
+
+		if( !$moved ) {
+			return $markup_offer;
+		}
+
+		$decimals   = wc_get_price_decimals();
+		$low_price  = wc_format_decimal( min( $prices ), $decimals );
+		$high_price = wc_format_decimal( max( $prices ), $decimals );
+
+		if( isset( $markup_offer['lowPrice'] ) ) {
+			$markup_offer['lowPrice']  = $low_price;
+			$markup_offer['highPrice'] = $high_price;
+		}
+
+		if( isset( $markup_offer['price'] ) ) {
+			$markup_offer['price'] = $low_price;
+		}
+
+		if( empty( $markup_offer['priceSpecification'] ) || !is_array( $markup_offer['priceSpecification'] ) ) {
+			return $markup_offer;
+		}
+
+		if( isset( $markup_offer['priceSpecification']['price'] ) ) {
+			$markup_offer['priceSpecification']['price'] = $low_price;
+
+			return $markup_offer;
+		}
+
+		$list_price = null;
+
+		foreach( $markup_offer['priceSpecification'] as $key => $price_spec ) {
+			if( !is_array( $price_spec ) || !isset( $price_spec['price'] ) ) {
+				continue;
+			}
+
+			if( 'https://schema.org/ListPrice' === ( $price_spec['priceType'] ?? '' ) ) {
+				$list_price = false;
+				continue;
+			}
+
+			if( null === $list_price ) {
+				$list_price = array_merge( $price_spec, [ 'priceType' => 'https://schema.org/ListPrice' ] );
+			}
+
+			$markup_offer['priceSpecification'][ $key ]['price'] = $low_price;
+		}
+
+		if( is_array( $list_price ) && 1 === count( $prices ) && 'Offer' === ( $markup_offer['@type'] ?? '' ) && (float) $list_price['price'] > (float) $low_price ) {
+			$markup_offer['priceSpecification'][] = $list_price;
+		}
+
+		return $markup_offer;
 	}
 
 	/**
@@ -2835,14 +3507,18 @@ class DMFWC_Public {
 	 * The function evaluates the conditions against the current cart details and returns
 	 * whether they are satisfied. A rule that has reached its usage limit never passes.
 	 *
-	 * @param array $active_discount The discount data, which contains conditions under which
-	 *                                the discount should apply. Conditions may include 'start_date',
-	 *                                'end_date', 'cart-subtotal', and 'cart-total' with various operators.
+	 * @param array    $active_discount The discount data, which contains conditions under which
+	 *                                  the discount should apply. Conditions may include 'start_date',
+	 *                                  'end_date', 'cart-subtotal', and 'cart-total' with various operators.
+	 * @param float    $prebuilt_cart_subtotal The cart subtotal to check against.
+	 * @param float    $prebuilt_cart_total    The cart total to check against.
+	 * @param int|null $cart_quantity          Optional. The item count to check the Cart quantity
+	 *                                         condition against. Null counts the cart.
 	 *
 	 * @return bool True if all the specified conditions for the discount are satisfied,
 	 *              false otherwise.
 	 */
-	public function check_cart_discount_conditions( array $active_discount, float $prebuilt_cart_subtotal = 0.0, float $prebuilt_cart_total = 0.0 ): bool {
+	public function check_cart_discount_conditions( array $active_discount, float $prebuilt_cart_subtotal = 0.0, float $prebuilt_cart_total = 0.0, ?int $cart_quantity = null ): bool {
 		if( !WC()->cart instanceof WC_Cart ) {
 			return false;
 		}
@@ -2862,6 +3538,7 @@ class DMFWC_Public {
 			[
 				'cart_subtotal'    => $prebuilt_cart_subtotal,
 				'cart_total'       => $prebuilt_cart_total,
+				'cart_quantity'    => $cart_quantity,
 				'conditions_logic' => $active_discount['conditions_logic'] ?? 'and',
 			]
 		);
@@ -3102,18 +3779,45 @@ class DMFWC_Public {
 			return $label;
 		}
 
+		$saving = $this->get_shipping_rate_saving( $rate );
+
+		if( null === $saving ) {
+			return $label;
+		}
+
+		$label = $rate->get_label() . ': ' . wc_format_sale_price( $saving['regular'], $saving['price'] );
+
+		if( '' !== $saving['rule'] ) {
+			$label .= ' <small class="dmfwc-shipping-rule">' . esc_html( $saving['rule'] ) . '</small>';
+		}
+
+		return $label;
+	}
+
+	/**
+	 * Reads what a shipping rate cost before this plugin made it free or cheaper, what it costs
+	 * now, and the rule that did it, from the meta apply_free_shipping() and apply_flat_shipping()
+	 * left on the rate. Shared by the classic label and the Cart and Checkout blocks.
+	 *
+	 * Both costs include tax when the cart shows prices including tax.
+	 *
+	 * @param WC_Shipping_Rate $rate The rate to read.
+	 *
+	 * @return array{regular: float, price: float, rule: string}|null Null when no rule changed the rate.
+	 */
+	private function get_shipping_rate_saving( WC_Shipping_Rate $rate ): ?array {
 		$meta    = $rate->get_meta_data();
 		$is_free = !empty( $meta['_dmfwc_free_shipping'] );
 		$is_flat = !empty( $meta['_dmfwc_flat_shipping'] );
 
 		if( !$is_free && !$is_flat ) {
-			return $label;
+			return null;
 		}
 
 		$original_cost = $is_flat ? (float) $meta['_dmfwc_flat_shipping'] : (float) $meta['_dmfwc_free_shipping'];
 
 		if( $original_cost <= 0.0 ) {
-			return $label;
+			return null;
 		}
 
 		$new_cost = (float) $rate->cost;
@@ -3125,13 +3829,12 @@ class DMFWC_Public {
 		}
 
 		$rule_key = $is_free ? '_dmfwc_free_shipping_rule' : '_dmfwc_flat_shipping_rule';
-		$label    = $rate->get_label() . ': ' . wc_format_sale_price( $original_cost, $new_cost );
 
-		if( !empty( $meta[ $rule_key ] ) ) {
-			$label .= ' <small class="dmfwc-shipping-rule">' . esc_html( (string) $meta[ $rule_key ] ) . '</small>';
-		}
-
-		return $label;
+		return [
+			'regular' => $original_cost,
+			'price'   => $new_cost,
+			'rule'    => !empty( $meta[ $rule_key ] ) ? (string) $meta[ $rule_key ] : '',
+		];
 	}
 
 	/**
@@ -3172,6 +3875,7 @@ class DMFWC_Public {
 	 * _dmfwc_you_saved, which is why the older key is still read as a fallback.
 	 * The rounding option and the label filter are applied here as well as in the cart partial, for
 	 * the same reason: a customization that changes one figure should change both.
+	 * Nothing is printed while the "You saved" switch is off, the same as in the cart and checkout.
 	 *
 	 * @param WC_Order $order The order object.
 	 * @param bool     $sent_to_admin Whether the email is for the admin.
@@ -3181,6 +3885,10 @@ class DMFWC_Public {
 	 * @return void
 	 */
 	public function email_order_meta( WC_Order $order, bool $sent_to_admin, bool $plain_text, WC_Email $email ): void {
+		if( !get_option( DMFWC::$DMFWC_PLUGIN_SLUG . '_you_saved_activated', false ) ) {
+			return;
+		}
+
 		$you_saved = (float) $order->get_meta( '_dmfwc_you_saved_gross', true );
 
 		if( $you_saved <= 0 ) {
@@ -3255,7 +3963,7 @@ class DMFWC_Public {
 			$args['price_html'] = wc_format_sale_price(
 				(float) wc_get_price_to_display( $variation, [ 'price' => $base_price ] ),
 				(float) wc_get_price_to_display( $variation, [ 'price' => $new_price ] )
-			);
+			) . $variation->get_price_suffix( $new_price );
 		}
 
 		if( empty( $active_discounts ) ) {
@@ -3497,10 +4205,29 @@ class DMFWC_Public {
 						continue;
 					}
 
+					$clamped_price = DMFWC_Helper::clamp_product_price( $product_price, (float) $tier_price, $discount );
+
+					$was_clamped   = wc_format_decimal( $clamped_price, wc_get_price_decimals() ) !== wc_format_decimal( $tier_price, wc_get_price_decimals() );
+					$tier_price    = DMFWC_Helper::round_discounted_price( $product_price, $clamped_price, $discount, 'product-tiered' );
+
+					if( $was_clamped ) {
+						$shown_base = $to_display( $product_price );
+						$saving     = $shown_base - $to_display( $tier_price );
+
+						if( 0 >= $saving ) {
+							$discount_label = __( 'Regular price', 'discount-master-for-woocommerce' );
+						} elseif( 'percentage' === $tier['type'] ) {
+							/* translators: %s: discount percentage amount */
+							$discount_label = sprintf( __( '%s%% off', 'discount-master-for-woocommerce' ), DMFWC_Helper::format_percentage( round( $saving / $shown_base * 100, wc_get_price_decimals() ) ) );
+						} else {
+							$discount_label = wc_price( $saving ) . ' ' . __( 'off', 'discount-master-for-woocommerce' );
+						}
+					}
+
 					$tiers[] = [
 						'min_qty'    => $tier['min_qty'],
 						'label'      => $discount_label,
-						'price_html' => wc_format_sale_price( $to_display( $product_price ), $to_display( $tier_price ) ),
+						'price_html' => $to_display( $tier_price ) >= $to_display( $product_price ) ? wc_price( $to_display( $product_price ) ) : wc_format_sale_price( $to_display( $product_price ), $to_display( $tier_price ) ),
 						'unit_price' => $to_display( $tier_price ),
 					];
 

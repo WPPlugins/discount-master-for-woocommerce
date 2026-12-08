@@ -47,9 +47,18 @@ final class DMFWC_Usage {
 	const ORDER_RULES_META_KEY = '_dmfwc_applied_rules';
 
 	/**
-	 * Order meta recording the rules the order is currently counted on, in the same shape.
+	 * Order meta recording the rules the order is currently counted on, in the same shape, plus
+	 * 'resets' => [ rule ID => the rule's reset number when the order was counted ].
 	 */
 	const ORDER_COUNTED_META_KEY = '_dmfwc_counted_rules';
+
+	/**
+	 * Rule meta holding how many times the rule's count was reset. Underscored like the count.
+	 *
+	 * A release only takes a use back from a rule whose number has not moved since the order was
+	 * counted, so an order from before a reset cannot take away a use of an order placed after it.
+	 */
+	const RESETS_META_KEY = '_dmfwc_usage_resets';
 
 	/**
 	 * Order statuses that give the uses back. The same list WooCommerce uses for coupons.
@@ -79,6 +88,27 @@ final class DMFWC_Usage {
 		}
 
 		return absint( get_post_meta( $rule_id, self::COUNT_META_KEY, true ) );
+	}
+
+	/**
+	 * Sets a rule's usage count back to zero, so a rule that reached its limit runs again.
+	 *
+	 * Also moves the rule's reset number on, so an order counted before the reset gives no use
+	 * back if it is cancelled after it.
+	 *
+	 * @param int $rule_id The rule's post ID.
+	 *
+	 * @return bool False when the ID is not a discount rule.
+	 */
+	public static function reset_usage_count( int $rule_id ): bool {
+		if ( $rule_id <= 0 || DMFWC::$DMFWC_PLUGIN_SLUG . '_discounts' !== get_post_type( $rule_id ) ) {
+			return false;
+		}
+
+		update_post_meta( $rule_id, self::COUNT_META_KEY, 0 );
+		update_post_meta( $rule_id, self::RESETS_META_KEY, self::get_reset_number( $rule_id ) + 1 );
+
+		return true;
 	}
 
 	/**
@@ -159,15 +189,23 @@ final class DMFWC_Usage {
 		$released    = $order->has_status( self::RELEASED_STATUSES );
 
 		if ( $released && ! empty( $counted_ids ) ) {
+			$counted_resets = (array) ( $order->get_meta( self::ORDER_COUNTED_META_KEY )['resets'] ?? [] );
+
 			$order->delete_meta_data( self::ORDER_COUNTED_META_KEY );
 			$order->save_meta_data();
 
 			foreach ( $counted_ids as $rule_id ) {
+				if ( absint( $counted_resets[ $rule_id ] ?? 0 ) !== self::get_reset_number( $rule_id ) ) {
+					continue;
+				}
+
 				self::adjust_usage_count( $rule_id, -1 );
 			}
 
 			/**
 			 * Fires after an order's rules are taken back out of their usage counts.
+			 *
+			 * Rules counted before their last reset are listed but were not taken back out.
 			 *
 			 * @param int[]    $rule_ids The rules the order was counted on.
 			 * @param WC_Order $order    The order.
@@ -187,7 +225,10 @@ final class DMFWC_Usage {
 			return;
 		}
 
-		$order->update_meta_data( self::ORDER_COUNTED_META_KEY, self::stamp( $order, $rule_ids ) );
+		$record           = self::stamp( $order, $rule_ids );
+		$record['resets'] = array_combine( $rule_ids, array_map( [ self::class, 'get_reset_number' ], $rule_ids ) );
+
+		$order->update_meta_data( self::ORDER_COUNTED_META_KEY, $record );
 		$order->save_meta_data();
 
 		foreach ( $rule_ids as $rule_id ) {
@@ -281,6 +322,17 @@ final class DMFWC_Usage {
 		}
 
 		return self::clean_rule_ids( (array) ( $record['rule_ids'] ?? [] ) );
+	}
+
+	/**
+	 * Reads how many times a rule's count was reset.
+	 *
+	 * @param int $rule_id The rule's post ID.
+	 *
+	 * @return int
+	 */
+	private static function get_reset_number( int $rule_id ): int {
+		return absint( get_post_meta( $rule_id, self::RESETS_META_KEY, true ) );
 	}
 
 	/**

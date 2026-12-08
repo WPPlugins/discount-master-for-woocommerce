@@ -69,6 +69,73 @@ class DMFWC_Catalog_Price {
 	];
 
 	/**
+	 * The active rules, already converted to the visitor's currency, kept for this request.
+	 *
+	 * A shop page prices every product, up to four times each, and every call read and unpacked the
+	 * rules transient again. Null until first use and after the rules change.
+	 *
+	 * @var array|null
+	 */
+	private static ?array $active_discounts = null;
+
+	/**
+	 * The exchange rate $active_discounts was converted at.
+	 *
+	 * A feed plugin can switch currency between products, so a different rate converts again.
+	 *
+	 * @var float
+	 */
+	private static float $active_discounts_rate = 0.0;
+
+	/**
+	 * When $active_discounts was read, as a Unix timestamp.
+	 *
+	 * A rule saved in another request does not reach this one, so a long feed run or WP-CLI job
+	 * reads the rules again after a minute.
+	 *
+	 * @var int
+	 */
+	private static int $active_discounts_time = 0;
+
+	/**
+	 * Forgets the kept rules, so the next price reads them again.
+	 *
+	 * Runs on delete_transient_dmfwc_active_discounts, which every place that saves, trashes,
+	 * imports or toggles a rule fires, so a long feed run in the same request sees the change.
+	 *
+	 * @return void
+	 */
+	public static function forget_active_discounts(): void {
+		self::$active_discounts = null;
+	}
+
+	/**
+	 * Returns the active rules in the visitor's currency, read once per request.
+	 *
+	 * Not kept while plugins are still loading, for the same reason the transient is not: PRO adds
+	 * its actions to the rules later on plugins_loaded.
+	 *
+	 * @return array Active rules, keyed by post ID.
+	 */
+	private static function get_active_discounts(): array {
+		$rate = DMFWC_Currency::get_rate();
+
+		if( null !== self::$active_discounts && $rate === self::$active_discounts_rate && time() - self::$active_discounts_time < MINUTE_IN_SECONDS ) {
+			return self::$active_discounts;
+		}
+
+		$discounts = DMFWC_Currency::convert_discounts( DMFWC_Helper::get_active_discounts() );
+
+		if( did_action( 'plugins_loaded' ) && !doing_action( 'plugins_loaded' ) ) {
+			self::$active_discounts      = $discounts;
+			self::$active_discounts_rate = $rate;
+			self::$active_discounts_time = time();
+		}
+
+		return $discounts;
+	}
+
+	/**
 	 * Whether the resolver is mid-resolution.
 	 *
 	 * @return bool
@@ -127,7 +194,7 @@ class DMFWC_Catalog_Price {
 			static function( array $discount ) use ( $product ): string {
 				$public = DMFWC_Public::get_instance();
 
-				if( !$public->check_discount_visibility( $discount ) ) {
+				if( !$public->check_discount_visibility( $discount, $product ) ) {
 					return self::GATE_SKIP;
 				}
 
@@ -158,7 +225,7 @@ class DMFWC_Catalog_Price {
 		$pages = [ '' ];
 
 		foreach( [ 'single_product', 'product_archives', 'cart', 'checkout' ] as $page ) {
-			foreach( DMFWC_Helper::get_active_discounts() as $discount ) {
+			foreach( self::get_active_discounts() as $discount ) {
 				if( empty( $discount['visibility'][ $page ] ) ) {
 					$pages[] = $page;
 					break;
@@ -312,7 +379,7 @@ class DMFWC_Catalog_Price {
 			return null;
 		}
 
-		$active_discounts = DMFWC_Currency::convert_discounts( DMFWC_Helper::get_active_discounts() );
+		$active_discounts = self::get_active_discounts();
 
 		if( empty( $active_discounts ) ) {
 			return null;
@@ -382,6 +449,7 @@ class DMFWC_Catalog_Price {
 				}
 
 				$new_price = DMFWC_Helper::clamp_product_price( $base_price, (float) $new_price, $discount );
+				$new_price = DMFWC_Helper::round_discounted_price( $base_price, $new_price, $discount, (string) $action_slug );
 
 				if( $best_discount && round( $new_price, $decimals ) >= round( $running_price, $decimals ) ) {
 					break;

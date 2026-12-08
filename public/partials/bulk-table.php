@@ -7,11 +7,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 ?>
 <div class="dmfwc-bulk-table-wrap" data-product-id="<?php echo esc_attr( $product->get_id() ); ?>">
 	<table class="dmfwc-bulk-table">
+		<caption class="screen-reader-text"><?php esc_html_e( 'Quantity discounts', 'discount-master-for-woocommerce' ); ?></caption>
 		<thead>
 			<tr>
-				<th><?php esc_html_e( 'Quantity', 'discount-master-for-woocommerce' ); ?></th>
-				<th><?php esc_html_e( 'Discount', 'discount-master-for-woocommerce' ); ?></th>
-				<th><?php esc_html_e( 'Price', 'discount-master-for-woocommerce' ); ?></th>
+				<th scope="col"><?php esc_html_e( 'Quantity', 'discount-master-for-woocommerce' ); ?></th>
+				<th scope="col"><?php esc_html_e( 'Discount', 'discount-master-for-woocommerce' ); ?></th>
+				<th scope="col"><?php esc_html_e( 'Price', 'discount-master-for-woocommerce' ); ?></th>
 			</tr>
 		</thead>
 		<?php foreach ( $tier_sets as $set_variation_id => $tiers ) { ?>
@@ -41,3 +42,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<?php } ?>
 	</table>
 </div>
+<?php if ( ! isset( $tier_sets[0] ) ) { ?>
+	<?php // Read out by screen readers when a variation pick swaps the tiers (dmfwc-public.js showBulkTiers()). ?>
+	<p class="dmfwc-bulk-table-status screen-reader-text" role="status" data-shown="<?php esc_attr_e( 'Quantity discounts updated for this option.', 'discount-master-for-woocommerce' ); ?>" data-empty="<?php esc_attr_e( 'No quantity discounts for this option.', 'discount-master-for-woocommerce' ); ?>"></p>
+<?php } ?>

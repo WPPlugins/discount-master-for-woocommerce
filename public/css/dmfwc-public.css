@@ -153,6 +153,22 @@
     font-weight: 600;
 }
 
+/* The caption and the variation status line are for screen readers only, whatever the theme does. */
+.dmfwc-bulk-table > caption.screen-reader-text,
+.dmfwc-bulk-table-status.screen-reader-text {
+    position: absolute !important;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+    word-wrap: normal !important;
+    border: 0;
+}
+
 .dmfwc-bulk-table .dmfwc-tier-base td {
     color: #555;
 }

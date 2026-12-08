@@ -93,6 +93,15 @@ final class DMFWC_Discount_Context {
 	public float $cart_total;
 
 	/**
+	 * Item count to judge the Cart quantity condition against instead of the live cart. Null
+	 * means count the cart. Set only by the spend more message, to ask whether a few more items
+	 * would make a rule apply.
+	 *
+	 * @var int|null
+	 */
+	public ?int $cart_quantity;
+
+	/**
 	 * How the rule combines its conditions: 'and' or 'or'. Handlers whose single
 	 * row carries a list of values read it to decide whether that list is an
 	 * all-of or any-of test.
@@ -110,7 +119,7 @@ final class DMFWC_Discount_Context {
 
 	/**
 	 * @param string $scope One of the SCOPE_* constants.
-	 * @param array  $args  Optional: product_id, parent_product_id, cart_product_ids, cart_subtotal, cart_total, conditions_logic, cart, package, selected_zone_id, chosen_shipping_methods.
+	 * @param array  $args  Optional: product_id, parent_product_id, cart_product_ids, cart_subtotal, cart_total, cart_quantity, conditions_logic, cart, package, selected_zone_id, chosen_shipping_methods.
 	 */
 	public function __construct( string $scope, array $args = [] ) {
 		$this->scope                   = $scope;
@@ -119,6 +128,7 @@ final class DMFWC_Discount_Context {
 		$this->cart_product_ids        = (array) ( $args['cart_product_ids'] ?? [] );
 		$this->cart_subtotal           = (float) ( $args['cart_subtotal'] ?? 0.0 );
 		$this->cart_total              = (float) ( $args['cart_total'] ?? 0.0 );
+		$this->cart_quantity           = isset( $args['cart_quantity'] ) ? (int) $args['cart_quantity'] : null;
 		$this->conditions_logic        = ( 'or' === ( $args['conditions_logic'] ?? 'and' ) ) ? 'or' : 'and';
 		$this->cart                    = $args['cart'] ?? null;
 		$this->package                 = (array) ( $args['package'] ?? [] );

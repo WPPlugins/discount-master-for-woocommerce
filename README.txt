@@ -1,20 +1,20 @@
 === Discount Master - Dynamic Pricing, Tiered Pricing & Discount Rules for WooCommerce ===
 Contributors: precisionwp
-Tags: bulk discount, discount rules, dynamic pricing, tiered pricing, woocommerce
+Tags: bulk discount, discount rules, dynamic pricing, tiered pricing, quantity discount
 Tested up to: 7.1
 Requires at least: 5.3
 Requires PHP: 7.4
-Stable tag: 2.6.0
+Stable tag: 2.7.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Text Domain: discount-master-for-woocommerce
 Domain Path: /languages
 
-Scheduled discounts and dynamic pricing for WooCommerce: discount rules, bulk and quantity discounts, tiered pricing, BOGO, buy X get Y, wholesale.
+Discount rules, tiered pricing and scheduled discounts for WooCommerce: bulk discount, quantity discount, category discount, BOGO and buy X get Y.
 
 == Description ==
 
-Discount Master adds automatic discount rules, tiered pricing and dynamic pricing to WooCommerce, including scheduled discounts, with no coupon codes required.
+Discount Master adds automatic discount rules, tiered pricing and dynamic pricing to WooCommerce, including scheduled discounts, with no coupon codes required. Create a bulk discount, a quantity discount, a category discount or a buy X get Y deal from one rules engine.
 
 **Requires WooCommerce.** This is an extension for WooCommerce, not a standalone plugin. WooCommerce 7.8 or newer must be installed and active. Tested up to WooCommerce 11.2.
 
@@ -105,7 +105,7 @@ Discount Master for WooCommerce integrates seamlessly with WooCommerce and is co
 
 Yes, Discount Master for WooCommerce allows you to create and manage multiple discount rules concurrently, each with its own set of conditions.
 
-= How do I set up quantity discounts or bulk pricing? =
+= How do I set up tiered pricing or a quantity discount? =
 
 Create a bulk discount rule and add quantity ranges, each with its own discount. For example, buy 3 to 5 items for 5% off and 6 to 10 items for 10% off. This covers quantity discounts, volume discounts and tiered pricing from one rule.
 
@@ -272,8 +272,53 @@ Unlock all Pro features with Discount Master for WooCommerce Pro.
 
 == Changelog ==
 
+= 2.7.0 =
+
+* Added: Quantity discount table: column headers and a caption for screen readers
+* Added: Suggested privacy policy text for the attribution cookie
+* Added: Load the front-end CSS and JS only where they are used
+* Added: Read the active rules once per page for catalog prices (performance)
+* Added: Shipping savings show in the Cart and Checkout blocks
+* Added: Delete button on a rule row deletes at once, with no confirmation
+* Added: Product picker also finds draft, scheduled and private products
+* Added: Discount rules cannot be read by visitors on the front end (security)
+* Added: Give the admin AJAX action the dmfwc_ prefix
+* Added: Round discounted prices (whole number, round up, .99 or .95 ending)
+* Fixed: 'You saved' ignores the tax display when prices are entered with tax and shown without
+* Fixed: Rules cannot be reordered while the list is filtered by a search
+* Fixed: Quantity discount table ignores the rule's discount cap and price floor
+* Fixed: The first item in the menu of Discount Master should say Dashboard
+* Fixed: Product picker finds products by part of the SKU
+* Fixed: Grouped products show a wrong shop price when a rule applies
+* Fixed: The block variation check starts only on pages with the block (performance)
+* Fixed: Paid product options are dropped from the price when a rule discounts the line
+* Fixed: Backslashes are lost when a rule is saved, duplicated or imported
+* Fixed: Cart price hook can crash when there is no shopper session
+* Fixed: Omnibus "lowest price in 30 days" history misses price changes nobody viewed
+* Fixed: A rule hidden on "Product archive pages" still shows on brand and attribute archive pages
+* Fixed: Free gifts count toward the cart subtotal and total that rules check
+* Fixed: Cart shows the same price crossed out when a price floor or cap stops a rule
+* Fixed: "Spend X more" message names too small an amount when the shop shows prices with tax
+* Fixed: The 'You saved' line in order emails ignores the 'You saved' switch
+* Fixed: Rules hidden on product pages also lose their price in related products and upsells
+* Fixed: Opening a rule in the editor can only load discount rules, not other posts (security)
+* Fixed: 'Add 2 more items' message for rules that need more items in the cart
+* Fixed: Reset a rule's 'Used X of Y' count from the rules list
+* Fixed: Rule description keeps its HTML and line breaks when saved
+* Fixed: Product data for Google shows the discounted price
+* Fixed: With WOOCS on another currency, the cart Subtotal and Total are no longer converted twice
+* Fixed: Cart Subtotal row follows the shop's tax display, like the product lines
+* Fixed: A rule with too many selections is refused, not saved half-empty
+* Fixed: Bundle price follows the shopper's currency
+* Fixed: Rules list shows start and end times exactly as saved
+* Fixed: Discounted products keep WooCommerce's price display suffix
+* Fixed: Discounted cart line prices follow the shop's tax display setting
+* Fixed: Free and flat shipping rules stay on after the rule is switched off or edited
+* Fixed: 'Cart page' and 'Checkout page' switches now apply in the Cart and Checkout blocks
+
 = 2.6.0 =
 
+* Fixed: The "lowest price in the last 30 days" history now records a price change when you save the product, even if nobody viewed it
 * Added: Include subcategories checkbox on category rules, so a category also covers the categories under it (off by default)
 * Added: Max units discounted on product discounts, so only the first units of a cart line get the discount (`dmfwc_discount_max_units`)
 * Added: A box on the product edit screen listing the rules that apply to the product
@@ -282,15 +327,18 @@ Unlock all Pro features with Discount Master for WooCommerce Pro.
 * Improved: The quantity discount table now shows on block theme product pages without the shortcode
 * Improved: The quantity discount table follows the shop's tax display setting
 * Improved: The "You saved" line in order emails uses the order's currency
+* Fixed: The "You saved" line in order emails now follows the "You saved" setting. Turn it on in Settings to keep the line in emails.
 * Improved: Discount rows stay on placed orders after the rule is turned off
 * Improved: Settings now refuse values of the wrong kind, such as a colour that is not a colour (new `dmfwc_setting_choices` filter)
 * Improved: Clearer error when an ability gets rule rows in the wrong layout
 * Improved: Old export cleanup also removes Discount Export files without a .csv extension
+* Fixed: Related products, upsells and cross sells on a product page now follow the "Product archive pages" display switch, not "Single product pages"
 * Fixed: The usage limit could be passed when two orders were placed at the same moment
 * Fixed: Rule prices were missing for products loaded by themes through admin-ajax.php (load more, quick view, filters)
 * Fixed: Coupons that exclude sale items no longer discount lines a rule already discounted (filter `dmfwc_coupon_excludes_discounted_line`)
 * Fixed: The Omnibus "lowest price in the last 30 days" note no longer shows the current price when only product pages are discounted
 * Fixed: The quantity discount table now switches variation in the Add to Cart with Options block
+* Fixed: Paid product options added by options plugins are no longer dropped from the price when a rule discounts the cart line
 
 = 2.5.0 =
 

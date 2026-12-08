@@ -344,6 +344,7 @@ class DMFWC_CLI {
 		$this->fail_on_error( $this->admin()->update_discounts_menu_order( array_map( [ $this, 'require_rule' ], $args ) ) );
 
 		delete_transient( DMFWC::$DMFWC_PLUGIN_SLUG . '_active_discounts' );
+		DMFWC_Helper::clear_shipping_rates_cache();
 
 		\WP_CLI::success( 'Rules reordered.' );
 	}
@@ -374,6 +375,7 @@ class DMFWC_CLI {
 		}
 
 		delete_transient( DMFWC::$DMFWC_PLUGIN_SLUG . '_active_discounts' );
+		DMFWC_Helper::clear_shipping_rates_cache();
 
 		if ( 0 < $failed ) {
 			\WP_CLI::error( sprintf( '%d id(s) were not published discount rules. Valid ids were still changed.', $failed ) );
@@ -520,7 +522,7 @@ class DMFWC_CLI {
 				$slug . '_discount_end_date'   => '',
 				$slug . '_post_content'        => '',
 			];
-			$result = $this->admin()->save_discount( 0, $form );
+			$result = $this->admin()->save_discount( 0, wp_slash( $form ) );
 
 			$this->fail_on_error( $result );
 

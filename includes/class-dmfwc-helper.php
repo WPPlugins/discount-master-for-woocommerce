@@ -25,6 +25,21 @@ class DMFWC_Helper {
 	const HIDDEN_META_LABEL_KEY = 'dmfwc_discount_no_label';
 
 	/**
+	 * Makes WooCommerce quote shipping again.
+	 *
+	 * WooCommerce keeps the rates it quoted, after the rate filters ran, until its shipping cache
+	 * version moves, so a rule that was switched off or edited would otherwise keep its free or flat
+	 * shipping for a shopper whose cart has not changed.
+	 *
+	 * @return void
+	 */
+	public static function clear_shipping_rates_cache(): void {
+		if( class_exists( 'WC_Cache_Helper' ) ) {
+			WC_Cache_Helper::get_transient_version( 'shipping', true );
+		}
+	}
+	
+	/**
 	 * Retrieves the active discounts.
 	 * This function fetches and returns a list of active discounts. If the transient
 	 * cache is valid and `$check_transient` is set to true, it will return the cached
@@ -820,6 +835,87 @@ class DMFWC_Helper {
 	 */
 	public static function best_discount_wins(): bool {
 		return ! empty( get_option( DMFWC::$DMFWC_PLUGIN_SLUG . '_best_discount_activated', 0 ) );
+	}
+
+	/**
+	 * Choices for the "Round discounted prices" setting on the Pricing panel. Shared by the
+	 * panel and save_settings(), so the two cannot drift apart. The empty key is Off, which is
+	 * also what an install that never saved the setting reads.
+	 *
+	 * @return array<string, string> Saved value to label.
+	 */
+	public static function get_round_prices_options(): array {
+		return [
+			''        => __( 'Off', 'discount-master-for-woocommerce' ),
+			'nearest' => __( 'Nearest whole number', 'discount-master-for-woocommerce' ),
+			'up'      => __( 'Round up to a whole number', 'discount-master-for-woocommerce' ),
+			'end_99'  => __( 'End in .99', 'discount-master-for-woocommerce' ),
+			'end_95'  => __( 'End in .95', 'discount-master-for-woocommerce' ),
+		];
+	}
+
+	/**
+	 * Rounds a discounted unit price the way the "Round discounted prices" setting asks.
+	 *
+	 * Runs right after clamp_product_price(), at every place a product action's price is taken,
+	 * so the cart, the shop page, the feeds and the price history agree. Only the plain product
+	 * actions (`product-*`: percentage, fixed, set price, tiered) are rounded. BOGO and bundle
+	 * price return a blended price over several units, and rounding that would change the deal.
+	 *
+	 * The endings go to the nearer of the two prices with that ending (13.33 becomes 12.99), and
+	 * do nothing in a shop with fewer than 2 price decimals. A rounded price is not used, and the
+	 * unrounded price stands, when it is not below the price the rule started from, makes a paid
+	 * product free, breaks the rule's price floor or discount cap, or rounds up so far that less
+	 * than half of the saving is left (a cheap item at 0.50 is never sold at 0.95).
+	 *
+	 * @param float  $baseline    The unit price the action computed from.
+	 * @param float  $new_price   The discounted unit price, after the rule's cap and floor.
+	 * @param array  $discount    Processed discount array (as returned by process_discount_meta()).
+	 * @param string $action_slug The action that produced the price.
+	 *
+	 * @return float The unit price to charge.
+	 */
+	public static function round_discounted_price( float $baseline, float $new_price, array $discount, string $action_slug ): float {
+		$mode = (string) get_option( DMFWC::$DMFWC_PLUGIN_SLUG . '_round_prices', '' );
+
+		if ( '' === $mode || 0 !== strpos( $action_slug, 'product-' ) || $new_price >= $baseline ) {
+			return $new_price;
+		}
+
+		if ( 'nearest' === $mode ) {
+			$rounded = round( $new_price );
+		} elseif ( 'up' === $mode ) {
+			$rounded = ceil( round( $new_price, 6 ) );
+		} elseif ( ( 'end_99' === $mode || 'end_95' === $mode ) && wc_get_price_decimals() >= 2 ) {
+			$ending  = ( 'end_99' === $mode ) ? 0.99 : 0.95;
+			$lower   = floor( $new_price - $ending ) + $ending;
+			$upper   = $lower + 1;
+			$rounded = ( $new_price - $lower <= $upper - $new_price ) ? $lower : $upper;
+			$rounded = round( $rounded, 2 );
+		} else {
+			return $new_price;
+		}
+
+		$min_price    = $discount['min_price'] ?? null;
+		$max_discount = $discount['max_discount'] ?? null;
+
+		if ( $rounded >= $baseline || ( $rounded <= 0 && $new_price > 0 ) ) {
+			return $new_price;
+		}
+
+		if ( null !== $min_price && $rounded < (float) $min_price ) {
+			return $new_price;
+		}
+
+		if ( null !== $max_discount && $baseline - $rounded > (float) $max_discount + 0.000001 ) {
+			return $new_price;
+		}
+
+		if ( $rounded > $new_price && $baseline - $rounded < ( $baseline - $new_price ) / 2 ) {
+			return $new_price;
+		}
+
+		return (float) $rounded;
 	}
 
 	/**
@@ -2174,6 +2270,19 @@ class DMFWC_Helper {
 	public static function get_spend_more_default_text(): string {
 		/* translators: {amount} is replaced with the amount left to spend, for example "Spend $20.00 more to get a discount." Keep {amount} as is. */
 		return __( 'Spend {amount} more to get a discount.', 'discount-master-for-woocommerce' );
+	}
+
+	/**
+	 * The spend more message used for a Cart quantity offer when a rule leaves its own wording
+	 * empty, or wrote it for an amount.
+	 *
+	 * @param int $count The number of items left to add, which picks the plural form.
+	 *
+	 * @return string The message, with {count} where the number of items goes.
+	 */
+	public static function get_spend_more_count_default_text( int $count ): string {
+		/* translators: {count} is replaced with the number of items left to add, for example "Add 2 more items to get a discount." Keep {count} as is. */
+		return _n( 'Add {count} more item to get a discount.', 'Add {count} more items to get a discount.', $count, 'discount-master-for-woocommerce' );
 	}
 
 	/**

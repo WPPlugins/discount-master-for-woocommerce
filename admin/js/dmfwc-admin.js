@@ -12,7 +12,7 @@ jQuery( document ).ready( function( $ ) {
 
 	var DMFWCAdmin = {
 		ajaxObj: dmfwcAjaxObj,
-		ajaxEndpoint: 'admin_ajax_endpoint',
+		ajaxEndpoint: 'dmfwc_admin_ajax_endpoint',
 		urlParams: new URLSearchParams( window.location.search ),
 	}
 
@@ -442,11 +442,11 @@ jQuery( document ).ready( function( $ ) {
 			return Sortable.create( el, sortableSettings );
 		},
 		/**
-		 * Matches the drag handles to the slice of the list that is currently on screen.
+		 * Sets the drag handles' hover text after the rows are loaded.
 		 *
-		 * A reorder writes absolute positions, which is only meaningful while the visible rows are a
-		 * contiguous run of the full list. A search shows a scattered subset, so dragging is switched
-		 * off until the search is cleared, rather than silently pulling those rows to the top.
+		 * A search or status filter shows a scattered subset of the list. Dragging still works there:
+		 * the request says the list is filtered, and the server only swaps those rules among the
+		 * places they already hold, so no rule outside the result moves.
 		 */
 		refreshDiscountsTable: function() {
 			if( null === DMFWCSortable.discountsTable ) {
@@ -454,20 +454,13 @@ jQuery( document ).ready( function( $ ) {
 			}
 
 			let elTableWrap = $( '#dmfwc-tab-discounts .pwp-table-wrap' );
-			let locked = '1' === elTableWrap.attr( 'data-reorder_locked' );
 			let i18n = DMFWCAdmin[ 'ajaxObj' ][ 'i18n' ];
 
-			DMFWCSortable.discountsTable.option( 'disabled', locked );
-
-			elTableWrap.toggleClass( 'dmfwc-reorder-locked', locked );
-			elTableWrap.find( '.btn-move' ).attr( 'title', locked ? i18n[ 'reorderLocked' ] : i18n[ 'reorderMove' ] );
+			elTableWrap.find( '.btn-move' ).attr( 'title', i18n[ 'reorderMove' ] );
 		},
 		discountsTableSortableStop: function() {
 			let elTableWrap = $( '#dmfwc-tab-discounts .pwp-table-wrap' );
-
-			if( '1' === elTableWrap.attr( 'data-reorder_locked' ) ) {
-				return;
-			}
+			let filtered = '1' === elTableWrap.attr( 'data-reorder_filtered' );
 
 			let offset = parseInt( elTableWrap.attr( 'data-reorder_offset' ), 10 ) || 0;
 			let data = {
@@ -477,6 +470,7 @@ jQuery( document ).ready( function( $ ) {
 				data: {
 					discountIds: [],
 					offset: offset,
+					filtered: filtered ? 1 : 0,
 				},
 			}
 
@@ -631,7 +625,7 @@ jQuery( document ).ready( function( $ ) {
 				elTable.children( 'tbody' ).html( response[ 'data' ][ 'rowsHtml' ] );
 				elTableWrap.siblings( '.pwp-table-footer' ).html( response[ 'data' ][ 'footerHtml' ] );
 				elTableWrap.attr( 'data-reorder_offset', response[ 'data' ][ 'reorderOffset' ] );
-				elTableWrap.attr( 'data-reorder_locked', response[ 'data' ][ 'reorderLocked' ] );
+				elTableWrap.attr( 'data-reorder_filtered', response[ 'data' ][ 'reorderFiltered' ] );
 
 				DMFWCSortable.refreshDiscountsTable();
 
@@ -1103,6 +1097,7 @@ jQuery( document ).ready( function( $ ) {
 			elDMFWC.on( 'keydown', '#dmfwc-inactive-modal', DMFWCFields.Events.inactiveModalKeydown );
 			elDMFWC.on( 'click', '.btn-actions[data-action="delete"]', DMFWCFields.Events.discountsDeleteButtonClick );
 			elDMFWC.on( 'click', '.btn-actions[data-action="duplicate"]', DMFWCFields.Events.discountsDuplicateButtonClick );
+			elDMFWC.on( 'click', '.dmfwc-reset-usage', DMFWCFields.Events.resetUsageButtonClick );
 			elDMFWC.on( 'change', '#discount-per-page', DMFWCFields.Events.discountsPerPageChanged );
 			elDMFWC.on( 'change', '.dmfwc-rule-toggle', DMFWCFields.Events.discountToggleChange );
 			elDMFWC.on( 'change', '.discounts-bulk-actions', DMFWCFields.Events.discountsBulkActionsChanged );
@@ -2735,6 +2730,10 @@ jQuery( document ).ready( function( $ ) {
 
 			let el = $( e.currentTarget );
 
+			if ( ! confirm( DMFWCAdmin[ 'ajaxObj' ][ 'i18n' ][ 'confirmDiscountDelete' ] ) ) {
+				return false;
+			}
+
 			let data = {
 				action: DMFWCAdmin[ 'ajaxEndpoint' ],
 				security: el.closest( '.pwp-table-wrap' ).attr( 'data-delete_security' ),
@@ -2790,6 +2789,53 @@ jQuery( document ).ready( function( $ ) {
 				else {
 					dmfwcShowToast( 'error', response[ 'data' ][ 0 ][ 'message' ] );
 				}
+			} );
+		},
+		/**
+		 * Sets a rule's usage count back to zero after the user confirms.
+		 */
+		resetUsageButtonClick: function( e ) {
+			e.preventDefault();
+
+			let el = $( e.currentTarget );
+
+			if( ! confirm( DMFWCAdmin[ 'ajaxObj' ][ 'i18n' ][ 'confirmResetUsage' ] ) ) {
+				return false;
+			}
+
+			let data = {
+				action: DMFWCAdmin[ 'ajaxEndpoint' ],
+				security: el.closest( '.pwp-table-wrap' ).attr( 'data-reset_usage_security' ),
+				callback: 'reset_rule_usage',
+				data: {
+					postId: el.attr( 'data-post_id' ),
+				},
+			};
+
+			el.attr( 'disabled', 'disabled' );
+
+			$.post( DMFWCAdmin[ 'ajaxObj' ][ 'ajaxUrl' ], data, function( response ) {
+				el.removeAttr( 'disabled' );
+
+				if( ! response[ 'success' ] ) {
+					dmfwcShowToast( 'error', response[ 'data' ] && response[ 'data' ][ 0 ] ? response[ 'data' ][ 0 ][ 'message' ] : '' );
+
+					return;
+				}
+
+				let elRow = el.closest( 'tr' );
+				let elText = elRow.find( '.dmfwc-usage-count-text' );
+
+				elText.text( response[ 'data' ][ 'usageText' ] );
+				elRow.children( '.d-orders' ).text( response[ 'data' ][ 'orders' ] );
+				// Keep keyboard focus in the row once the focused button is gone.
+				elText.attr( 'tabindex', '-1' ).trigger( 'focus' );
+				el.remove();
+
+				dmfwcShowToast( 'success', response[ 'data' ][ 'message' ] );
+			} ).fail( function() {
+				el.removeAttr( 'disabled' );
+				dmfwcShowToast( 'error', '' );
 			} );
 		},
 		discountToggleChange: function() {

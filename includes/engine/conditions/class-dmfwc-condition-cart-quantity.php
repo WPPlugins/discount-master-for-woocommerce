@@ -45,12 +45,24 @@ final class DMFWC_Condition_Cart_Quantity extends DMFWC_Abstract_Condition {
 	public function matches( $condition_values, DMFWC_Discount_Context $context ): bool {
 		$value         = $condition_values['value'] ?? '';
 		$operator      = $condition_values['operator'] ?? '';
+		$cart_quantity = $context->cart_quantity ?? self::count_items( $context->cart );
+
+		return DMFWC_Numeric_Comparator::compare( (float) $cart_quantity, (string) $operator, (float) $value );
+	}
+
+	/**
+	 * Counts the items the customer chose to buy, free gift lines left out.
+	 *
+	 * @param WC_Cart|null $cart Cart to read; falls back to the global cart.
+	 * @return int The total quantity.
+	 */
+	public static function count_items( $cart = null ): int {
 		$cart_quantity = 0;
 
-		foreach ( DMFWC_Discount_Context::purchased_cart_items( $context->cart ) as $ci ) {
+		foreach ( DMFWC_Discount_Context::purchased_cart_items( $cart ) as $ci ) {
 			$cart_quantity += (int) $ci['quantity'];
 		}
 
-		return DMFWC_Numeric_Comparator::compare( (float) $cart_quantity, (string) $operator, (float) $value );
+		return $cart_quantity;
 	}
 }
