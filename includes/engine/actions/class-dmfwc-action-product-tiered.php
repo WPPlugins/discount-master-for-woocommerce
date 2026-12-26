@@ -127,6 +127,34 @@ final class DMFWC_Action_Product_Tiered extends DMFWC_Abstract_Action implements
 	 * {@inheritDoc}
 	 */
 	public function apply_to_item( array $action_data, DMFWC_Item_Context $context ): ?float {
+		$applicable_tier = $this->applicable_tier( $action_data, $context );
+
+		if ( null === $applicable_tier ) {
+			return null;
+		}
+
+		if ( 'percentage' === $applicable_tier['type'] ) {
+			return max( 0, $context->current_price - ( $context->current_price * $applicable_tier['amount'] / 100 ) );
+		}
+
+		if ( 'fixed' === $applicable_tier['type'] ) {
+			return max( 0, $context->current_price - $applicable_tier['amount'] );
+		}
+
+		return $context->current_price;
+	}
+
+	/**
+	 * The tier that prices a line: the highest one the line's tier quantity reaches.
+	 *
+	 * Public so the cart line label names the same tier the price uses, whatever the row's count mode.
+	 *
+	 * @param array              $action_data Every product-tiered entry of the rule.
+	 * @param DMFWC_Item_Context $context     The line being priced.
+	 *
+	 * @return array|null The tier, or null when no entry matches the line or no tier is reached.
+	 */
+	public function applicable_tier( array $action_data, DMFWC_Item_Context $context ): ?array {
 		$tier_data = $this->scope_for_item( $action_data, $context );
 
 		if ( null === $tier_data || empty( $tier_data['tiers'] ) ) {
@@ -144,19 +172,7 @@ final class DMFWC_Action_Product_Tiered extends DMFWC_Abstract_Action implements
 			}
 		}
 
-		if ( null === $applicable_tier ) {
-			return null;
-		}
-
-		if ( 'percentage' === $applicable_tier['type'] ) {
-			return max( 0, $context->current_price - ( $context->current_price * $applicable_tier['amount'] / 100 ) );
-		}
-
-		if ( 'fixed' === $applicable_tier['type'] ) {
-			return max( 0, $context->current_price - $applicable_tier['amount'] );
-		}
-
-		return $context->current_price;
+		return $applicable_tier;
 	}
 
 	/**

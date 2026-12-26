@@ -27,7 +27,7 @@ class DMFWC {
 	 * @return void
 	 */
 	public function __construct() {
-		self::$DMFWC_PLUGIN_VERSION   = '2.7.0';
+		self::$DMFWC_PLUGIN_VERSION   = '2.8.0';
 		self::$DMFWC_PLUGIN_NAME      = 'Discounts Master for Woocommerce';
 		self::$DMFWC_PLUGIN_SLUG      = 'dmfwc';
 		self::$DMFWC_PLUGIN_SLUG_LONG = 'discount-master-for-woocommerce';
@@ -114,6 +114,9 @@ class DMFWC {
 		$this->loader->add_action( 'init', $DMFWC_Admin, 'create_custom_post_type' );
 		$this->loader->add_action( 'deleted_post', $DMFWC_Admin, 'clear_active_discounts_cache', 10, 2 );
 		$this->loader->add_action( 'transition_post_status', $DMFWC_Admin, 'clear_active_discounts_cache', 10, 3 );
+		$this->loader->add_action( 'added_post_meta', $DMFWC_Admin, 'clear_active_discounts_cache_on_meta', 10, 3 );
+		$this->loader->add_action( 'updated_post_meta', $DMFWC_Admin, 'clear_active_discounts_cache_on_meta', 10, 3 );
+		$this->loader->add_action( 'deleted_post_meta', $DMFWC_Admin, 'clear_active_discounts_cache_on_meta', 10, 3 );
 		$this->loader->add_action( 'current_screen', $DMFWC_Admin, 'redirect_native_screens' );
 		$this->loader->add_action( 'wp_ajax_dmfwc_admin_ajax_endpoint', $DMFWC_Admin, 'admin_ajax_endpoint' );
 		$this->loader->add_action( 'wp_ajax_admin_ajax_endpoint', $DMFWC_Admin, 'legacy_admin_ajax_endpoint' );
@@ -197,6 +200,8 @@ class DMFWC {
 		$this->loader->add_filter( 'woocommerce_package_rates', $DMFWC_Public, 'apply_free_shipping', 10, 2 );
 		$this->loader->add_filter( 'woocommerce_cart_shipping_method_full_label', $DMFWC_Public, 'shipping_method_full_label', 10, 2 );
 		$this->loader->add_filter( 'woocommerce_get_item_data', $DMFWC_Public, 'get_item_data', 10, 2 );
+		$this->loader->add_action( 'woocommerce_email_before_order_table', $DMFWC_Public, 'email_table_start', 1, 0 );
+		$this->loader->add_action( 'woocommerce_email_after_order_table', $DMFWC_Public, 'email_table_end', 999, 0 );
 		$this->loader->add_filter( 'woocommerce_get_order_item_totals', $DMFWC_Public, 'get_order_item_totals', 10, 2 );
 		$this->loader->add_filter( 'woocommerce_order_item_display_meta_key', $DMFWC_Public, 'order_item_display_meta_key', 10, 3 );
 		$this->loader->add_filter( 'woocommerce_display_item_meta', $DMFWC_Public, 'display_item_meta', 10, 3 );

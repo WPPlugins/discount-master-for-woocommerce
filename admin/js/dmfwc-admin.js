@@ -906,6 +906,8 @@ jQuery( document ).ready( function( $ ) {
 			setTimeout(
 				function() {
 					elRepeaterItem.remove();
+
+					DMFWCFields.Events.actionExcludeSync();
 				},
 				300,
 			);
@@ -1095,7 +1097,7 @@ jQuery( document ).ready( function( $ ) {
 			elDMFWC.on( 'click', '#save-and-activate-discount-submit', DMFWCFields.Events.saveDiscountSubmitClick );
 			elDMFWC.on( 'click', '#dmfwc-inactive-modal [data-dmfwc_modal_action]', DMFWCFields.Events.inactiveModalActionClick );
 			elDMFWC.on( 'keydown', '#dmfwc-inactive-modal', DMFWCFields.Events.inactiveModalKeydown );
-			elDMFWC.on( 'click', '.btn-actions[data-action="delete"]', DMFWCFields.Events.discountsDeleteButtonClick );
+			elDMFWC.on( 'click', '.btn-actions[data-action="delete"], .btn-actions[data-action="restore"]', DMFWCFields.Events.discountsDeleteButtonClick );
 			elDMFWC.on( 'click', '.btn-actions[data-action="duplicate"]', DMFWCFields.Events.discountsDuplicateButtonClick );
 			elDMFWC.on( 'click', '.dmfwc-reset-usage', DMFWCFields.Events.resetUsageButtonClick );
 			elDMFWC.on( 'change', '#discount-per-page', DMFWCFields.Events.discountsPerPageChanged );
@@ -1191,6 +1193,11 @@ jQuery( document ).ready( function( $ ) {
 							}
 							case 'dmfwc_discount_notes': {
 								$( '[name="dmfwc_discount_notes"]' ).val( value );
+
+								break;
+							}
+							case 'dmfwc_discount_actions_exclude_products': {
+								DMFWCFields.Events.actionExcludeRestore( value );
 
 								break;
 							}
@@ -2428,6 +2435,42 @@ jQuery( document ).ready( function( $ ) {
 			$.each( fields, function( type, name ) {
 				elParentRow.find( '[name="' + name + '[]"]' ).closest( '.pwp-field-group' ).toggleClass( 'hide', type !== targetType );
 			} );
+
+			DMFWCFields.Events.actionExcludeSync();
+		},
+		/**
+		 * Shows "Except these products" while at least one action row targets all products, categories or tags.
+		 *
+		 * The list is saved once per rule, so it sits above the rows and follows all of them. Hiding it
+		 * keeps the picks, so switching a row back brings them back.
+		 */
+		actionExcludeSync: function() {
+			let show = false;
+
+			$( '.dmfwc-repeater-items [name="dmfwc_discount_actions_target_type[]"]' ).each( function() {
+				let elSelect = $( this );
+
+				if( !elSelect.closest( '.pwp-field-group' ).hasClass( 'hide' ) && -1 !== [ 'all', 'categories', 'tags' ].indexOf( elSelect.val() ) ) {
+					show = true;
+
+					return false;
+				}
+			} );
+
+			$( '.dmfwc-exclude-products' ).toggleClass( 'hide', !show );
+		},
+		/**
+		 * Puts the saved "Except these products" picks back in the picker.
+		 *
+		 * @param {Object} savedValues The saved products, as { id: 'Type: Name' }.
+		 */
+		actionExcludeRestore: function( savedValues ) {
+			let elFormGroup = $( '.dmfwc-exclude-products' );
+
+			$.each( savedValues || {}, function( key, value ) {
+				DMFWCFields.Events.searchUpdateValues( elFormGroup, key, 'add' );
+				DMFWCFields.Events.searchUpdateSelectedValues( elFormGroup, key, 'add', '(' + key + ') ' + value );
+			} );
 		},
 		actionTargetTypeChanged: function( e ) {
 			DMFWCFields.Events.actionTargetSync( $( this ).closest( '.row' ) );
@@ -2562,6 +2605,8 @@ jQuery( document ).ready( function( $ ) {
 			}
 			
 			$( 'body' ).trigger( 'dmfwc_discount_actions_changed', [e, el] );
+
+			DMFWCFields.Events.actionExcludeSync();
 		},
 		discountConditionsChanged: function( e ) {
 			let el = $( this );
@@ -2729,27 +2774,38 @@ jQuery( document ).ready( function( $ ) {
 			e.preventDefault();
 
 			let el = $( e.currentTarget );
+			let restore = 'restore' === el.attr( 'data-action' );
+			let force = '1' === el.attr( 'data-force' );
 
-			if ( ! confirm( DMFWCAdmin[ 'ajaxObj' ][ 'i18n' ][ 'confirmDiscountDelete' ] ) ) {
+			// Move to Trash and Restore can be undone, so only a permanent delete asks first.
+			if ( force && ! confirm( DMFWCAdmin[ 'ajaxObj' ][ 'i18n' ][ 'confirmDiscountDelete' ] ) ) {
 				return false;
 			}
 
 			let data = {
 				action: DMFWCAdmin[ 'ajaxEndpoint' ],
-				security: el.closest( '.pwp-table-wrap' ).attr( 'data-delete_security' ),
-				callback: 'delete_discounts',
+				security: el.closest( '.pwp-table-wrap' ).attr( restore ? 'data-restore_security' : 'data-delete_security' ),
+				callback: restore ? 'restore_discounts' : 'delete_discounts',
 				data: {
 					postIds: el.attr( 'data-post_id' ),
 				},
 			};
-			
+
+			if ( force ) {
+				data[ 'data' ][ 'force' ] = 1;
+			}
+
 			el.addClass( 'loading' ).attr( 'disabled', 'disabled' );
-			
+
 			$.post( DMFWCAdmin[ 'ajaxObj' ][ 'ajaxUrl' ], data, function( response ) {
 				el.removeClass( 'loading' ).removeAttr( 'disabled' );
 
 				if( response[ 'success' ] ) {
 					dmfwcShowToast( 'success', response[ 'data' ][ 'message' ] );
+
+					$.each( response[ 'data' ][ 'statusCounts' ] || {}, function( status, count ) {
+						$( '.dmfwc-admin-page [data-status-count="' + status + '"]' ).text( count );
+					} );
 
 					DMFWCDiscountsTable.load();
 				}
@@ -2936,11 +2992,22 @@ jQuery( document ).ready( function( $ ) {
 				case 'delete':
 					data[ 'security' ] = elDiscountsWrapper.attr( 'data-delete_security' );
 					data[ 'callback' ] = 'delete_discounts';
-					
+
+					break;
+				case 'delete_permanently':
+					data[ 'security' ] = elDiscountsWrapper.attr( 'data-delete_security' );
+					data[ 'callback' ] = 'delete_discounts';
+					data[ 'data' ][ 'force' ] = 1;
+
 					if( !confirm( DMFWCAdmin[ 'ajaxObj' ][ 'i18n' ][ 'confirmDiscountsDelete' ] ) ) {
 						return false;
 					}
-					
+
+					break;
+				case 'restore':
+					data[ 'security' ] = elDiscountsWrapper.attr( 'data-restore_security' );
+					data[ 'callback' ] = 'restore_discounts';
+
 					break;
 				case 'activate':
 					data[ 'security' ] = elDiscountsWrapper.attr( 'data-activate_security' );
@@ -2970,6 +3037,8 @@ jQuery( document ).ready( function( $ ) {
 				if( response[ 'success' ] ) {
 					switch( elBulkActionsVal ) {
 						case 'delete':
+						case 'delete_permanently':
+						case 'restore':
 							DMFWCDiscountsTable.load();
 
 							break;

@@ -448,7 +448,7 @@ class DMFWC_Abilities {
 	 * @return array|WP_Error
 	 */
 	public static function delete_rules( $input = null ) {
-		return self::change_rules( $input, 'delete_discounts' );
+		return self::change_rules( $input, 'delete_discounts', true );
 	}
 
 	/**
@@ -580,10 +580,11 @@ class DMFWC_Abilities {
 	 *
 	 * @param mixed  $input  The ability input.
 	 * @param string $method The DMFWC_Admin method.
+	 * @param bool   $force  Optional. Passed to delete_discounts() so the ability deletes permanently.
 	 *
 	 * @return array|WP_Error
 	 */
-	private static function change_rules( $input, string $method ) {
+	private static function change_rules( $input, string $method, bool $force = false ) {
 		$ids = [];
 
 		foreach ( (array) ( is_array( $input ) ? ( $input['ids'] ?? [] ) : [] ) as $id ) {
@@ -596,7 +597,7 @@ class DMFWC_Abilities {
 			$ids[] = $rule_id;
 		}
 
-		$result = ( new DMFWC_Admin() )->$method( $ids );
+		$result = $force ? ( new DMFWC_Admin() )->$method( $ids, true ) : ( new DMFWC_Admin() )->$method( $ids );
 
 		if ( is_wp_error( $result ) ) {
 			return self::flatten_error( $result );

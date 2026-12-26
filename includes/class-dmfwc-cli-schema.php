@@ -142,6 +142,7 @@ class DMFWC_CLI_Schema {
 			[ 'discount_max_discount', 'actions', 'The most the rule may take off, or empty.' ],
 			[ 'discount_min_price', 'actions', 'The lowest price the rule may leave an item at, or empty.' ],
 			[ 'discount_max_units', 'actions', 'Whole number of units per cart line that get a product discount, or empty for no limit.' ],
+			[ 'discount_actions_exclude_products', 'actions', 'Product ids the rule leaves at full price, comma separated, or empty. A parent id leaves out all its variations. Not per row.' ],
 			[ 'discount_conditions', 'per row', 'The condition type of each row. See `schema conditions`. May be empty.' ],
 			[ 'discount_conditions_logic', 'conditions', 'and or or: whether all the condition rows must pass or any one.' ],
 			[ 'discount_conditions_products / product_categories / product_tags', 'per row', 'Ids of each row, comma separated.' ],

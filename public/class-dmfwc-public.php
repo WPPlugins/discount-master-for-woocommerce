@@ -20,6 +20,13 @@ class DMFWC_Public {
 	private array $blocked_coupons = [];
 
 	/**
+	 * True between the email order table hooks, so the order totals "You saved" row is skipped there.
+	 *
+	 * @var bool
+	 */
+	private bool $in_email_table = false;
+
+	/**
 	 * Product IDs whose bulk table was already handled on this page: true when printed, false when the product has none, so one product never gets two and is not built twice.
 	 *
 	 * @var array
@@ -454,6 +461,10 @@ class DMFWC_Public {
 
 			foreach( $cart->get_cart() as $cart_item_key => $cart_item ) {
 				if( !empty( $cart_item['dmfwc_free_gift'] ) ) {
+					continue;
+				}
+
+				if( DMFWC_Helper::is_product_excluded( $discount, (int) ( !empty( $cart_item['variation_id'] ) ? $cart_item['variation_id'] : $cart_item['product_id'] ), !empty( $cart_item['variation_id'] ) ? (int) $cart_item['product_id'] : 0 ) ) {
 					continue;
 				}
 
@@ -1169,7 +1180,7 @@ class DMFWC_Public {
 
 			if ( null !== $new_price ) {
 				$new_price = DMFWC_Helper::clamp_product_price( (float) $current_price, (float) $new_price, $discount );
-				$new_price = DMFWC_Helper::round_discounted_price( (float) $current_price, $new_price, $discount, (string) $action_slug );
+				$new_price = DMFWC_Helper::round_discounted_price( (float) $current_price, $new_price, $discount, (string) $action_slug, $cart_item['data'] );
 				$new_price = DMFWC_Helper::limit_discounted_units( (float) $current_price, $new_price, (int) $quantity, $discount, (string) $action_slug );
 
 				if( $options_extra > 0 ) {
@@ -1211,7 +1222,7 @@ class DMFWC_Public {
 			$moved    = ( wc_format_decimal( $dmfwc_public['products'][ $cart_item_key ]['discounted_price'], $decimals ) !== wc_format_decimal( $price_before, $decimals ) );
 
 			if( $moved ) {
-				$label = DMFWC_Helper::get_discount_meta_text( $discount, 'product', (int) $quantity, $applied_action );
+				$label = DMFWC_Helper::get_discount_meta_text( $discount, 'product', (int) $quantity, $applied_action, $item_context, ( isset( $cart_item['data'] ) && $cart_item['data'] instanceof WC_Product ) ? $cart_item['data'] : null );
 
 				$cart->cart_contents[ $cart_item_key ]['dmfwc_applied_discounts'] = ( '' === $label ) ? [] : [ $discount_id => $label ];
 			}
@@ -2869,15 +2880,27 @@ class DMFWC_Public {
 			return $total_rows;
 		}
 		
-		$applied = $order->get_meta( '_dmfwc_cart_applied_discounts' );
-		
-		if( empty( $applied ) || !is_array( $applied ) ) {
-			return $total_rows;
-		}
-		
-		$stored     = $order->get_meta( '_dmfwc_order_total_rows' );
 		$extra_rows = [];
-		
+
+		if( !$this->in_email_table ) {
+			$you_saved = $this->get_order_you_saved( $order );
+
+			if( !empty( $you_saved ) ) {
+				$extra_rows['dmfwc_you_saved'] = [
+					'label' => esc_html( $you_saved['label'] . ':' ),
+					'value' => wp_kses_post( $you_saved['price'] ),
+				];
+			}
+		}
+
+		$applied = $order->get_meta( '_dmfwc_cart_applied_discounts' );
+
+		if( empty( $applied ) || !is_array( $applied ) ) {
+			return $this->insert_order_total_rows( $total_rows, $extra_rows );
+		}
+
+		$stored = $order->get_meta( '_dmfwc_order_total_rows' );
+
 		if( is_array( $stored ) ) {
 			foreach( $stored as $discount_id => $row ) {
 				if( !is_array( $row ) || !isset( $row['value'] ) ) {
@@ -2914,10 +2937,22 @@ class DMFWC_Public {
 			}
 		}
 		
+		return $this->insert_order_total_rows( $total_rows, $extra_rows );
+	}
+
+	/**
+	 * Inserts extra rows before the order_total row, or appends them when there is none.
+	 *
+	 * @param array $total_rows Existing totals rows.
+	 * @param array $extra_rows Rows to add.
+	 *
+	 * @return array The merged rows.
+	 */
+	private function insert_order_total_rows( array $total_rows, array $extra_rows ): array {
 		if( empty( $extra_rows ) ) {
 			return $total_rows;
 		}
-		
+
 		if( isset( $total_rows['order_total'] ) ) {
 			$new_rows = [];
 			
@@ -3885,8 +3920,32 @@ class DMFWC_Public {
 	 * @return void
 	 */
 	public function email_order_meta( WC_Order $order, bool $sent_to_admin, bool $plain_text, WC_Email $email ): void {
-		if( !get_option( DMFWC::$DMFWC_PLUGIN_SLUG . '_you_saved_activated', false ) ) {
+		$data = $this->get_order_you_saved( $order );
+
+		if( empty( $data ) ) {
 			return;
+		}
+
+		if( $plain_text ) {
+			echo esc_html( $data['label'] ) . ': ' . esc_html( wp_strip_all_tags( $data['price'] ) ) . "\n";
+		} else {
+			echo '<p><strong>' . esc_html( $data['label'] ) . ':</strong> ' . wp_kses_post( $data['price'] ) . '</p>';
+		}
+	}
+
+	/**
+	 * Works out the "You saved" label and formatted amount of an order.
+	 *
+	 * Shared by the email line and the order totals row so the two cannot drift apart.
+	 * Returns an empty array while the switch is off or when nothing was saved.
+	 *
+	 * @param WC_Order $order The order object.
+	 *
+	 * @return array Empty, or [ 'label' => string, 'price' => string (wc_price HTML) ].
+	 */
+	private function get_order_you_saved( WC_Order $order ): array {
+		if( !get_option( DMFWC::$DMFWC_PLUGIN_SLUG . '_you_saved_activated', false ) ) {
+			return [];
 		}
 
 		$you_saved = (float) $order->get_meta( '_dmfwc_you_saved_gross', true );
@@ -3896,7 +3955,7 @@ class DMFWC_Public {
 		}
 
 		if( $you_saved <= 0 ) {
-			return;
+			return [];
 		}
 
 		if( get_option( DMFWC::$DMFWC_PLUGIN_SLUG . '_you_saved_round', false ) ) {
@@ -3909,13 +3968,29 @@ class DMFWC_Public {
 			$label = __( 'You saved', 'discount-master-for-woocommerce' );
 		}
 
-		$label = (string) apply_filters( 'dmfwc_you_saved_custom_text', $label );
+		return [
+			'label' => (string) apply_filters( 'dmfwc_you_saved_custom_text', $label ),
+			'price' => wc_price( $you_saved, [ 'currency' => $order->get_currency() ] ),
+		];
+	}
 
-		if( $plain_text ) {
-			echo esc_html( $label ) . ': ' . esc_html( wp_strip_all_tags( wc_price( $you_saved, [ 'currency' => $order->get_currency() ] ) ) ) . "\n";
-		} else {
-			echo '<p><strong>' . esc_html( $label ) . ':</strong> ' . wp_kses_post( wc_price( $you_saved, [ 'currency' => $order->get_currency() ] ) ) . '</p>';
-		}
+	/**
+	 * Marks the start of an email order table, so get_order_item_totals() leaves out the
+	 * "You saved" row there (the email prints its own line from email_order_meta()).
+	 *
+	 * @return void
+	 */
+	public function email_table_start(): void {
+		$this->in_email_table = true;
+	}
+
+	/**
+	 * Marks the end of an email order table.
+	 *
+	 * @return void
+	 */
+	public function email_table_end(): void {
+		$this->in_email_table = false;
 	}
 	
 	/**
@@ -4181,6 +4256,10 @@ class DMFWC_Public {
 				continue;
 			}
 
+			if( DMFWC_Helper::is_product_excluded( $discount, (int) $bulk_product->get_id(), (int) $bulk_product->get_parent_id() ) ) {
+				continue;
+			}
+
 			$actions = $discount['actions'] ?? [];
 
 			$tiered_entry = $this->get_bulk_action_entry( $actions, 'product-tiered', $target_ids );
@@ -4200,7 +4279,7 @@ class DMFWC_Public {
 						$discount_label = sprintf( __( '%s%% off', 'discount-master-for-woocommerce' ), DMFWC_Helper::format_percentage( (float) $tier['amount'] ) );
 					} elseif( 'fixed' === $tier['type'] ) {
 						$tier_price     = max( 0, $product_price - $tier['amount'] );
-						$discount_label = wc_price( $tier['amount'] ) . ' ' . __( 'off', 'discount-master-for-woocommerce' );
+						$discount_label = wc_price( $to_display( (float) $tier['amount'] ) ) . ' ' . __( 'off', 'discount-master-for-woocommerce' );
 					} else {
 						continue;
 					}
@@ -4208,7 +4287,7 @@ class DMFWC_Public {
 					$clamped_price = DMFWC_Helper::clamp_product_price( $product_price, (float) $tier_price, $discount );
 
 					$was_clamped   = wc_format_decimal( $clamped_price, wc_get_price_decimals() ) !== wc_format_decimal( $tier_price, wc_get_price_decimals() );
-					$tier_price    = DMFWC_Helper::round_discounted_price( $product_price, $clamped_price, $discount, 'product-tiered' );
+					$tier_price    = DMFWC_Helper::round_discounted_price( $product_price, $clamped_price, $discount, 'product-tiered', $bulk_product );
 
 					if( $was_clamped ) {
 						$shown_base = $to_display( $product_price );
@@ -4259,7 +4338,7 @@ class DMFWC_Public {
 						/* translators: 1: buy quantity, 2: formatted money amount */
 							__( 'Buy %1$d get 1 at %2$s off', 'discount-master-for-woocommerce' ),
 							$bogo_qty,
-							wc_price( $amount )
+							wc_price( $to_display( $amount ) )
 						);
 					} elseif( 100.0 === $amount ) {
 						/* translators: %d: minimum buy quantity to trigger the free item */

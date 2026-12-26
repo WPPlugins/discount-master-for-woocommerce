@@ -264,7 +264,7 @@ class DMFWC_CLI {
 	}
 
 	/**
-	 * Deletes rules, the same way the Discounts list does.
+	 * Deletes rules permanently. The Discounts list moves them to the Trash instead.
 	 *
 	 * ## OPTIONS
 	 *
@@ -288,7 +288,7 @@ class DMFWC_CLI {
 
 		\WP_CLI::confirm( sprintf( 'Delete %d rule(s)?', count( $ids ) ), $assoc_args );
 
-		$this->fail_on_error( $this->admin()->delete_discounts( $ids ) );
+		$this->fail_on_error( $this->admin()->delete_discounts( $ids, true ) );
 
 		\WP_CLI::success( 'Rules deleted.' );
 	}

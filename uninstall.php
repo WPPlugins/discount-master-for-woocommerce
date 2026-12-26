@@ -93,7 +93,7 @@ if ( ! function_exists( 'dmfwc_uninstall_delete_site_data' ) ) {
 		}
 
 		delete_transient( 'dmfwc_active_discounts' );
-		delete_transient( 'dmfwc_savings_stats_v2' );
+		delete_transient( 'dmfwc_savings_stats_v3' );
 
 		$option_name_like = $wpdb->esc_like( 'dmfwc_' ) . '%';
 

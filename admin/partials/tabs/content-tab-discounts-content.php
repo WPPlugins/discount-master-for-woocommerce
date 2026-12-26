@@ -59,7 +59,7 @@ if( !current_user_can( 'manage_woocommerce' ) ) {
 					$per_page = 10;
 				}
 
-				if( !in_array( $status_filter, DMFWC_Helper::get_discount_statuses(), true ) ) {
+				if( 'trash' !== $status_filter && !in_array( $status_filter, DMFWC_Helper::get_discount_statuses(), true ) ) {
 					$status_filter = '';
 				}
 
@@ -102,15 +102,19 @@ if( !current_user_can( 'manage_woocommerce' ) ) {
 					'scheduled' => [ 'label' => __( 'Scheduled', 'discount-master-for-woocommerce' ), 'count' => $discount_stats['scheduled'] ],
 					'expired'   => [ 'label' => __( 'Expired', 'discount-master-for-woocommerce' ), 'count' => $discount_stats['expired'] ],
 					'inactive'  => [ 'label' => __( 'Inactive', 'discount-master-for-woocommerce' ), 'count' => $discount_stats['inactive'] ],
+					'trash'     => [ 'label' => __( 'Trash', 'discount-master-for-woocommerce' ), 'count' => DMFWC_Helper::count_trashed_discounts() ],
 				];
 				?>
                 <ul class="dmfwc-status-links animated fadeInUp">
 					<?php
+					// The list lives on the main plugin page; the #tab-discounts hash tells the JS which tab to open.
+					$status_base = admin_url( 'admin.php?page=' . DMFWC::$DMFWC_PLUGIN_SLUG );
+
 					foreach( $status_links as $status_slug => $status_link ) {
-						$link_url = ( '' === $status_slug ) ? $list_url : add_query_arg( 'discount_status', $status_slug, $list_url );
+						$link_url = ( '' === $status_slug ) ? $status_base : add_query_arg( 'discount_status', $status_slug, $status_base );
 						?>
                         <li>
-                            <a href="<?php echo esc_url( $link_url ); ?>"<?php echo ( $status_filter === $status_slug ) ? ' class="current" aria-current="page"' : ''; ?>>
+                            <a href="<?php echo esc_url( $link_url . '#tab-discounts' ); ?>"<?php echo ( $status_filter === $status_slug ) ? ' class="current" aria-current="page"' : ''; ?>>
 								<?php echo esc_html( $status_link['label'] ); ?>
                                 <span class="dmfwc-status-count">(<span data-status-count="<?php echo esc_attr( ( '' === $status_slug ) ? 'total' : $status_slug ); ?>"><?php echo esc_html( number_format_i18n( $status_link['count'] ) ); ?></span>)</span>
                             </a>
@@ -124,9 +128,14 @@ if( !current_user_can( 'manage_woocommerce' ) ) {
                         <div class="bulk-actions-wrapper">
                             <select class="discounts-bulk-actions">
                                 <option value=""><?php esc_html_e( 'Bulk actions', 'discount-master-for-woocommerce' ); ?></option>
+								<?php if( 'trash' === $status_filter ) { ?>
+                                <option value="restore"><?php esc_html_e( 'Restore', 'discount-master-for-woocommerce' ); ?></option>
+                                <option value="delete_permanently"><?php esc_html_e( 'Delete permanently', 'discount-master-for-woocommerce' ); ?></option>
+								<?php } else { ?>
                                 <option value="activate"><?php esc_html_e( 'Activate discounts', 'discount-master-for-woocommerce' ); ?></option>
                                 <option value="deactivate"><?php esc_html_e( 'Deactivate discounts', 'discount-master-for-woocommerce' ); ?></option>
-                                <option value="delete"><?php esc_html_e( 'Delete discounts', 'discount-master-for-woocommerce' ); ?></option>
+                                <option value="delete"><?php esc_html_e( 'Move to Trash', 'discount-master-for-woocommerce' ); ?></option>
+								<?php } ?>
                             </select>
 
                             <button class="pwp-btn pwp-btn-primary pwp-btn-sm" id="btn-discounts-bulk-actions" disabled><?php esc_html_e( 'Apply', 'discount-master-for-woocommerce' ); ?></button>
@@ -163,6 +172,7 @@ if( !current_user_can( 'manage_woocommerce' ) ) {
                     <div class="col-xs-12 animated fadeInUp">
                         <div class="pwp-table-wrap"
                              data-delete_security="<?php echo esc_attr( wp_create_nonce( DMFWC::$DMFWC_PLUGIN_SLUG . '_ajax_delete_discounts' ) ); ?>"
+                             data-restore_security="<?php echo esc_attr( wp_create_nonce( DMFWC::$DMFWC_PLUGIN_SLUG . '_ajax_restore_discounts' ) ); ?>"
                              data-activate_security="<?php echo esc_attr( wp_create_nonce( DMFWC::$DMFWC_PLUGIN_SLUG . '_ajax_activate_discounts' ) ); ?>"
                              data-deactivate_security="<?php echo esc_attr( wp_create_nonce( DMFWC::$DMFWC_PLUGIN_SLUG . '_ajax_deactivate_discounts' ) ); ?>"
                              data-menu_order_security="<?php echo esc_attr( wp_create_nonce( DMFWC::$DMFWC_PLUGIN_SLUG . '_ajax_menu_order_security' ) ); ?>"

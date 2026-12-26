@@ -126,8 +126,8 @@ class DMFWC_Admin {
 				'ajaxError'                  => esc_html__( 'General error occurred.', 'discount-master-for-woocommerce' ),
 				'paginationOutOfRange'       => esc_html__( 'Page number is out of range.', 'discount-master-for-woocommerce' ),
 				'commaSeparatedList'         => esc_html__( 'Comma separated list', 'discount-master-for-woocommerce' ),
-				'confirmDiscountsDelete'     => esc_html__( 'Are you sure you want to delete the selected discounts?', 'discount-master-for-woocommerce' ),
-				'confirmDiscountDelete'      => esc_html__( 'Are you sure you want to delete this discount?', 'discount-master-for-woocommerce' ),
+				'confirmDiscountsDelete'     => esc_html__( 'Delete the selected discounts permanently? This cannot be undone.', 'discount-master-for-woocommerce' ),
+				'confirmDiscountDelete'      => esc_html__( 'Delete this discount permanently? This cannot be undone.', 'discount-master-for-woocommerce' ),
 				'confirmDiscountsActivate'   => esc_html__( 'Are you sure you want to activate the selected discounts?', 'discount-master-for-woocommerce' ),
 				'confirmDiscountsDeactivate' => esc_html__( 'Are you sure you want to deactivate the selected discounts?', 'discount-master-for-woocommerce' ),
 				'noDiscountsSelected'        => esc_html__( 'No discounts selected.', 'discount-master-for-woocommerce' ),
@@ -667,7 +667,29 @@ class DMFWC_Admin {
 			DMFWC_Helper::clear_shipping_rates_cache();
 		}
 	}
-	
+
+	/**
+	 * Clears the active rules cache when a rule's settings meta is added, updated or deleted by any
+	 * route (update_post_meta() from another plugin, WP-CLI, REST, a sync tool), so it takes effect at once.
+	 * Only public dmfwc_ keys count: the _dmfwc_usage_* counters change on every order and must not clear it.
+	 * @param int|int[] $meta_id   The meta ID, or IDs on deleted_post_meta.
+	 * @param int       $object_id The post ID.
+	 * @param string    $meta_key  The meta key.
+	 * @return void
+	 */
+	public function clear_active_discounts_cache_on_meta( $meta_id, int $object_id, string $meta_key ): void {
+		if( 0 !== strpos( $meta_key, DMFWC::$DMFWC_PLUGIN_SLUG . '_' ) ) {
+			return;
+		}
+
+		if( DMFWC::$DMFWC_PLUGIN_SLUG . '_discounts' !== get_post_type( $object_id ) ) {
+			return;
+		}
+
+		delete_transient( DMFWC::$DMFWC_PLUGIN_SLUG . '_active_discounts' );
+		DMFWC_Helper::clear_shipping_rates_cache();
+	}
+
 	/**
 	 * Shows custom notifications on admin panel
 	 * @return void
@@ -1033,8 +1055,28 @@ class DMFWC_Admin {
 					break;
 				}
 				
-				$response = $this->delete_discounts( $post_ids );
-				
+				$response = $this->delete_discounts( $post_ids, 1 === absint( wp_unslash( $_POST['data']['force'] ?? 0 ) ) );
+
+				break;
+			}
+			case 'restore_discounts':
+			{
+				if( !isset( $_POST['security'] ) || !wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['security'] ) ), DMFWC::$DMFWC_PLUGIN_SLUG . '_ajax_restore_discounts' ) ) {
+					$response = new WP_Error( 'invalid_nonce', __( 'Invalid nonce.', 'discount-master-for-woocommerce' ) );
+
+					break;
+				}
+
+				$post_ids = array_map( 'absint', (array) wp_unslash( $_POST['data']['postIds'] ?? [] ) );
+
+				if( empty( $post_ids ) ) {
+					$response = new WP_Error( 'empty_data', __( 'Empty post ids.', 'discount-master-for-woocommerce' ) );
+
+					break;
+				}
+
+				$response = $this->restore_discounts( $post_ids );
+
 				break;
 			}
 			case 'populate_discount_fields':
@@ -2518,6 +2560,16 @@ class DMFWC_Admin {
 				];
 			}
 
+			if( DMFWC_Helper::is_product_excluded( $processed, $product->get_id(), $product->is_type( 'variation' ) ? $product->get_parent_id() : 0 ) ) {
+				$applies = false;
+				$rows[]  = [
+					'label'  => __( 'Except these products', 'discount-master-for-woocommerce' ),
+					'value'  => '',
+					'status' => 'fail',
+					'note'   => __( 'This product is listed under "Except these products", so the rule leaves it at full price.', 'discount-master-for-woocommerce' ),
+				];
+			}
+
 			if( $product->is_on_sale() && !DMFWC_Helper::discount_includes_on_sale( $processed ) ) {
 				$applies = false;
 				$rows[]  = [
@@ -2738,7 +2790,7 @@ class DMFWC_Admin {
 
 		$paged = max( 1, $paged );
 
-		if( !in_array( $status, DMFWC_Helper::get_discount_statuses(), true ) ) {
+		if( 'trash' !== $status && !in_array( $status, DMFWC_Helper::get_discount_statuses(), true ) ) {
 			$status = '';
 		}
 
@@ -2813,37 +2865,92 @@ class DMFWC_Admin {
 	}
 	
 	/**
-	 * Deletes one or multiple discounts by their IDs and updates the active discounts option.
+	 * Moves one or multiple discounts to the Trash, or deletes them permanently, and updates the counts.
+	 *
+	 * For a custom post type wp_delete_post() without $force_delete deletes for good, so the Trash
+	 * goes through wp_trash_post(). When the site sets EMPTY_TRASH_DAYS to 0, core deletes there too.
 	 *
 	 * @param array $discount_ids The ID or an array of IDs of the discounts to delete.
 	 *                                If empty or invalid, a WP_Error object is returned.
+	 * @param bool  $force        Optional. True deletes permanently, false (the default) moves to the Trash.
+	 *                            The CLI and the abilities API pass true.
 	 *
 	 * @return array|WP_Error Returns an array with a success status, success message, and the count
 	 *                         of active discounts remaining after deletion. Returns a WP_Error object
 	 *                         if no discounts were deleted or the input is invalid.
 	 */
-	public function delete_discounts( array $discount_ids ) {
+	public function delete_discounts( array $discount_ids, bool $force = false ) {
 		if( empty( $discount_ids ) ) {
 			return new WP_Error( 'empty_discount_id', __( 'Please select discounts to delete.', 'discount-master-for-woocommerce' ) );
 		}
-		
+
 		$discount_ids = $this->only_discount_ids( $discount_ids );
-		
+
 		if( empty( $discount_ids ) ) {
 			return new WP_Error( 'invalid_post', __( 'Invalid discount.', 'discount-master-for-woocommerce' ) );
 		}
-		
+
 		foreach( $discount_ids as $discount_id ) {
-			wp_delete_post( $discount_id );
+			if( $force ) {
+				wp_delete_post( $discount_id, true );
+			} else {
+				wp_trash_post( $discount_id );
+			}
 		}
-		
+
 		delete_transient( DMFWC::$DMFWC_PLUGIN_SLUG . '_active_discounts' );
 		DMFWC_Helper::clear_shipping_rates_cache();
-		
+
 		$discount_stats         = DMFWC_Helper::get_discount_stats();
 		$active_discounts_count = $discount_stats['active'];
-		
-		return [ 'success' => true, 'data' => [ 'message' => __( 'Discounts deleted successfully.', 'discount-master-for-woocommerce' ), 'activeDiscountsCount' => $active_discounts_count, 'statusCounts' => self::get_status_counts( $discount_stats ) ] ];
+		$message                = $force ? __( 'Discounts deleted successfully.', 'discount-master-for-woocommerce' ) : __( 'Discounts moved to the Trash.', 'discount-master-for-woocommerce' );
+
+		return [ 'success' => true, 'data' => [ 'message' => $message, 'activeDiscountsCount' => $active_discounts_count, 'statusCounts' => self::get_status_counts( $discount_stats ) ] ];
+	}
+
+	/**
+	 * Restores discounts from the Trash as published rules.
+	 *
+	 * Since WordPress 5.6 wp_untrash_post() restores a post as a draft, and the list and the engine
+	 * only read published rules, so the wp_untrash_post_status filter puts it back to publish.
+	 * The rule's meta is untouched by the Trash, so its toggle, dates and usage come back as they were.
+	 *
+	 * @param array $discount_ids IDs of the discounts to restore.
+	 *
+	 * @return array|WP_Error The same shape as delete_discounts(), or a WP_Error for empty or invalid input.
+	 */
+	public function restore_discounts( array $discount_ids ) {
+		if( empty( $discount_ids ) ) {
+			return new WP_Error( 'empty_discount_id', __( 'Please select discounts to restore.', 'discount-master-for-woocommerce' ) );
+		}
+
+		$discount_ids = $this->only_discount_ids( $discount_ids );
+
+		if( empty( $discount_ids ) ) {
+			return new WP_Error( 'invalid_post', __( 'Invalid discount.', 'discount-master-for-woocommerce' ) );
+		}
+
+		$publish = static function(): string {
+			return 'publish';
+		};
+
+		add_filter( 'wp_untrash_post_status', $publish );
+
+		foreach( $discount_ids as $discount_id ) {
+			if( 'trash' === get_post_status( $discount_id ) ) {
+				wp_untrash_post( $discount_id );
+			}
+		}
+
+		remove_filter( 'wp_untrash_post_status', $publish );
+
+		delete_transient( DMFWC::$DMFWC_PLUGIN_SLUG . '_active_discounts' );
+		DMFWC_Helper::clear_shipping_rates_cache();
+
+		$discount_stats         = DMFWC_Helper::get_discount_stats();
+		$active_discounts_count = $discount_stats['active'];
+
+		return [ 'success' => true, 'data' => [ 'message' => __( 'Discounts restored.', 'discount-master-for-woocommerce' ), 'activeDiscountsCount' => $active_discounts_count, 'statusCounts' => self::get_status_counts( $discount_stats ) ] ];
 	}
 	
 	/**
@@ -2917,7 +3024,7 @@ class DMFWC_Admin {
 	 *
 	 * @param array $stats The result of DMFWC_Helper::get_discount_stats().
 	 *
-	 * @return int[] Counts keyed `total`, `active`, `scheduled`, `expired` and `inactive`.
+	 * @return int[] Counts keyed `total`, `active`, `scheduled`, `expired`, `inactive` and `trash`.
 	 */
 	private static function get_status_counts( array $stats ): array {
 		return [
@@ -2926,6 +3033,7 @@ class DMFWC_Admin {
 			'scheduled' => (int) $stats['scheduled'],
 			'expired'   => (int) $stats['expired'],
 			'inactive'  => (int) $stats['inactive'],
+			'trash'     => DMFWC_Helper::count_trashed_discounts(),
 		];
 	}
 
@@ -3101,7 +3209,7 @@ class DMFWC_Admin {
 					continue;
 				}
 
-				delete_transient( DMFWC::$DMFWC_PLUGIN_SLUG . '_savings_stats_v2' );
+				delete_transient( DMFWC::$DMFWC_PLUGIN_SLUG . '_savings_stats_v3' );
 			} elseif( $on_sale_products_key === $key ) {
 				$value = sanitize_key( $value );
 

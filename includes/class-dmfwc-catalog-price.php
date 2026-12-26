@@ -424,6 +424,10 @@ class DMFWC_Catalog_Price {
 				continue;
 			}
 
+			if( DMFWC_Helper::is_product_excluded( $discount, (int) $product_id, (int) $product->get_parent_id() ) ) {
+				continue;
+			}
+
 			$item_context = new DMFWC_Item_Context(
 				[
 					'discount_id'   => (int) ( $discount['id'] ?? 0 ),
@@ -449,7 +453,7 @@ class DMFWC_Catalog_Price {
 				}
 
 				$new_price = DMFWC_Helper::clamp_product_price( $base_price, (float) $new_price, $discount );
-				$new_price = DMFWC_Helper::round_discounted_price( $base_price, $new_price, $discount, (string) $action_slug );
+				$new_price = DMFWC_Helper::round_discounted_price( $base_price, $new_price, $discount, (string) $action_slug, $product );
 
 				if( $best_discount && round( $new_price, $decimals ) >= round( $running_price, $decimals ) ) {
 					break;

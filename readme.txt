@@ -1,31 +1,31 @@
-=== Discount Master - Dynamic Pricing, Tiered Pricing & Discount Rules for WooCommerce ===
+=== Discount Master - Dynamic Pricing, Discount Rules & BOGO for WooCommerce ===
 Contributors: precisionwp
 Tags: bulk discount, discount rules, dynamic pricing, tiered pricing, quantity discount
-Tested up to: 7.1
+Tested up to: 7.2
 Requires at least: 5.3
 Requires PHP: 7.4
-Stable tag: 2.7.0
+Stable tag: 2.8.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Text Domain: discount-master-for-woocommerce
 Domain Path: /languages
 
-Discount rules, tiered pricing and scheduled discounts for WooCommerce: bulk discount, quantity discount, category discount, BOGO and buy X get Y.
+Discount rules and scheduled discounts for WooCommerce: percentage, quantity, category and cart discounts, BOGO and buy X get Y, with no coupon codes.
 
 == Description ==
 
-Discount Master adds automatic discount rules, tiered pricing and dynamic pricing to WooCommerce, including scheduled discounts, with no coupon codes required. Create a bulk discount, a quantity discount, a category discount or a buy X get Y deal from one rules engine.
+Discount Master adds automatic discount rules and dynamic pricing to WooCommerce, including scheduled discounts, with no coupon codes required. Create a bulk discount, a quantity discount, a category discount or a buy X get Y deal from one rules engine.
 
 **Requires WooCommerce.** This is an extension for WooCommerce, not a standalone plugin. WooCommerce 7.8 or newer must be installed and active. Tested up to WooCommerce 11.2.
 
-- **No custom code**: Bulk discounts, tiered pricing, BOGO deals, and fixed price lists, all from one rules engine.
+- **No custom code**: Quantity discounts, BOGO deals, cart discounts and fixed price lists, all from one rules engine.
 - **Full control**: Drag-and-drop rule priority with AND/OR conditions, so overlapping discounts behave exactly as you intend.
 - **Matches your ads**: Optionally push discounted prices to your Google, Facebook, Bing, Pinterest, and TikTok product feeds.
 
 **Features**
 
 * **Percentage Discounts**: Offer store-wide percentage discounts or apply them to specific products or categories.
-* **Bulk and Quantity Discounts**: Set up tiered pricing, volume discounts and quantity discounts (bulk pricing) to encourage larger purchases.
+* **Quantity Discounts**: Give a discount once the cart holds a chosen number of items, to encourage larger orders. Tiered price tables, cheaper per item the more a customer buys, are in [Discount Master for WooCommerce Pro](https://precisionwp.net/product/discount-master-for-woocommerce/).
 * **Cart Discounts**: Give a cart discount based on cart total, item quantity, or specific products in the cart.
 * **Product Discounts**: Assign a product discount to individual products or variations.
 * **Fixed Price Lists**: Set a product's price to a flat amount rather than a discount off it, for price lists where the price is the same whatever the product normally costs. Limit one to logged-in customers if you like.
@@ -47,8 +47,8 @@ Discount Master adds automatic discount rules, tiered pricing and dynamic pricin
 * **Storewide Percentage Discount**: Implement a universal discount across all products.
 *Example*: A 10% discount on all items during a holiday sale.
 
-* **Bulk Purchase Discount**: Encourage larger orders by offering tiered discounts based on quantity.
-*Example*: Buy 3-5 items for a 5% discount; 6-10 items for a 10% discount.
+* **Quantity Discount**: Encourage larger orders with a discount from a chosen quantity up. Tiered quantity tables are in [Discount Master for WooCommerce Pro](https://precisionwp.net/product/discount-master-for-woocommerce/).
+*Example*: Buy 3 or more items for a 10% discount.
 
 * **Cart Total Discount**: Reward customers who reach a certain cart value with a discount.
 *Example*: Spend over $200 and receive a 15% discount.
@@ -107,7 +107,7 @@ Yes, Discount Master for WooCommerce allows you to create and manage multiple di
 
 = How do I set up tiered pricing or a quantity discount? =
 
-Create a bulk discount rule and add quantity ranges, each with its own discount. For example, buy 3 to 5 items for 5% off and 6 to 10 items for 10% off. This covers quantity discounts, volume discounts and tiered pricing from one rule.
+For a quantity discount, add the Cart item quantity condition to a rule (for example 3 or more) and give it a percentage or fixed discount. Tiered price tables with several quantity ranges, each with its own price, are a Pro action called Product tiered discount, in [Discount Master for WooCommerce Pro](https://precisionwp.net/product/discount-master-for-woocommerce/).
 
 = Can I create buy X get Y (BOGO) offers? =
 
@@ -141,7 +141,7 @@ Set "Max units discounted" on the Actions tab of a product discount rule. Only t
 
 = Can I exclude certain products from a discount rule? =
 
-Yes, Discount Master for WooCommerce provides options to exclude specific products or categories from selected discount rules.
+Yes. When an action targets All products, Product categories or Product tags, pick the products to leave out under "Except these products" on the Actions tab. They keep their normal price in the cart, on shop pages and in product feeds, while the rest of the cart still gets the discount. Pick a variable product to leave out all its variations. To leave out a whole category or tag, add a Product categories or Product tags condition set to Exclude.
 
 = Is Discount Master for WooCommerce compatible with High-Performance Order Storage (HPOS)? =
 
@@ -271,6 +271,17 @@ Unlock all Pro features with Discount Master for WooCommerce Pro.
 8. Tools
 
 == Changelog ==
+
+= 2.8.0 =
+
+* Added: "Except these products": leave chosen products out of an All products, category or tag discount
+* Added: Trash for discount rules: Delete moves a rule to the Trash, where you can restore it or delete it permanently
+* Added: "You saved" row on the thank-you page and in My Account order view
+* Fixed: "Round discounted prices" keeps its ending (such as .99) when the shop shows prices with tax
+* Fixed: Money amounts in discount labels follow the shop's tax display
+* Fixed: The discount label on a cart line names the right amount when a rule has several rows or quantity tiers
+* Fixed: Dashboard "Customer Savings" no longer adds up amounts from different currencies; other currencies are shown on their own line
+* Fixed: A rule changed by another plugin, WP-CLI or a sync tool takes effect at once, not after up to 5 minutes
 
 = 2.7.0 =
 

@@ -148,6 +148,7 @@ class DMFWC_Helper {
 	 * `discount_status` is not a WP_Query argument. A discount's state is worked out from its toggle
 	 * and dates, which a query cannot read, so it is turned into a `post__in` of the matching IDs
 	 * here. `[ 0 ]` stands for no match, because an empty `post__in` matches everything.
+	 * The `trash` status is the one real post status: it lists the rules in the Trash.
 	 *
 	 * @param array $args Query arguments, merged over the discount defaults. May carry `discount_status`.
 	 *
@@ -158,7 +159,9 @@ class DMFWC_Helper {
 
 		unset( $args['discount_status'] );
 
-		if ( '' !== $status ) {
+		if ( 'trash' === $status ) {
+			$args['post_status'] = 'trash';
+		} elseif ( '' !== $status ) {
 			$status_ids       = self::get_discount_ids_by_status( $status );
 			$args['post__in'] = ( ! empty( $status_ids ) ) ? $status_ids : [ 0 ];
 		}
@@ -306,6 +309,17 @@ class DMFWC_Helper {
 	 */
 	public static function get_discount_statuses(): array {
 		return [ 'active', 'scheduled', 'expired', 'inactive' ];
+	}
+
+	/**
+	 * Counts the discount rules in the Trash.
+	 *
+	 * @return int Trashed rules. wp_count_posts() caches the figure and core clears it on every status change.
+	 */
+	public static function count_trashed_discounts(): int {
+		$counts = wp_count_posts( DMFWC::$DMFWC_PLUGIN_SLUG . '_discounts' );
+
+		return (int) ( $counts->trash ?? 0 );
 	}
 
 	/**
@@ -684,7 +698,7 @@ class DMFWC_Helper {
 		}
 
 		if ( $copied > 0 ) {
-			delete_transient( DMFWC::$DMFWC_PLUGIN_SLUG . '_savings_stats_v2' );
+			delete_transient( DMFWC::$DMFWC_PLUGIN_SLUG . '_savings_stats_v3' );
 		}
 
 		if ( $complete ) {
@@ -868,32 +882,66 @@ class DMFWC_Helper {
 	 * product free, breaks the rule's price floor or discount cap, or rounds up so far that less
 	 * than half of the saving is left (a cheap item at 0.50 is never sold at 0.95).
 	 *
-	 * @param float  $baseline    The unit price the action computed from.
-	 * @param float  $new_price   The discounted unit price, after the rule's cap and floor.
-	 * @param array  $discount    Processed discount array (as returned by process_discount_meta()).
-	 * @param string $action_slug The action that produced the price.
+	 * With a product given, the rounding is done on the price the shop shows (with or without tax,
+	 * per "Display prices in the shop"), then turned back into the stored price (a whole-cent one
+	 * when it shows the same), so a shop that enters prices without tax and shows them with tax
+	 * still shows 16.99. The guards above keep
+	 * their stored-price meaning. WooCommerce rounds the tax on one item to the cent, so a few shown
+	 * prices cannot be reached by any stored price (at 20% VAT, 15.99 never shows); then the other
+	 * neighbouring price one unit away is tried (16.99), under the same guards, and only when that
+	 * cannot be shown either does the unrounded price stand. Without a product the stored price is
+	 * rounded, as before.
+	 *
+	 * @param float           $baseline    The unit price the action computed from.
+	 * @param float           $new_price   The discounted unit price, after the rule's cap and floor.
+	 * @param array           $discount    Processed discount array (as returned by process_discount_meta()).
+	 * @param string          $action_slug The action that produced the price.
+	 * @param WC_Product|null $product     Optional. The product priced, to round the price the shop shows.
 	 *
 	 * @return float The unit price to charge.
 	 */
-	public static function round_discounted_price( float $baseline, float $new_price, array $discount, string $action_slug ): float {
+	public static function round_discounted_price( float $baseline, float $new_price, array $discount, string $action_slug, ?WC_Product $product = null ): float {
 		$mode = (string) get_option( DMFWC::$DMFWC_PLUGIN_SLUG . '_round_prices', '' );
 
 		if ( '' === $mode || 0 !== strpos( $action_slug, 'product-' ) || $new_price >= $baseline ) {
 			return $new_price;
 		}
 
-		if ( 'nearest' === $mode ) {
-			$rounded = round( $new_price );
-		} elseif ( 'up' === $mode ) {
-			$rounded = ceil( round( $new_price, 6 ) );
-		} elseif ( ( 'end_99' === $mode || 'end_95' === $mode ) && wc_get_price_decimals() >= 2 ) {
-			$ending  = ( 'end_99' === $mode ) ? 0.99 : 0.95;
-			$lower   = floor( $new_price - $ending ) + $ending;
-			$upper   = $lower + 1;
-			$rounded = ( $new_price - $lower <= $upper - $new_price ) ? $lower : $upper;
-			$rounded = round( $rounded, 2 );
-		} else {
+		$tax_factor = ( null !== $product ) ? (float) wc_get_price_to_display( $product, [ 'price' => 10000 ] ) / 10000 : 1.0;
+
+		if ( $tax_factor <= 0 || abs( $tax_factor - 1 ) < 0.000001 ) {
+			$tax_factor = 1.0;
+		}
+
+		$shown_price = ( 1.0 === $tax_factor ) ? $new_price : (float) wc_get_price_to_display( $product, [ 'price' => $new_price ] );
+		$rounded     = self::round_to_price_mode( $shown_price, $mode );
+
+		if ( null === $rounded ) {
 			return $new_price;
+		}
+
+		if ( 1.0 !== $tax_factor ) {
+			$decimals = wc_get_price_decimals();
+
+			$other   = ( 'up' === $mode || $rounded <= $shown_price ) ? $rounded + 1 : $rounded - 1;
+			$targets = [ $rounded, $other ];
+			$rounded = null;
+
+			foreach ( $targets as $target ) {
+				$wanted = wc_format_decimal( $target, $decimals );
+				$exact  = round( $target / $tax_factor, wc_get_rounding_precision() );
+
+				foreach ( [ round( $exact, $decimals ), $exact ] as $candidate ) {
+					if ( wc_format_decimal( wc_get_price_to_display( $product, [ 'price' => $candidate ] ), $decimals ) === $wanted ) {
+						$rounded = $candidate;
+						break 2;
+					}
+				}
+			}
+
+			if ( null === $rounded ) {
+				return $new_price;
+			}
 		}
 
 		$min_price    = $discount['min_price'] ?? null;
@@ -919,23 +967,53 @@ class DMFWC_Helper {
 	}
 
 	/**
+	 * Rounds one price the way a "Round discounted prices" mode asks, with no guards.
+	 *
+	 * @param float  $price The price to round.
+	 * @param string $mode  The saved mode: nearest, up, end_99 or end_95.
+	 *
+	 * @return float|null The rounded price, or null when the mode does not apply (an ending in a shop with fewer than 2 price decimals).
+	 */
+	private static function round_to_price_mode( float $price, string $mode ): ?float {
+		if ( 'nearest' === $mode ) {
+			return (float) round( $price );
+		}
+
+		if ( 'up' === $mode ) {
+			return (float) ceil( round( $price, 6 ) );
+		}
+
+		if ( ( 'end_99' === $mode || 'end_95' === $mode ) && wc_get_price_decimals() >= 2 ) {
+			$ending = ( 'end_99' === $mode ) ? 0.99 : 0.95;
+			$lower  = floor( $price - $ending ) + $ending;
+			$upper  = $lower + 1;
+
+			return round( ( $price - $lower <= $upper - $price ) ? $lower : $upper, 2 );
+		}
+
+		return null;
+	}
+
+	/**
 	 * Aggregates _dmfwc_you_saved across paid orders for the Discounts-tab money cards.
 	 *
 	 * Resolves the live order schema before building the SQL, so the same figures come back on
-	 * HPOS and on the legacy posts tables. The result is cached in the dmfwc_savings_stats_v2
+	 * HPOS and on the legacy posts tables. The result is cached in the dmfwc_savings_stats_v3
 	 * transient for the admin-configured duration; an unavailable result is returned uncached so
 	 * a transient failure cannot pin an empty dashboard for the length of the TTL.
 	 *
 	 * @return array {
 	 *     @type bool  $available   False when WooCommerce is not loaded; the cards render an em dash.
-	 *     @type float $saved_30d   Total saved across paid orders in the last 30 days.
-	 *     @type float $saved_total Total saved across all paid orders.
+	 *     @type float $saved_30d   Saved in the shop currency across paid orders in the last 30 days.
+	 *     @type float $saved_total Saved in the shop currency across all paid orders.
+	 *     @type array $other_30d   Saved in the last 30 days in other order currencies, as code => amount.
+	 *     @type array $other_total Saved over all time in other order currencies, as code => amount.
 	 *     @type int   $orders_30d  Count of discounted paid orders in the last 30 days.
 	 *     @type int   $orders_all  Count of discounted paid orders overall.
 	 * }
 	 */
 	public static function get_savings_stats(): array {
-		$transient_key = DMFWC::$DMFWC_PLUGIN_SLUG . '_savings_stats_v2';
+		$transient_key = DMFWC::$DMFWC_PLUGIN_SLUG . '_savings_stats_v3';
 		$cached        = get_transient( $transient_key );
 
 		if ( false !== $cached ) {
@@ -948,6 +1026,8 @@ class DMFWC_Helper {
 			'saved_total' => 0.0,
 			'orders_30d'  => 0,
 			'orders_all'  => 0,
+			'other_30d'   => [],
+			'other_total' => [],
 		];
 
 		if ( ! function_exists( 'wc_get_is_paid_statuses' ) ) {
@@ -986,31 +1066,44 @@ class DMFWC_Helper {
 		$placeholders = implode( ', ', array_fill( 0, count( $paid_statuses ), '%s' ) );
 		$since        = gmdate( 'Y-m-d H:i:s', time() - ( 30 * DAY_IN_SECONDS ) );
 
-		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table and column names are resolved from the schema above; $placeholders is built from a count and every value is passed to prepare().
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table and column names are resolved from the schema above; $placeholders is built from a count and every value is passed to prepare().
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Aggregate over order meta; the result is cached in a transient below.
-		$saved_total = $wpdb->get_var(
+		$main_currency = get_woocommerce_currency();
+
+		if ( $hpos_active ) {
+			$currency_expr = 'orders.currency';
+		} else {
+			$currency_expr = "( SELECT MAX( cur.meta_value ) FROM {$meta_table} AS cur WHERE cur.{$order_key} = orders.{$id_column} AND cur.meta_key = '_order_currency' )";
+		}
+
+		$total_rows = $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT SUM( CAST( meta.meta_value AS DECIMAL( 20, 4 ) ) )
+				"SELECT COALESCE( NULLIF( {$currency_expr}, '' ), %s ) AS currency,
+				SUM( CAST( meta.meta_value AS DECIMAL( 20, 4 ) ) ) AS saved
 				FROM {$meta_table} AS meta
 				INNER JOIN {$orders_table} AS orders ON orders.{$id_column} = meta.{$order_key}
 				WHERE meta.meta_key = '_dmfwc_you_saved'
 				AND orders.{$type_column} = 'shop_order'
-				AND orders.{$status_col} IN ( {$placeholders} )",
-				$paid_statuses
-			)
+				AND orders.{$status_col} IN ( {$placeholders} )
+				GROUP BY currency",
+				array_merge( [ $main_currency ], $paid_statuses )
+			),
+			ARRAY_A
 		);
 
-		$recent = $wpdb->get_row(
+		$recent_rows = $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT SUM( CAST( meta.meta_value AS DECIMAL( 20, 4 ) ) ) AS saved,
+				"SELECT COALESCE( NULLIF( {$currency_expr}, '' ), %s ) AS currency,
+				SUM( CAST( meta.meta_value AS DECIMAL( 20, 4 ) ) ) AS saved,
 				COUNT( DISTINCT CASE WHEN CAST( meta.meta_value AS DECIMAL( 20, 4 ) ) > 0 THEN meta.{$order_key} END ) AS orders
 				FROM {$meta_table} AS meta
 				INNER JOIN {$orders_table} AS orders ON orders.{$id_column} = meta.{$order_key}
 				WHERE meta.meta_key = '_dmfwc_you_saved'
 				AND orders.{$type_column} = 'shop_order'
 				AND orders.{$status_col} IN ( {$placeholders} )
-				AND orders.{$date_column} >= %s",
-				array_merge( $paid_statuses, [ $since ] )
+				AND orders.{$date_column} >= %s
+				GROUP BY currency",
+				array_merge( [ $main_currency ], $paid_statuses, [ $since ] )
 			),
 			ARRAY_A
 		);
@@ -1025,14 +1118,33 @@ class DMFWC_Helper {
 				array_merge( $paid_statuses, [ $since ] )
 			)
 		);
-		// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, PluginCheck.Security.DirectDB.UnescapedDBParameter
+		// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, PluginCheck.Security.DirectDB.UnescapedDBParameter
 		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 
 		$stats['available']   = true;
-		$stats['saved_total'] = (float) $saved_total;
-		$stats['saved_30d']   = (float) ( $recent['saved'] ?? 0 );
-		$stats['orders_30d']  = (int) ( $recent['orders'] ?? 0 );
 		$stats['orders_all']  = (int) $orders_all;
+
+		foreach ( (array) $total_rows as $row ) {
+			$amount = (float) $row['saved'];
+
+			if ( $row['currency'] === $main_currency ) {
+				$stats['saved_total'] += $amount;
+			} elseif ( 0.0 !== $amount ) {
+				$stats['other_total'][ $row['currency'] ] = ( $stats['other_total'][ $row['currency'] ] ?? 0.0 ) + $amount;
+			}
+		}
+
+		foreach ( (array) $recent_rows as $row ) {
+			$amount = (float) $row['saved'];
+
+			$stats['orders_30d'] += (int) $row['orders'];
+
+			if ( $row['currency'] === $main_currency ) {
+				$stats['saved_30d'] += $amount;
+			} elseif ( 0.0 !== $amount ) {
+				$stats['other_30d'][ $row['currency'] ] = ( $stats['other_30d'][ $row['currency'] ] ?? 0.0 ) + $amount;
+			}
+		}
 
 		$cache_duration = absint( get_option( DMFWC::$DMFWC_PLUGIN_SLUG . '_savings_cache_duration', HOUR_IN_SECONDS ) );
 
@@ -1102,6 +1214,22 @@ class DMFWC_Helper {
 		}
 		
 		switch( $meta_key ) {
+			case 'dmfwc_discount_actions_exclude_products':
+			{
+				$returned_value = [];
+
+				foreach ( self::read_id_list( $meta_value ) as $id ) {
+					$product = wc_get_product( $id );
+
+					if ( ! $product ) {
+						continue;
+					}
+
+					$returned_value[ $id ] = ucwords( str_replace( '_', ' ', $product->get_type() ) ) . ': ' . $product->get_name();
+				}
+
+				break;
+			}
 			case 'dmfwc_discount_actions_products':
 			case 'dmfwc_discount_conditions_products':
 			{
@@ -1714,6 +1842,7 @@ class DMFWC_Helper {
 			'max_discount'     => self::read_optional_amount( $form_data[ $slug . '_discount_max_discount' ] ?? '' ),
 			'min_price'        => self::read_optional_amount( $form_data[ $slug . '_discount_min_price' ] ?? '' ),
 			'max_units'        => self::read_usage_limit( $form_data[ $slug . '_discount_max_units' ] ?? '' ),
+			'exclude_products' => self::read_id_list( $form_data[ $slug . '_discount_actions_exclude_products' ] ?? '' ),
 			'usage_limit'      => self::read_usage_limit( $form_data[ $slug . '_discount_usage_limit' ] ?? '' ),
 		];
 
@@ -1778,6 +1907,10 @@ class DMFWC_Helper {
 					$handler->parse( $k, $form_data, $slug, $discount['actions'] );
 				}
 			}
+		}
+
+		if ( ! empty( $discount['exclude_products'] ) && ! self::has_broad_product_target( $discount['actions'] ) ) {
+			$discount['exclude_products'] = [];
 		}
 
 		return apply_filters( DMFWC::$DMFWC_PLUGIN_SLUG . '_process_discount_meta', $discount, $post_id, $raw_meta );
@@ -1980,6 +2113,70 @@ class DMFWC_Helper {
 	}
 
 	/**
+	 * Whether a rule leaves a product out ("Except these products").
+	 *
+	 * A product picked in the list is left out, and a parent picked there leaves all its variations
+	 * out too. A rule without the list leaves nothing out.
+	 *
+	 * @param array $discount   Processed discount array (as returned by process_discount_meta()).
+	 * @param int   $product_id The product, or the variation, being priced.
+	 * @param int   $parent_id  The variation's parent, or 0.
+	 *
+	 * @return bool
+	 */
+	public static function is_product_excluded( array $discount, int $product_id, int $parent_id = 0 ): bool {
+		$excluded = $discount['exclude_products'] ?? [];
+
+		if ( empty( $excluded ) || ! is_array( $excluded ) ) {
+			return false;
+		}
+
+		return in_array( $product_id, $excluded, true ) || ( $parent_id > 0 && in_array( $parent_id, $excluded, true ) );
+	}
+
+	/**
+	 * Whether any product action targets all products, a category or a tag.
+	 *
+	 * @param array $actions The `$discount['actions']` map.
+	 *
+	 * @return bool
+	 */
+	private static function has_broad_product_target( array $actions ): bool {
+		foreach ( $actions as $action_slug => $action_data ) {
+			if ( ! is_array( $action_data ) || ! ( DMFWC_Engine_Bootstrap::actions()->get( $action_slug ) instanceof DMFWC_Product_Action ) ) {
+				continue;
+			}
+
+			foreach ( array_keys( $action_data ) as $entry_key ) {
+				if ( 'all' === $entry_key || '' !== DMFWC_Abstract_Action::key_taxonomy( $entry_key ) ) {
+					return true;
+				}
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Reads a list of product ids saved as a comma separated string (or an array) into whole numbers.
+	 *
+	 * @param mixed $value The saved value.
+	 *
+	 * @return int[] The ids, without zeros or repeats.
+	 */
+	public static function read_id_list( $value ): array {
+		if ( is_string( $value ) ) {
+			$value = explode( ',', $value );
+		}
+
+		if ( ! is_array( $value ) ) {
+			return [];
+		}
+
+		return array_values( array_unique( array_filter( array_map( 'absint', $value ) ) ) );
+	}
+
+	/**
 	 * Picks the product action a label should describe.
 	 *
 	 * A rule may hold several product actions, but only one of them ever prices an item:
@@ -2014,6 +2211,65 @@ class DMFWC_Helper {
 	}
 
 	/**
+	 * Formats a stored money amount for a label the way the shop shows prices.
+	 *
+	 * Without a product the amount is formatted as stored. With one, it is converted with the
+	 * cart's tax display when a cart exists (as get_cart_display_price() does for the line), and
+	 * with the shop's tax display otherwise, so "Now $108" matches the $108 on the line.
+	 *
+	 * @param float            $amount  The amount as stored on the rule.
+	 * @param WC_Product|null  $product The product the label is for, when known.
+	 *
+	 * @return string Plain-text formatted amount.
+	 */
+	private static function money_for_label( float $amount, ?WC_Product $product ): string {
+		if ( null !== $product ) {
+			$args = [ 'price' => $amount ];
+
+			if ( function_exists( 'WC' ) && null !== WC()->cart ) {
+				$amount = WC()->cart->display_prices_including_tax()
+					? (float) wc_get_price_including_tax( $product, $args )
+					: (float) wc_get_price_excluding_tax( $product, $args );
+			} else {
+				$amount = (float) wc_get_price_to_display( $product, $args );
+			}
+		}
+
+		return wp_strip_all_tags( wc_price( $amount ) );
+	}
+
+	/**
+	 * Picks the stored row that priced a line, with the same lookup the price uses: the "all"
+	 * row, then the line's product and parent IDs, then a category or tag row it carries.
+	 *
+	 * @param array                   $rows The stored rows of one action slug.
+	 * @param DMFWC_Item_Context|null $item The cart line, or null when the caller has none.
+	 *
+	 * @return mixed The matching row; the first row when no line is given or none matches.
+	 */
+	private static function pick_labelled_entry( array $rows, ?DMFWC_Item_Context $item ) {
+		if ( null !== $item ) {
+			if ( isset( $rows['all'] ) ) {
+				return $rows['all'];
+			}
+
+			foreach ( $item->target_ids() as $target_id ) {
+				if ( isset( $rows[ $target_id ] ) ) {
+					return $rows[ $target_id ];
+				}
+			}
+
+			$entry = DMFWC_Abstract_Action::term_entry( $rows, $item->term_owner_id() );
+
+			if ( null !== $entry ) {
+				return $entry;
+			}
+		}
+
+		return reset( $rows );
+	}
+
+	/**
 	 * Returns a human-readable one-line summary of the discount's action for the requested scope.
 	 * Used as the value rendered in cart-item / order-item / order-level "Discount:" meta rows.
 	 *
@@ -2024,22 +2280,28 @@ class DMFWC_Helper {
 	 *                         customer actually hit.
 	 * @param string $applied  Slug of the product action that priced the item, when the caller knows
 	 *                         it. See resolve_labelled_product_action().
+	 * @param WC_Product|null $product The product the label is for. When given, money amounts are shown
+	 *                         the way the shop shows prices (with or without tax).
+	 *
+	 * @param DMFWC_Item_Context|null $item The cart line being labelled. With it, a rule holding several
+	 *                         rows names the row (and tier) that priced this line; without it the
+	 *                         first row is named.
 	 *
 	 * @return string Human-readable label - e.g. "10% off", "Buy 2, get 1 free", "10% off subtotal".
 	 *                Returns the discount post title as a fallback when no matching action is present.
 	 */
-	public static function get_discount_action_label( array $discount, string $scope, int $quantity = 0, string $applied = '' ): string {
+	public static function get_discount_action_label( array $discount, string $scope, int $quantity = 0, string $applied = '', ?DMFWC_Item_Context $item = null, ?WC_Product $product = null ): string {
 		$actions = $discount['actions'] ?? [];
 		$label   = '';
 
 		if ( 'product' === $scope ) {
 			switch ( self::resolve_labelled_product_action( $actions, $applied ) ) {
 				case 'product-price':
-					$entry  = reset( $actions['product-price'] );
+					$entry  = self::pick_labelled_entry( $actions['product-price'], $item );
 					$amount = isset( $entry['amount'] ) ? (float) $entry['amount'] : 0.0;
 
 					/* translators: %s: formatted money amount. */
-					$label = sprintf( __( 'Now %s', 'discount-master-for-woocommerce' ), wp_strip_all_tags( wc_price( $amount ) ) );
+					$label = sprintf( __( 'Now %s', 'discount-master-for-woocommerce' ), self::money_for_label( $amount, $product ) );
 
 					break;
 				case 'bundle-price':
@@ -2047,11 +2309,11 @@ class DMFWC_Helper {
 					$qty   = isset( $entry['bundle_quantity'] ) ? (int) $entry['bundle_quantity'] : 1;
 
 					/* translators: 1: number of items in a bundle, 2: formatted bundle price. */
-					$label = sprintf( __( 'Any %1$d for %2$s', 'discount-master-for-woocommerce' ), $qty, wp_strip_all_tags( wc_price( isset( $entry['amount'] ) ? (float) $entry['amount'] : 0.0 ) ) );
+					$label = sprintf( __( 'Any %1$d for %2$s', 'discount-master-for-woocommerce' ), $qty, self::money_for_label( isset( $entry['amount'] ) ? (float) $entry['amount'] : 0.0, $product ) );
 
 					break;
 				case 'product-percentage':
-					$entry = reset( $actions['product-percentage'] );
+					$entry = self::pick_labelled_entry( $actions['product-percentage'], $item );
 					$pct   = isset( $entry['amount'] ) ? (float) $entry['amount'] : 0.0;
 
 					if ( $pct > 0 ) {
@@ -2061,26 +2323,38 @@ class DMFWC_Helper {
 
 					break;
 				case 'product-fixed':
-					$entry  = reset( $actions['product-fixed'] );
+					$entry  = self::pick_labelled_entry( $actions['product-fixed'], $item );
 					$amount = isset( $entry['amount'] ) ? (float) $entry['amount'] : 0.0;
 
 					if ( $amount > 0 ) {
-						$label = wp_strip_all_tags( wc_price( $amount ) ) . ' ' . __( 'off', 'discount-master-for-woocommerce' );
+						$label = self::money_for_label( $amount, $product ) . ' ' . __( 'off', 'discount-master-for-woocommerce' );
 					}
 
 					break;
 				case 'product-tiered':
-					$entry = reset( $actions['product-tiered'] );
+					$entry = self::pick_labelled_entry( $actions['product-tiered'], $item );
 
 					if ( ! empty( $entry['tiers'] ) ) {
 						$tier = reset( $entry['tiers'] );
+
+							if ( null !== $item ) {
+								$tier = ( new DMFWC_Action_Product_Tiered() )->applicable_tier( $actions['product-tiered'], $item ) ?? $tier;
+							} else {
+								foreach ( $entry['tiers'] as $candidate ) {
+									if ( $quantity >= (int) ( $candidate['min_qty'] ?? 0 ) ) {
+										$tier = $candidate;
+									} else {
+										break;
+									}
+								}
+							}
 
 						if ( 'percentage' === ( $tier['type'] ?? '' ) ) {
 							/* translators: 1: minimum quantity, 2: percentage amount. */
 							$label = sprintf( __( 'Tiered: buy %1$d+ for %2$s%% off', 'discount-master-for-woocommerce' ), (int) $tier['min_qty'], self::format_percentage( (float) $tier['amount'] ) );
 						} elseif ( 'fixed' === ( $tier['type'] ?? '' ) ) {
 							/* translators: 1: minimum quantity, 2: formatted money amount. */
-							$label = sprintf( __( 'Tiered: buy %1$d+ for %2$s off', 'discount-master-for-woocommerce' ), (int) $tier['min_qty'], wp_strip_all_tags( wc_price( (float) $tier['amount'] ) ) );
+							$label = sprintf( __( 'Tiered: buy %1$d+ for %2$s off', 'discount-master-for-woocommerce' ), (int) $tier['min_qty'], self::money_for_label( (float) $tier['amount'], $product ) );
 						}
 					}
 
@@ -2099,7 +2373,7 @@ class DMFWC_Helper {
 
 					if ( 'fixed' === $type ) {
 						/* translators: 1: trigger quantity, 2: formatted money amount. */
-						$label = sprintf( __( 'Buy %1$d, get 1 at %2$s off', 'discount-master-for-woocommerce' ), $qty, wp_strip_all_tags( wc_price( $amt ) ) );
+						$label = sprintf( __( 'Buy %1$d, get 1 at %2$s off', 'discount-master-for-woocommerce' ), $qty, self::money_for_label( $amt, $product ) );
 					} elseif ( 100 === (int) $amt ) {
 						/* translators: %d: trigger quantity. */
 						$label = sprintf( __( 'Buy %d, get 1 free', 'discount-master-for-woocommerce' ), $qty );
@@ -2237,10 +2511,15 @@ class DMFWC_Helper {
 	 *                         wording still names the tier the customer actually hit.
 	 * @param string $applied  Slug of the product action that priced the item, forwarded to the
 	 *                         fallback so the wording names the action that actually applied.
+	 * @param WC_Product|null $product The product the label is for, forwarded to the fallback so money
+	 *                         amounts follow the shop's tax display.
+	 *
+	 * @param DMFWC_Item_Context|null $item The cart line, forwarded so the wording names the row
+	 *                         and tier that priced it.
 	 *
 	 * @return string
 	 */
-	public static function get_discount_meta_text( array $discount, string $scope, int $quantity = 0, string $applied = '' ): string {
+	public static function get_discount_meta_text( array $discount, string $scope, int $quantity = 0, string $applied = '', ?DMFWC_Item_Context $item = null, ?WC_Product $product = null ): string {
 		$source      = (string) ( $discount['visibility']['meta_source'] ?? 'action' );
 		$discount_id = (int) ( $discount['id'] ?? 0 );
 		$text        = '';
@@ -2256,7 +2535,7 @@ class DMFWC_Helper {
 		$text = trim( $text );
 
 		if ( '' === $text ) {
-			$text = self::get_discount_action_label( $discount, $scope, $quantity, $applied );
+			$text = self::get_discount_action_label( $discount, $scope, $quantity, $applied, $item, $product );
 		}
 
 		return (string) apply_filters( 'dmfwc_discount_meta_text', $text, $discount, $scope, $quantity );

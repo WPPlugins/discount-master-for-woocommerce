@@ -79,6 +79,33 @@ $status_badges = [
 								);
 								?>
 							</div>
+							<?php
+							$other_currencies = array_filter( (array) ( $savings_stats['other_total'] ?? [] ) );
+
+							if ( $other_currencies ) {
+								$other_parts = [];
+
+								foreach ( array_slice( $other_currencies, 0, 3, true ) as $other_code => $other_amount ) {
+									$other_parts[] = wc_price( $other_amount, [ 'currency' => $other_code ] );
+								}
+
+								$other_text = implode( ', ', $other_parts );
+
+								if ( count( $other_currencies ) > 3 ) {
+									/* translators: %d: number of further currencies not listed. */
+									$other_text .= ' ' . sprintf( esc_html__( '+%d more', 'discount-master-for-woocommerce' ), count( $other_currencies ) - 3 );
+								}
+								?>
+								<div class="pwp-card-sub">
+									<?php
+									printf(
+										/* translators: %s: saved amounts in other currencies, for example "120 EUR, 50 GBP". */
+										esc_html__( '+ %s in other currencies (all time)', 'discount-master-for-woocommerce' ),
+										wp_kses_post( $other_text )
+									);
+									?>
+								</div>
+							<?php } ?>
 						<?php } else { ?>
 							<div class="pwp-card-value">&mdash;</div>
 							<div class="pwp-card-sub"><?php esc_html_e( 'Requires WooCommerce to be active', 'discount-master-for-woocommerce' ); ?></div>

@@ -34,6 +34,7 @@ if( !empty( $discounts ) ) {
 		$discount_id   = $discount->ID;
 		$discount_meta = get_post_meta( $discount_id );
 		$discount_url  = admin_url( 'admin.php?page=' . DMFWC::$DMFWC_PLUGIN_SLUG . '&tab=edit-discount&post_id=' . $discount_id . '#tab-discounts' );
+		$is_trashed    = 'trash' === $discount->post_status;
 		?>
         <tr>
             <td class="d-cb" data-post_id="<?php echo esc_attr( $discount_id ); ?>" data-label="<?php echo esc_attr__( 'ID', 'discount-master-for-woocommerce' ); ?>">
@@ -45,9 +46,18 @@ if( !empty( $discounts ) ) {
             <td class="d-menu-order" data-label="<?php echo esc_attr__( 'Priority', 'discount-master-for-woocommerce' ); ?>"><?php echo esc_html( number_format_i18n( $row_offset + $row_index ) ); ?></td>
 
             <td class="d-title" data-label="<?php echo esc_attr__( 'Title', 'discount-master-for-woocommerce' ); ?>">
+				<?php
+				// The editor refuses a trashed rule, so a rule in the Trash shows its title without a link.
+				if( $is_trashed ) {
+					echo esc_html( $discount->post_title );
+				} else {
+					?>
                 <a href="<?php echo esc_url( $discount_url ); ?>">
 					<?php echo esc_html( $discount->post_title ); ?>
                 </a>
+					<?php
+				}
+				?>
             </td>
 
             <td class="d-start-date" data-label="<?php echo esc_attr__( 'Start date', 'discount-master-for-woocommerce' ); ?>">
@@ -95,7 +105,12 @@ if( !empty( $discounts ) ) {
 				$start_ts  = isset( $start_date ) && !empty( $start_date ) ? strtotime( $start_date ) : false;
 				$end_ts    = isset( $end_date ) && !empty( $end_date ) ? strtotime( $end_date ) : false;
 
-				if( $activated ) {
+				if( $is_trashed ) {
+					// A trashed rule never applies, whatever its activated meta says.
+					?>
+                    <span class="pwp-badge pwp-badge-danger animated fadeInUp"><?php esc_html_e( 'In Trash', 'discount-master-for-woocommerce' ); ?></span>
+					<?php
+				} elseif( $activated ) {
 					if( false !== $end_ts && $now > $end_ts ) {
 						?>
                         <span class="pwp-badge pwp-badge-info animated fadeInUp"><?php esc_html_e( 'Expired', 'discount-master-for-woocommerce' ); ?></span>
@@ -144,6 +159,19 @@ if( !empty( $discounts ) ) {
 
             <td class="d-actions" data-label="<?php echo esc_attr__( 'Actions', 'discount-master-for-woocommerce' ); ?>">
                 <div class="pwp-action-group">
+					<?php
+					if( $is_trashed ) {
+						?>
+                    <button type="button" class="pwp-btn pwp-btn-secondary pwp-btn-sm btn-actions" title="<?php echo esc_attr__( 'Restore', 'discount-master-for-woocommerce' ); ?>" aria-label="<?php echo esc_attr__( 'Restore', 'discount-master-for-woocommerce' ); ?>" data-action="restore" data-post_id="<?php echo esc_attr( $discount_id ); ?>">
+                        <svg class="dmfwc-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+                    </button>
+
+                    <button type="button" class="pwp-btn pwp-btn-secondary pwp-btn-sm btn-actions" title="<?php echo esc_attr__( 'Delete permanently', 'discount-master-for-woocommerce' ); ?>" aria-label="<?php echo esc_attr__( 'Delete permanently', 'discount-master-for-woocommerce' ); ?>" data-action="delete" data-force="1" data-post_id="<?php echo esc_attr( $discount_id ); ?>">
+                        <svg class="dmfwc-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
+                    </button>
+						<?php
+					} else {
+						?>
                     <a class="pwp-btn pwp-btn-sm btn-actions" href="<?php echo esc_url( $discount_url ); ?>" title="<?php echo esc_attr__( 'Edit', 'discount-master-for-woocommerce' ); ?>" data-action="edit">
                         <svg class="dmfwc-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>
                     </a>
@@ -153,7 +181,7 @@ if( !empty( $discounts ) ) {
                         <span class="pwp-switch-track" aria-hidden="true"></span>
                     </label>
 
-                    <button type="button" class="pwp-btn pwp-btn-secondary pwp-btn-sm btn-actions" title="<?php echo esc_attr__( 'Delete', 'discount-master-for-woocommerce' ); ?>" data-action="delete" data-post_id="<?php echo esc_attr( $discount_id ); ?>">
+                    <button type="button" class="pwp-btn pwp-btn-secondary pwp-btn-sm btn-actions" title="<?php echo esc_attr__( 'Move to Trash', 'discount-master-for-woocommerce' ); ?>" aria-label="<?php echo esc_attr__( 'Move to Trash', 'discount-master-for-woocommerce' ); ?>" data-action="delete" data-post_id="<?php echo esc_attr( $discount_id ); ?>">
                         <svg class="dmfwc-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
                     </button>
 
@@ -164,6 +192,9 @@ if( !empty( $discounts ) ) {
                     <button type="button" class="pwp-btn pwp-btn-secondary pwp-btn-sm btn-actions" title="<?php echo esc_attr__( 'Duplicate', 'discount-master-for-woocommerce' ); ?>" data-action="duplicate" data-post_id="<?php echo esc_attr( $discount_id ); ?>">
                         <svg class="dmfwc-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
                     </button>
+						<?php
+					}
+					?>
                 </div>
             </td>
         </tr>

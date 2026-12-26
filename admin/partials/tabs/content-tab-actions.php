@@ -78,6 +78,26 @@ if( !defined( 'ABSPATH' ) ) {
 			];
 
 			DMFWC_Admin::render_field( $args );
+
+			// Child of each row's Target field: the JS shows it while a row targets all products, categories or tags.
+			$args = [
+				'type'             => 'search',
+				'name'             => 'discount_actions_exclude_products',
+				'id'               => 'discount_actions_exclude_products',
+				'wrapper_class'    => 'col-xs-12 flex flex-column dmfwc-exclude-products hide',
+				'label'            => __( 'Except these products', 'discount-master-for-woocommerce' ),
+				'attributes'       => [
+					'data-callback' => 'search',
+					'data-search'   => 'products',
+					'data-delay'    => '500',
+					'data-multiple' => 'true',
+					'data-security' => wp_create_nonce( DMFWC::$DMFWC_PLUGIN_SLUG . '_ajax_get_products' ),
+				],
+				'description'      => __( 'These products keep their normal price, even when an action targets all products, a category or a tag. Pick a variable product to leave out all its variations. Applies to every product action in this rule.', 'discount-master-for-woocommerce' ),
+				'show_all_results' => true,
+			];
+
+			DMFWC_Admin::render_field( $args );
 			?>
         </div>
 
